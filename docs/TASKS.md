@@ -17,7 +17,7 @@
 | T09 | Vídeo da demo (plano B) | livre | | — | 15h30 |
 | T10 | Documento de submissão | livre | | `docs/SUBMISSAO.md` | 15h45 |
 | T11 | Pitch: roteiro + ensaio com cronômetro | livre | | `specs/04-demo-e-pitch.md` | 16h15 |
-| V1 | Agente mínimo no console: Realtime em texto + ElevenLabs, voz feminina ou masculina | em andamento | João/Devin | `agente/**` | 11h30 |
+| V1 | Agente mínimo no console: Realtime em texto + ElevenLabs, voz feminina ou masculina. Código pronto; falta o João falar no microfone e confirmar | em andamento | João/Devin | `agente/**` | 11h30 |
 | V2–V13 | Frente do João, chamada e voz. Detalhe em `docs/frentes/joao-chamada-e-voz.md` | livre | João/Devin | `agente/`, `web/app/api/chamada/`, `web/src/chamada/` | V8 até 13h |
 | T12 | Preparador: consome `aula.agendada`, gera `aulas.plano` (spec 03), transiciona para `preparada` | em andamento | Bruno/Claude | `web/src/ia/preparador*`, `web/src/prompts/preparador*`, `web/app/api/workers/preparador/**` | 11h00 |
 | T13 | Pós-aula: consome `aula.concluida`, gera artefatos em `aula_artefatos`, transiciona `entregue` (spec 06) | em andamento | Bruno/Claude | `web/src/ia/pos-aula*`, `web/src/prompts/pos-aula*`, `web/app/api/workers/pos-aula/**` | 12h00 |

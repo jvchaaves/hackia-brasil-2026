@@ -21,6 +21,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · João/Devin · V1: `agente/agent.py` sobe no console, conecta no Realtime e transcreve em português; num teste de 15 s sem ninguém ao microfone, o barulho da sala cancelou todas as respostas, então a voz do tutor ainda não foi confirmada. Falta o João testar com fone. Voz feminina (Alice) ou masculina (Will) por `TUTOR_VOZ`. ElevenLabs no plano gratuito (10 mil caracteres/mês).
 - 28/11 · Bruno/Devin · T17 feito: `<ConversaAula>` (streaming, para no meio, tolera SSE/JSON), `<BotaoMicrofone>` (MediaRecorder→revisão antes de enviar) e `POST /api/transcricao` (`gpt-4o-transcribe`, fetch nativo; 503 sem chave).
 - 28/11 · Bruno/Claude · T14 feito: `POST /api/aulas/<id>/conversa` streaming texto puro via `gerarStream()` (novo `src/ia/stream.ts`, mesmo fallback de provedores), cita trecho/instante, fallbacks graciosos (aula inexistente, sem dados, IA fora).
 - 28/11 · Devin · D08 (contratos entre frentes) e D11 (decisões da voz) fechados; spec 04 e desenho alinhados à D10/D11; meta de latência: <1,5 s P50 na sala própria, ~2,5 s no Meet.
