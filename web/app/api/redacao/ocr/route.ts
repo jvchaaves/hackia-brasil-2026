@@ -1,0 +1,44 @@
+// POST /api/redacao/ocr
+// Body: {tema, imagem_base64} -> {ocr_text, fonte}
+// Mostra ao aluno o texto lido da foto antes de corrigir (TutorIA extract-ocr).
+
+import { NextRequest } from "next/server";
+import { extrairOcrRedacao } from "@/src/redacao";
+
+export const maxDuration = 180;
+
+export async function POST(req: NextRequest) {
+  let corpo: Record<string, unknown>;
+  try {
+    corpo = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return Response.json({ erro: "corpo não é JSON válido" }, { status: 400 });
+  }
+
+  const tema = String(corpo.tema ?? corpo.essay_theme ?? "").trim();
+  const imagem = corpo.imagem_base64 ?? corpo.image_base64;
+
+  if (!tema) {
+    return Response.json({ erro: "tema é obrigatório" }, { status: 400 });
+  }
+  if (typeof imagem !== "string" || !imagem) {
+    return Response.json(
+      { erro: "imagem_base64 é obrigatória" },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const { ocr_text, fonte } = await extrairOcrRedacao({
+      tema,
+      imagem_base64: imagem,
+    });
+    return Response.json({ ocr_text, fonte });
+  } catch (e) {
+    console.error(`[redacao] ocr falhou: ${(e as Error)?.message ?? e}`);
+    return Response.json(
+      { erro: "não foi possível ler o texto da foto agora" },
+      { status: 502 },
+    );
+  }
+}
