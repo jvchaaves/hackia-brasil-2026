@@ -180,7 +180,8 @@ export async function enviarRedacao(deps: DepsEnvio, aulaId: string, corpoBruto:
   if (!(ESTADOS_COM_CHAMADA as readonly string[]).includes(aula.estado)) return erro(409, "aula_fora_da_chamada");
 
   const corretor = deps.corretor();
-  if (corretor.nome === "tutoria" && !urlComTls(corretor.url)) return erro(503, "corretor_sem_tls");
+  // Limitação aceita na demo (D21): o TutorIA só responde por http. Avisa no log, não bloqueia.
+  if (corretor.nome === "tutoria" && !urlComTls(corretor.url)) console.warn("[redacao/aula] TutorIA sem TLS: redação enviada por http (limitação da demo)");
 
   if (!deps.trava.pegar(aula.id)) return erro(409, "correcao_em_andamento");
   try {

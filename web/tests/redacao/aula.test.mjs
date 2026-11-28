@@ -98,10 +98,18 @@ test("aula sem chamada viva: 409", async () => {
   assert.equal(chamadas.corrigir, 0);
 });
 
-test("TutorIA por http público: 503 corretor_sem_tls, texto não sai do servidor; localhost vale", async () => {
+test("TutorIA por http público: limitação aceita na demo, corrige e avisa no log", async () => {
   const http = falsoEnvio({ corretor: () => ({ nome: "tutoria", url: "http://tutoria.exemplo.app:8000" }) });
-  assert.deepEqual(await enviarRedacao(http.deps, AULA, json(corpoOk)), { status: 503, corpo: { erro: "corretor_sem_tls" } });
-  assert.equal(http.chamadas.corrigir, 0);
+  const avisar = console.warn;
+  const avisos = [];
+  console.warn = (m) => avisos.push(String(m));
+  try {
+    assert.equal((await enviarRedacao(http.deps, AULA, json(corpoOk))).status, 201);
+  } finally {
+    console.warn = avisar;
+  }
+  assert.equal(http.chamadas.corrigir, 1);
+  assert.ok(avisos.some((m) => m.includes("sem TLS")) && !avisos.some((m) => m.includes(corpoOk.texto)));
   const local = falsoEnvio({ corretor: () => ({ nome: "tutoria", url: "http://localhost:8000" }) });
   assert.equal((await enviarRedacao(local.deps, AULA, json(corpoOk))).status, 201);
   const simulada = falsoEnvio({ corretor: () => ({ nome: "simulada" }) });
