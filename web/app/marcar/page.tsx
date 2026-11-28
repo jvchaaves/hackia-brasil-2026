@@ -330,7 +330,7 @@ async function instanteAtual() {
   return Date.now();
 }
 
-// Passo 3: horário (T42). Calendário + roda/chips no cliente; o POST vai para
+// Passo 3: horário (T45). Calendário + roda/chips no cliente; o POST vai para
 // /api/agendar com os mesmos campos `dia` e `hora` de antes.
 async function PassoHorario({
   alunoId,

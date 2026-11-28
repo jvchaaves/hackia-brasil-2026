@@ -24,7 +24,7 @@ import {
 import { Button } from "@/src/components/ui/button";
 import "./marcar.css";
 
-// Passo 3 do Marcar (T42): calendário + horário. Envia os mesmos campos de antes
+// Passo 3 do Marcar (T45): calendário + horário. Envia os mesmos campos de antes
 // para /api/agendar: `dia` (dd/mm/aaaa) e `hora` (hh:mm, 24h), horário de Brasília.
 
 export type AulaMarcada = { dia: string; hora: string; tema: string };
