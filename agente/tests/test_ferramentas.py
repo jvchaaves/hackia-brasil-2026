@@ -732,3 +732,16 @@ def test_ilustrar_encomenda_e_publica_sem_segurar_a_fala(aula, monkeypatch):
     assert pedidos[0][0] == "corpo humano de frente, marcando os ovários"
     with pytest.raises(ToolError):
         rodar(lambda: tutor.ilustrar("x"))
+
+
+def test_visao_geral_mostra_as_folhas_do_assunto(aula):
+    tutor, sala, _ = aula
+    with pytest.raises(ToolError, match="uma folha"):
+        rodar(lambda: tutor.visao_geral())
+    rodar(lambda: tutor.desenhar([{"id": "t", "tipo": "titulo", "conteudo": {"texto": "Bhaskara"}}]))
+    rodar(lambda: tutor.limpar_quadro())
+    rodar(lambda: tutor.desenhar([{"id": "f", "tipo": "formula", "conteudo": {"tex": "x^2"}}]))
+    sala.enviados.clear()
+    assert "folhas 1 a 2" in rodar(lambda: tutor.visao_geral())
+    (_, _, ev), *_ = sala.enviados
+    assert ev["tipo"] == "visao_geral" and ev["de"] == 1 and ev["ate"] == 2

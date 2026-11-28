@@ -235,6 +235,10 @@ export function validarEvento(bruto: unknown): EventoQuadro | null {
       const pagina = numeroPagina(v.pagina);
       return pagina === null ? null : ({ ...(v as object), v: 1, tipo: "focar_pagina", pagina } as EventoQuadro);
     }
+    case "visao_geral": {
+      const de = numeroPagina(v.de), ate = numeroPagina(v.ate);
+      return de === null || ate === null || ate < de ? null : ({ v: 1, tipo: "visao_geral", de, ate, ...(typeof v.seq === "number" ? { seq: v.seq } : {}) } as EventoQuadro);
+    }
     case "limpar_quadro":
     case "preferencias":
       return { ...(v as object), v: 1 } as EventoQuadro;
@@ -334,7 +338,8 @@ export function aplicarEvento(estado: EstadoQuadro, ev: EventoQuadro): EstadoQua
     case "preferencias":
       return { ...estado, preferencias: { ...estado.preferencias, ...ev.preferencias } };
     case "focar_pagina":
-      return estado; // uma folha só: quem pagina é o caderno (caderno.ts)
+    case "visao_geral":
+      return estado; // uma folha só: quem pagina e afasta é o caderno (caderno.ts)
     case "estado_completo": {
       const base: EstadoQuadro = {
         ...estadoInicial(),

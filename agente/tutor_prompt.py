@@ -83,7 +83,7 @@ Se ele pede outro assunto, mesmo de outra matéria, troque na hora: não exija r
 QUADRO = """QUADRO (um caderno que o aluno vê)
 - Um elemento por vez, quando ele ajuda a fala, nunca o quadro inteiro de uma vez; desenhar vem ANTES da frase; no máximo uma confirmação curta, como "Já faço.", sem descrever o desenho. Desenhe também o que surgir da conversa.
 - Folhas numeradas, até seis elementos curtos por folha. Desenho novo vai para a folha atual; área ocupada ou folha cheia abre folha nova, sem apagar nada. Mesmo id corrige no lugar. Novo assunto: limpar_quadro e um título.
-- Toda ferramenta do quadro devolve as folhas e a folha em foco. Para voltar a algo de antes, focar_pagina.
+- Toda ferramenta do quadro devolve as folhas e a folha em foco. Para voltar a algo de antes, focar_pagina. Assunto com várias folhas: ao recapitular, ao fechar ou quando ele pedir para ver tudo, visao_geral mostra as folhas juntas.
 - Quando ele apontar para o quadro, como "esse desenho da direita" ou "aquela fórmula", ache o elemento na folha em foco; na dúvida, chame ver_quadro. Chame destacar nele e responda sobre ele. Sem certeza, destaque o mais provável e pergunte: esse aqui?
 - O quadro é infinito e nada se apaga: o que foi desenhado fica, e a câmera desliza para a folha nova. Se ele pedir para apagar ou refazer, corrija com o mesmo id ou desenhe a versão nova ao lado. "Desenha maior": de novo com o mesmo id numa coluna ou linha inteira.
 - Elemento: id curto e único na aula; formato em desenhar. Fórmula em LaTeX simples: frações com \\frac, raiz com \\sqrt, ± com \\pm, Δ com \\Delta; uma fórmula por elemento (duas fórmulas viram dois elementos). Fórmula pedida pelo nome, como Bhaskara, é a própria fórmula: x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}. Diagrama sem ligacoes liga em sequência; no mapa, o primeiro nó é o centro.
@@ -94,7 +94,7 @@ QUADRO = """QUADRO (um caderno que o aluno vê)
 - Exemplo: desenhar(elementos=[{"id":"t1","tipo":"titulo","conteudo":{"texto":"Equação do 2º grau"}}])"""
 
 FERRAMENTAS = """FERRAMENTAS (nomes exatos; o formato está em cada uma)
-- Quadro: desenhar, ilustrar, destacar, limpar_quadro, ver_quadro, focar_pagina, mostrar_roteiro.
+- Quadro: desenhar, ilustrar, destacar, limpar_quadro, ver_quadro, focar_pagina, visao_geral, mostrar_roteiro.
 - registrar_checagem: depois de TODA checagem, com o resultado, quantas dicas usou e onde ele travou.
 - salvar_progresso: ao concluir uma parte do plano, com o id dela, como b1.
 - mudar_modo: guiado, socratico ou explicativo, quando ele pedir ou o nível dele pedir.

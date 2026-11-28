@@ -661,6 +661,27 @@ class Tutor(Agent):
         return "\n".join(linhas)
 
     @function_tool
+    async def visao_geral(self, de: int | None = None, ate: int | None = None) -> str:
+        """Afasta a câmera do quadro e mostra juntas as folhas do assunto, como um zoom para trás. Use para recapitular, ligar as partes ou quando o aluno pedir para ver tudo. O próximo desenho ou focar_pagina volta ao normal.
+
+        Args:
+            de: primeira folha (1-based); sem ela, a folha do último título.
+            ate: última folha; sem ela, a última folha.
+        """
+        total = self.espelho.atual
+        if total < 2:
+            raise ToolError("só há uma folha; não há o que juntar")
+        if de is None:
+            titulos = [n for n, folha in enumerate(self.espelho.paginas, 1) if any(e["elemento"]["tipo"] == "titulo" for e in folha)]
+            de = titulos[-1] if titulos and titulos[-1] < total else max(1, total - 5)
+        ate = total if ate is None else ate
+        if not (isinstance(de, int) and isinstance(ate, int) and 1 <= de < ate <= total):
+            raise ToolError(f"use folhas entre 1 e {total}, com de menor que ate")
+        de = max(de, ate - 8)
+        self._no_quadro({"tipo": "visao_geral", "de": de, "ate": ate})
+        return f"visão geral das folhas {de} a {ate} no quadro. Recapitule ligando as partes, apontando as folhas pelo assunto."
+
+    @function_tool
     async def focar_pagina(self, pagina: int) -> str:
         """Mostra ao aluno uma folha do caderno, para voltar a algo de antes. O próximo desenho novo volta para a folha atual.
 

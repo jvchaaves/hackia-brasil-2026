@@ -165,6 +165,13 @@ export function aplicarEventoCaderno(c: EstadoCaderno, ev: EventoQuadro): Estado
     if (ev.seq <= c.ultimoSeq && !reposicao) return c;
     c = { ...c, ultimoSeq: Math.max(c.ultimoSeq, ev.seq) };
   }
+  if (ev.tipo === "visao_geral") {
+    const de = indicePagina(ev.de), ate = indicePagina(ev.ate);
+    if (de === null || ate === null) return c;
+    const fim = Math.min(ate, ultima(c));
+    return de <= fim ? { ...c, geral: [de, fim] } : c;
+  }
+  if (c.geral) c = { ...c, geral: null };
   switch (ev.tipo) {
     case "desenhar": {
       if (ev.pagina === undefined) return ev.elementos.reduce((acc, el) => colocar(acc, el), c);

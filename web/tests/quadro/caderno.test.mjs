@@ -329,3 +329,16 @@ test("ilustração entra no caderno como qualquer desenho", () => {
   assert.deepEqual(paginas(c), [["i"]]);
   assert.equal(c.folhas[0].elementos[0].area, "sup_esq");
 });
+
+test("visão geral junta as folhas pedidas e qualquer outro evento volta ao normal", () => {
+  let c = estadoCadernoInicial();
+  for (const id of ["a", "b", "c"]) {
+    c = aplicarEventoCaderno(c, validarEvento({ tipo: "desenhar", elementos: [{ id, tipo: "texto", area: "superior", conteudo: { texto: id } }] }));
+    c = aplicarEventoCaderno(c, validarEvento({ tipo: "limpar_quadro" }));
+  }
+  c = aplicarEventoCaderno(c, validarEvento({ tipo: "visao_geral", de: 1, ate: 9 }));
+  assert.deepEqual(c.geral, [0, c.folhas.length - 1]);
+  assert.equal(validarEvento({ tipo: "visao_geral", de: 3, ate: 1 }), null);
+  c = aplicarEventoCaderno(c, validarEvento({ tipo: "focar_pagina", pagina: 1 }));
+  assert.equal(c.geral, null);
+});

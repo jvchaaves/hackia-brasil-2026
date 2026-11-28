@@ -94,6 +94,7 @@ export type EventoQuadro = Envelope &
     | { tipo: "roteiro"; passos: string[]; atual: number }
     | { tipo: "preferencias"; preferencias: PreferenciasQuadro }
     | { tipo: "focar_pagina"; pagina: number } // 1-based (caderno, V18)
+    | { tipo: "visao_geral"; de: number; ate: number } // afasta a câmera e mostra as folhas de..ate juntas (1-based)
     | {
         tipo: "estado_completo";
         elementos: Elemento[];
@@ -124,4 +125,6 @@ export interface EstadoCaderno {
   folhas: EstadoQuadro[];
   atual: number;
   ultimoSeq: number;
+  /** Visão geral ligada: índices 0-based [de, ate] das folhas mostradas juntas. Qualquer outro evento desliga. */
+  geral?: [number, number] | null;
 }
