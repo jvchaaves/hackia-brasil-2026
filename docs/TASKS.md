@@ -75,6 +75,7 @@
 | N13 | Preparar modo local restrito para o teste do WhatsApp com número pessoal | feito (simulação; teste no aparelho na N03) | Meireles/Devin | `whatsapp/**`, configuração de teste do worker | |
 | N14 | Aceitar frases naturais ao confirmar o horário da aula pelo WhatsApp | feito (API local) | Meireles/Devin | `web/src/whatsapp/triagem.ts`, seletor de horários, testes e `whatsapp/README.md` | |
 | N15 | Interpretar variações de maiúsculas e pontuação da conversa no WhatsApp | feito (API local) | Meireles/Devin | `web/src/whatsapp/{triagem,escolher-horario}.ts`, testes do WhatsApp | |
+| N16 | Cadastrar os três professores da demo no seed após as migrações | em andamento | Meireles/Devin | `supabase/seed.sql` | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
 | M3 | Ligar quadro e mascote à sala do LiveKit via `useSala` (D08/D15/D16). Briefing: `docs/frentes/marcello-devin-M3.md` | feito | Marcello/Devin-frontend | `web/src/quadro/TelaQuadro.tsx`, `web/src/quadro/useQuadro.ts`, `web/src/quadro/canal-livekit*`, `web/src/mascote/TelaTutor.tsx` (só origem do estado/boca), `web/src/mascote/sala*`, `web/tests/quadro/**`, `web/tests/mascote/**` | 13h30 |
