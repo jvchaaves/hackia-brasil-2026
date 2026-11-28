@@ -17,6 +17,7 @@
 | T06 | Interface da demo — dividida em T15–T18 | dividida | Bruno | ver T15–T18 | 14h30 |
 | T07 | Deploy (Vercel) ou túnel (ngrok) testado | feito | Bruno/Devin | `web/vercel.json` | 15h00 |
 | T08 | README para jurado (3 comandos) + declaração de ferramentas | feito | Bruno/Claude | `README.md` | 15h30 |
+| T41 | Contas de professor: /professor/entrar + sessão própria + registro direto na disciplina (substitui gate por código) | em andamento | Bruno/Claude | `web/app/professor/**`, `web/app/api/professor/**`, `web/src/lib/sessao-professor.ts` (novo), `supabase/migrations/<novo>.sql`, `web/src/lib/demo/dados.ts` | 16h45 |
 | T39 | F2: gate no /api/professor/cronograma (código por turma HMAC) + prompt do professor delimitado + input de data dd/mm/aaaa | feito | Bruno/Claude | `web/app/professor/**`, `web/app/api/professor/**`, `web/src/prompts/preparador.ts` | 16h20 |
 | T40 | F3+F4: rate-limit (bucket em memória) nas rotas de custo + cap de aulas futuras por aluno | feito (cronograma fica com o limitador da T39) | Bruno/Claude | `web/src/lib/ratelimit.ts` (novo), `web/app/api/agendar/**`, `web/app/api/aulas/**`, `web/app/api/transcricao/**`, `web/app/api/redacao/**`, `web/app/api/professor/**` | 16h20 |
 | T37 | QA + pentest 3ª rodada pós-T28/T29/T30/portal — novas rotas e merges de UI | feito | Bruno/Devin-qa | `docs/qa-pentest.md` (só lê código) | 15h40 |
