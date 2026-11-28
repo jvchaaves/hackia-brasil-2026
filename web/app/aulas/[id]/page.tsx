@@ -1,16 +1,30 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/src/components/ui/button";
-import { Carregando, Erro, Vazio } from "@/src/components/estado";
+import { Aviso, Carregando, Erro, Vazio } from "@/src/components/estado";
 import { Nav } from "@/src/components/nav";
 import { sairAluno } from "@/src/lib/acoes";
 import { buscarAluno } from "@/src/lib/dados";
 import { exigirAlunoId } from "@/src/lib/sessao";
+import { formatarDataHora, rotuloEstado } from "@/src/lib/tipos";
 import {
-  corEstado,
-  formatarDataHora,
-  rotuloEstado,
-} from "@/src/lib/tipos";
+  ArrowLeft,
+  BookOpen,
+  CalendarClock,
+  ChartLine,
+  CircleHelp,
+  FileText,
+  Lightbulb,
+  ListOrdered,
+  MessagesSquare,
+  Presentation,
+  ScrollText,
+  Target,
+  Video,
+  type LucideIcon,
+} from "lucide-react";
+import { estiloMateria } from "@/src/components/aula-item";
+import { IndiceAula, type ItemIndice } from "@/src/components/aula/indice";
 import {
   normalizarExercicios,
   normalizarPontos,
@@ -52,10 +66,13 @@ async function Conteudo({ params }: { params: Params }) {
   const alunoId = await exigirAlunoId();
   const alunoRes = await buscarAluno(alunoId);
 
-  const quadro = (children: React.ReactNode, nome?: string) => (
+  const quadro = (children: React.ReactNode, nome?: string, largo = false) => (
     <>
-      <Nav alunoNome={nome} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
+      <Nav alunoNome={nome} largura={largo ? "max-w-6xl" : undefined} />
+      <main
+        id="conteudo"
+        className={`mx-auto flex w-full ${largo ? "max-w-6xl" : "max-w-3xl"} flex-1 flex-col gap-6 px-4 py-5 sm:px-6 sm:py-8`}
+      >
         {children}
       </main>
     </>
@@ -142,160 +159,277 @@ async function Conteudo({ params }: { params: Params }) {
     }))
     .filter((r) => Number.isFinite(r.numero));
 
+  const titulo = aula.tema ?? disciplina ?? "Aula";
+  const indice: ItemIndice[] = [
+    { id: "topicos", rotulo: "Tópicos" },
+    { id: "resumo", rotulo: "Resumo" },
+    { id: "slides", rotulo: "Slides" },
+    { id: "exercicios", rotulo: "Exercícios" },
+    { id: "transcricao", rotulo: "Transcrição" },
+    { id: "duvidas", rotulo: "Dúvidas" },
+    { id: "conversa", rotulo: "Conversar" },
+  ];
+  const numeros = [
+    topicos.length > 0 && `${topicos.length} tópicos`,
+    questoes.length > 0 && `${questoes.length} exercícios`,
+    falas.length > 0 && `${falas.length} falas`,
+  ].filter(Boolean) as string[];
+
   return quadro(
     <>
-      <header className="cartao flex flex-col gap-3 p-5">
-        <div className="flex items-center justify-between gap-3">
+      <header className="grad-tutor surgir relative overflow-hidden rounded-3xl p-5 text-white shadow-[0_12px_32px_rgb(71_110_228/0.25)] sm:p-7">
+        <span
+          className="pointer-events-none absolute -top-20 -right-16 size-64 rounded-full bg-white/10"
+          aria-hidden
+        />
+        <span
+          className="pointer-events-none absolute -bottom-24 right-40 size-44 rounded-full bg-tutor-amarelo/15"
+          aria-hidden
+        />
+        <div className="relative flex flex-col gap-4">
           <Link
             href="/minhas-aulas"
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1 self-start rounded-full text-sm font-semibold text-white/85 transition-colors hover:text-white"
           >
-            ← Minhas aulas
+            <ArrowLeft className="size-4" aria-hidden /> Minhas aulas
           </Link>
-          <Link
-            href="/progresso"
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Meu progresso →
-          </Link>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {disciplina ?? "Aula"}
-            {aula.tema ? ` — ${aula.tema}` : ""}
-          </h1>
-          <span className={`selo ${corEstado(aula.estado)}`}>
-            {rotuloEstado(aula.estado)}
-          </span>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {formatarDataHora(aula.horario)}
-          {aula.modo ? ` · modo ${aula.modo}` : ""}
-          {aula.sala ? ` · ${aula.sala === "meet" ? "Google Meet" : "sala própria"}` : ""}
-        </p>
-        {aula.link ? (
-          <div>
-            <Button asChild size="lg">
-              <a href={aula.link} target="_blank" rel="noopener noreferrer">
-                Entrar no Meet
+          <div className="flex items-start gap-3 sm:gap-4">
+            <span className="ladrilho size-12 bg-white/20 text-white sm:size-14">
+              <IconeDaMateria nome={disciplina} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white/85">
+                {disciplina ?? "Aula"}
+              </p>
+              <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-4xl">
+                {titulo}
+              </h1>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <span className="selo bg-white text-tutor-azul-forte">
+              {rotuloEstado(aula.estado)}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
+              <CalendarClock className="size-3.5" aria-hidden />
+              {formatarDataHora(aula.horario)}
+            </span>
+            {aula.modo ? (
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs capitalize">
+                modo {aula.modo}
+              </span>
+            ) : null}
+            {aula.sala ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
+                <Video className="size-3.5" aria-hidden />
+                {aula.sala === "meet" ? "Google Meet" : "sala própria"}
+              </span>
+            ) : null}
+          </div>
+          {numeros.length > 0 ? (
+            <p className="text-sm text-white/85">{numeros.join(" · ")}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            {aula.link ? (
+              <Button
+                asChild
+                size="lg"
+                className="bg-white font-bold text-tutor-azul-forte hover:bg-white/90"
+              >
+                <a href={aula.link} target="_blank" rel="noopener noreferrer">
+                  <Video aria-hidden /> Entrar no Meet
+                </a>
+              </Button>
+            ) : null}
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="border-white/50 bg-white/10 font-bold text-white hover:bg-white/20 hover:text-white lg:hidden"
+            >
+              <a href="#conversa">
+                <MessagesSquare aria-hidden /> Perguntar à aula
               </a>
             </Button>
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="border-white/50 bg-white/10 font-bold text-white hover:bg-white/20 hover:text-white"
+            >
+              <Link href="/progresso">
+                <ChartLine aria-hidden /> Meu progresso
+              </Link>
+            </Button>
           </div>
-        ) : null}
-        {!discRes.ok ? (
-          <Erro titulo="Matéria indisponível" detalhe={discRes.erro} />
-        ) : null}
-        {!artRes.ok ? (
-          <Erro
-            titulo="Material da aula indisponível"
-            detalhe={artRes.erro}
-          />
-        ) : null}
+        </div>
       </header>
 
-      <section aria-label="Tópicos da aula" className="cartao p-5">
-        <h2 className="titulo-secao mb-3">Tópicos</h2>
-        {!artRes.ok || topicos.length === 0 ? (
-          <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
-        ) : (
-          <Topicos topicos={topicos} />
-        )}
-      </section>
+      {!discRes.ok ? (
+        <Aviso titulo="Matéria indisponível" detalhe={discRes.erro} />
+      ) : null}
+      {!artRes.ok ? (
+        <Erro titulo="Material da aula indisponível" detalhe={artRes.erro} />
+      ) : null}
 
-      <section aria-label="Resumo da aula" className="cartao p-5">
-        <h2 className="titulo-secao mb-3">Resumo</h2>
-        {!artRes.ok || !resumo ? (
-          <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
-        ) : (
-          <div>
-            {resumo.titulo ? (
-              <p className="mb-2 font-semibold">{resumo.titulo}</p>
-            ) : null}
-            <MarkdownLite texto={resumo.texto} />
-            {resumo.capitulo && resumo.capitulo !== "não encontrado" ? (
-              <p className="mt-3 text-xs text-muted-foreground">
-                Ligado ao livro: {resumo.capitulo}
-              </p>
-            ) : null}
-          </div>
-        )}
-      </section>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <IndiceAula itens={indice} atalhoConversa="conversa" />
 
-      <section aria-label="Slides de revisão" className="cartao p-5">
-        <h2 className="titulo-secao mb-3">Slides de revisão</h2>
-        {!artRes.ok || slides.slides.length === 0 ? (
-          <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
-        ) : (
-          <Slides dados={slides} />
-        )}
-      </section>
+          <Secao id="topicos" titulo="Tópicos" Icone={ListOrdered} cor="bg-tutor-lilas-fundo text-tutor-azul-forte" contagem={topicos.length}>
+            {!artRes.ok || topicos.length === 0 ? (
+              <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
+            ) : (
+              <Topicos topicos={topicos} />
+            )}
+          </Secao>
 
-      <section aria-label="Exercícios" className="cartao p-5">
-        <h2 className="titulo-secao mb-3">Exercícios</h2>
-        {!artRes.ok || questoes.length === 0 ? (
-          <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
-        ) : (
-          <Exercicios
-            aulaId={aula.id}
-            questoes={questoes}
-            respostas={respostas}
-          />
-        )}
-      </section>
-
-      <section aria-label="Transcrição da aula" className="cartao p-5">
-        <h2 className="titulo-secao mb-3">Transcrição</h2>
-        {!transRes.ok ? (
-          <Erro
-            titulo="Não foi possível carregar a transcrição"
-            detalhe={transRes.erro}
-          />
-        ) : (
-          <Transcricao falas={falas} />
-        )}
-      </section>
-
-      <section aria-label="Dúvidas registradas na aula" className="cartao p-5">
-        <h2 className="titulo-secao mb-3">Dúvidas que ficaram na aula</h2>
-        {!duvRes.ok ? (
-          <Erro titulo="Dúvidas indisponíveis" detalhe={duvRes.erro} />
-        ) : duvidas.length === 0 && pontos.length === 0 ? (
-          <Vazio titulo="Nenhuma dúvida registrada" />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {duvidas.map((d, i) => (
-              <li
-                key={`d${i}`}
-                className="rounded-xl border border-border bg-background px-4 py-3 text-sm"
-              >
-                <span className="font-semibold">{d.topico ?? "Dúvida"}</span>
-                {d.nota ? `: ${d.nota}` : ""}
-              </li>
-            ))}
-            {pontos.map((p, i) => (
-              <li
-                key={`p${i}`}
-                className="rounded-xl border border-tutor-ambar/50 bg-tutor-creme px-4 py-3 text-sm"
-              >
-                <p>
-                  <span className="font-semibold">{p.ponto}</span>
-                  {p.motivo ? ` — ${p.motivo}` : ""}
-                </p>
-                {p.sugestao_proxima_aula ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Próxima aula: {p.sugestao_proxima_aula}
+          <Secao id="resumo" titulo="Resumo" Icone={FileText} cor="bg-tutor-teal-fundo text-tutor-teal-forte">
+            {!artRes.ok || !resumo ? (
+              <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
+            ) : (
+              <div>
+                {resumo.titulo ? (
+                  <p className="mb-2 text-lg font-bold">{resumo.titulo}</p>
+                ) : null}
+                <MarkdownLite texto={resumo.texto} />
+                {resumo.capitulo && resumo.capitulo !== "não encontrado" ? (
+                  <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-tutor-creme px-3 py-1 text-xs font-semibold text-amber-800">
+                    <BookOpen className="size-3.5" aria-hidden />
+                    Ligado ao livro: {resumo.capitulo}
                   </p>
                 ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              </div>
+            )}
+          </Secao>
 
-      <div id="conversa" className="scroll-mt-6">
-        <ConversaAula aulaId={aula.id} />
+          <Secao id="slides" titulo="Slides de revisão" Icone={Presentation} cor="bg-tutor-creme text-amber-700" contagem={slides.slides.length}>
+            {!artRes.ok || slides.slides.length === 0 ? (
+              <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
+            ) : (
+              <Slides dados={slides} />
+            )}
+          </Secao>
+
+          <Secao id="exercicios" titulo="Exercícios" Icone={Target} cor="bg-tutor-lilas-fundo text-tutor-azul-forte" contagem={questoes.length}>
+            {!artRes.ok || questoes.length === 0 ? (
+              <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
+            ) : (
+              <Exercicios
+                aulaId={aula.id}
+                questoes={questoes}
+                respostas={respostas}
+              />
+            )}
+          </Secao>
+
+          <Secao id="transcricao" titulo="Transcrição" Icone={ScrollText} cor="bg-muted text-muted-foreground" contagem={falas.length}>
+            {!transRes.ok ? (
+              <Erro
+                titulo="Não foi possível carregar a transcrição"
+                detalhe={transRes.erro}
+              />
+            ) : (
+              <Transcricao falas={falas} />
+            )}
+          </Secao>
+
+          <Secao id="duvidas" titulo="Dúvidas que ficaram na aula" Icone={CircleHelp} cor="bg-tutor-creme text-amber-700" contagem={duvidas.length + pontos.length}>
+            {!duvRes.ok ? (
+              <Erro titulo="Dúvidas indisponíveis" detalhe={duvRes.erro} />
+            ) : duvidas.length === 0 && pontos.length === 0 ? (
+              <Vazio titulo="Nenhuma dúvida registrada" />
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {duvidas.map((d, i) => (
+                  <li
+                    key={`d${i}`}
+                    className="flex gap-3 rounded-xl border border-border bg-background px-4 py-3 text-sm"
+                  >
+                    <CircleHelp className="mt-0.5 size-4 shrink-0 text-tutor-azul" aria-hidden />
+                    <p>
+                      <span className="font-bold">{d.topico ?? "Dúvida"}</span>
+                      {d.nota ? `: ${d.nota}` : ""}
+                    </p>
+                  </li>
+                ))}
+                {pontos.map((p, i) => (
+                  <li
+                    key={`p${i}`}
+                    className="flex gap-3 rounded-xl border border-tutor-ambar/50 bg-tutor-creme px-4 py-3 text-sm"
+                  >
+                    <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden />
+                    <div>
+                      <p>
+                        <span className="font-bold">{p.ponto}</span>
+                        {p.motivo ? ` — ${p.motivo}` : ""}
+                      </p>
+                      {p.sugestao_proxima_aula ? (
+                        <p className="mt-1 text-xs font-semibold text-amber-800">
+                          Próxima aula: {p.sugestao_proxima_aula}
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Secao>
+        </div>
+
+        <aside
+          id="conversa"
+          className="scroll-mt-[calc(var(--topo)+4rem)] lg:sticky lg:top-20"
+        >
+          <ConversaAula aulaId={aula.id} />
+        </aside>
       </div>
+
     </>,
     aluno.nome,
+    true,
+  );
+}
+
+function IconeDaMateria({ nome }: { nome: string | null }) {
+  const { Icone } = estiloMateria(nome);
+  return <Icone className="size-6 sm:size-7" aria-hidden />;
+}
+
+function Secao({
+  id,
+  titulo,
+  Icone,
+  cor,
+  contagem,
+  children,
+}: {
+  id: string;
+  titulo: string;
+  Icone: LucideIcon;
+  cor: string;
+  contagem?: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-titulo`}
+      className="cartao scroll-mt-[calc(var(--topo)+4rem)] p-5 sm:p-6"
+    >
+      <h2
+        id={`${id}-titulo`}
+        className="mb-4 flex items-center gap-2.5 text-lg font-bold"
+      >
+        <span className={`ladrilho size-8 ${cor}`} aria-hidden>
+          <Icone className="size-4" />
+        </span>
+        {titulo}
+        {contagem ? (
+          <span className="selo bg-muted text-muted-foreground">{contagem}</span>
+        ) : null}
+      </h2>
+      {children}
+    </section>
   );
 }

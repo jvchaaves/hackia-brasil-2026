@@ -8,7 +8,7 @@
 // normalizados. Entrada por texto ou por voz (BotaoMicrofone → /api/transcricao).
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { SendHorizontal, Square } from "lucide-react";
+import { MessagesSquare, SendHorizontal, Square } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import { BotaoMicrofone } from "./microfone";
 
@@ -235,9 +235,14 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
       className="cartao flex flex-col gap-4 p-5"
       aria-label="Conversar com a aula"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">Conversar com a aula</h2>
-        <p className="text-xs text-muted-foreground">digite ou fale a pergunta</p>
+      <div className="flex items-center gap-3">
+        <span className="grad-tutor flex size-10 shrink-0 items-center justify-center rounded-xl text-white" aria-hidden>
+          <MessagesSquare className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-lg leading-tight font-bold">Conversar com a aula</h2>
+          <p className="text-xs text-muted-foreground">Digite ou fale a sua pergunta</p>
+        </div>
       </div>
 
       {/* Lista de mensagens */}

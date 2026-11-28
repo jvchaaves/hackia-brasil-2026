@@ -208,3 +208,67 @@
     );
   }
 }
+
+/* T32 · polimento do site do aluno (web/DESIGN.md, "Movimento"). */
+@layer components {
+  /* Card clicável: sobe 1px e ganha borda azul no hover. */
+  .cartao-clicavel {
+    @apply transition-[border-color,background-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-tutor-azul/50 hover:shadow-[0_6px_18px_rgb(71_110_228/0.12)] focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:translate-y-0;
+  }
+
+  /* Ícone em ladrilho pastel (matérias, atalhos, seções). */
+  .ladrilho {
+    @apply inline-flex shrink-0 items-center justify-center rounded-xl;
+  }
+
+  /* Barra de esqueleto (carregando). */
+  .esqueleto {
+    @apply animate-pulse rounded-xl bg-tutor-lilas-fundo;
+  }
+
+  /* Entrada suave dos blocos da página. */
+  .surgir {
+    animation: surgir 0.35s ease-out both;
+  }
+}
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* No celular a navegação fica embaixo: reserva o espaço dela. */
+@media (max-width: 767px) {
+  body:has([data-nav-inferior]) {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Altura do topo fixo (com a faixa do modo demo quando ela aparece). */
+:root {
+  --topo: 3.85rem;
+}
+:root:has([data-faixa-demo]) {
+  --topo: 5.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .surgir,
+  .cartao-clicavel {
+    animation: none;
+    transition: none;
+  }
+}
