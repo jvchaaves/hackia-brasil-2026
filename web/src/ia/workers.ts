@@ -108,10 +108,42 @@ export interface RespostaFila {
 
 const emExecucao = new Set<string>();
 
+/** Tentativas por evento antes de desistir (revisão #10). */
+export const MAX_TENTATIVAS_EVENTO = 3;
+
+function dadosDoEvento(ev: Evento): Record<string, unknown> {
+  return ev.dados && typeof ev.dados === "object" && !Array.isArray(ev.dados) ? (ev.dados as Record<string, unknown>) : {};
+}
+
 /**
- * Lê até `limite` eventos `tipo` não processados (mais antigos primeiro), trata um por vez
- * e marca `processado_em` ao terminar. Se `tratar` lançar (ex.: banco fora), o evento fica
- * pendente para a próxima chamada. Falha de IA é tratada dentro de `tratar` e conta como terminado.
+ * Registra uma tentativa falha em `eventos.dados.tentativas`. Abaixo do limite, o evento
+ * fica pendente (o cron tenta de novo); no limite, marca `processado_em` com `dados.erro`.
+ * Devolve true se desistiu.
+ */
+async function registrarFalha(db: SupabaseClient, rotulo: string, ev: Evento, motivo: string): Promise<boolean> {
+  const log = logger(rotulo);
+  const dados = dadosDoEvento(ev);
+  const tentativas = (Number(dados.tentativas) || 0) + 1;
+  const desistiu = tentativas >= MAX_TENTATIVAS_EVENTO;
+  const novo = { ...dados, tentativas, ultimo_erro: motivo, ...(desistiu ? { erro: motivo } : {}) };
+  const { error } = await db
+    .from("eventos")
+    .update({ dados: novo, ...(desistiu ? { processado_em: new Date().toISOString() } : {}) })
+    .eq("id", ev.id);
+  if (error) log.erro(`evento ${ev.id}: não gravei a tentativa: ${descreverErro("eventos", error)}`);
+  if (desistiu) {
+    log.erro(`evento ${ev.id} (aula ${ev.aula_id}) DESCARTADO após ${tentativas} tentativas: ${motivo}`);
+  } else {
+    log.aviso(`evento ${ev.id} (aula ${ev.aula_id}) falhou (tentativa ${tentativas}/${MAX_TENTATIVAS_EVENTO}), fica pendente: ${motivo}`);
+  }
+  return desistiu;
+}
+
+/**
+ * Lê até `limite` eventos `tipo` não processados (mais antigos primeiro) e trata um por vez.
+ * - Sucesso (`feito`, `plano_minimo`, `ignorado`): marca `processado_em`.
+ * - `falhou_ia` ou exceção (ex.: banco fora, FK): conta tentativa em `dados.tentativas` e
+ *   deixa pendente para o próximo cron; na 3ª falha marca `processado_em` com `dados.erro`.
  */
 export async function processarFila(opts: {
   tipo: string;
@@ -146,17 +178,30 @@ export async function processarFila(opts: {
     const processados: ItemFila[] = [];
     for (const ev of eventos) {
       const t0 = Date.now();
+      let item: ItemFila;
       try {
         const { resultado, detalhe } = await tratar(db, ev);
-        const marca = await db.from("eventos").update({ processado_em: new Date().toISOString() }).eq("id", ev.id);
-        if (marca.error) log.erro(`evento ${ev.id}: não marquei processado_em: ${descreverErro("eventos", marca.error)}`);
-        log.info(`evento ${ev.id} (aula ${ev.aula_id}): ${resultado} em ${Date.now() - t0} ms${detalhe ? ` · ${detalhe}` : ""}`);
-        processados.push({ evento_id: ev.id, aula_id: ev.aula_id, resultado, detalhe });
+        if (resultado === "falhou_ia") {
+          // Revisão #9: não consome o evento; a transcrição pode chegar depois ou a IA voltar.
+          const desistiu = await registrarFalha(db, rotulo, ev, detalhe ?? "falhou_ia");
+          item = { evento_id: ev.id, aula_id: ev.aula_id, resultado, detalhe: `${detalhe ?? ""}${desistiu ? " · descartado" : " · fica pendente"}` };
+        } else {
+          const marca = await db.from("eventos").update({ processado_em: new Date().toISOString() }).eq("id", ev.id);
+          if (marca.error) log.erro(`evento ${ev.id}: não marquei processado_em: ${descreverErro("eventos", marca.error)}`);
+          item = { evento_id: ev.id, aula_id: ev.aula_id, resultado, detalhe };
+        }
+        log.info(`evento ${ev.id} (aula ${ev.aula_id}): ${resultado} em ${Date.now() - t0} ms${item.detalhe ? ` · ${item.detalhe}` : ""}`);
       } catch (e) {
         const msg = (e as Error)?.message ?? String(e);
-        log.erro(`evento ${ev.id} (aula ${ev.aula_id}) ficou pendente: ${msg}`);
-        processados.push({ evento_id: ev.id, aula_id: ev.aula_id, resultado: "erro", detalhe: msg });
+        let desistiu = false;
+        try {
+          desistiu = await registrarFalha(db, rotulo, ev, msg);
+        } catch (e2) {
+          log.erro(`evento ${ev.id}: falha ao registrar tentativa: ${(e2 as Error)?.message ?? e2}`);
+        }
+        item = { evento_id: ev.id, aula_id: ev.aula_id, resultado: "erro", detalhe: `${msg}${desistiu ? " · descartado" : " · fica pendente"}` };
       }
+      processados.push(item);
     }
     return { ok: true, fila: tipo, processados };
   } finally {
@@ -164,7 +209,32 @@ export async function processarFila(opts: {
   }
 }
 
-/** Corpo comum das rotas POST /api/workers/*. */
+/**
+ * Revisão #11: as rotas dos workers exigem `authorization: Bearer $CRON_SECRET`
+ * (o Vercel Cron manda esse header sozinho quando a variável existe no projeto).
+ * Sem segredo configurado em produção, nega tudo (falha fechada).
+ * Bypass para teste local: NODE_ENV=development ou DEMO_SEM_BANCO=1.
+ */
+export function autorizado(req: Request): boolean {
+  if (process.env.NODE_ENV === "development" || process.env.DEMO_SEM_BANCO === "1") return true;
+  const segredo = process.env.CRON_SECRET;
+  if (!segredo) {
+    logger("workers").erro("CRON_SECRET não configurado: chamada recusada");
+    return false;
+  }
+  return req.headers.get("authorization") === `Bearer ${segredo}`;
+}
+
+/** Corpo das rotas GET (Vercel Cron) e POST (chamada manual) de /api/workers/*. */
+export async function rotaWorker(req: Request, fn: () => Promise<RespostaFila>, fila: string): Promise<Response> {
+  if (!autorizado(req)) {
+    const corpo: RespostaFila = { ok: false, fila, processados: [], erro: "não autorizado" };
+    return Response.json(corpo, { status: 401 });
+  }
+  return responderFila(fn, fila);
+}
+
+/** Executa a fila e responde em JSON (erros viram status 5xx legível). */
 export async function responderFila(fn: () => Promise<RespostaFila>, fila: string): Promise<Response> {
   try {
     return Response.json(await fn());

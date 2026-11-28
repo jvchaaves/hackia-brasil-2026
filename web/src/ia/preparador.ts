@@ -107,10 +107,9 @@ async function carregarContexto(db: SupabaseClient, aula: Linha): Promise<Contex
     livros = await consultarOpcional<Linha>(ROTULO, "livros", q.limit(2));
   }
 
-  // Nome assumido: `bncc_habilidades` (codigo, descricao, disciplina_id, serie?). Ausente → segue sem.
-  const bncc = disciplinaId
-    ? await consultarOpcional<Linha>(ROTULO, "bncc_habilidades", db.from("bncc_habilidades").select("*").eq("disciplina_id", disciplinaId).limit(30))
-    : [];
+  // BNCC: não há tabela nas migrations (revisão #12); o prompt recebe "não encontrado".
+  // Se a tabela entrar no núcleo, registrar na DECISIONS e voltar a consultar aqui.
+  const bncc: Linha[] = [];
 
   // Dúvidas e pontos de atenção das aulas anteriores do mesmo aluno (spec 03 e 06).
   let duvidas: Linha[] = [];
@@ -162,15 +161,88 @@ function completarPlano(
   return { ...base, contexto_agente: montarContextoAgente(ctx, base) };
 }
 
-/** Plano mínimo (spec 03): tema + objetivos, sem bloquear a chamada. */
+/** Último item do cronograma da turma para o tema (ou o mais recente), para a ponte do plano mínimo. */
+function itemPonte(ctx: ContextoPreparo): Linha | undefined {
+  const tema = ctx.tema.toLowerCase();
+  return ctx.cronograma.find((c) => str(c.topico).toLowerCase().includes(tema)) ?? ctx.cronograma[0];
+}
+
+/**
+ * Plano mínimo (spec 03, revisão #13): sem IA, ainda sai um roteiro de 4 blocos
+ * genéricos nos passos da spec 10 (ponte → sondagem → explicação → checagem),
+ * para o agente de voz nunca entrar sem roteiro.
+ */
 export function planoMinimo(ctx: ContextoPreparo, aviso: string): PlanoAula {
+  const t = ctx.tema;
+  const item = itemPonte(ctx);
+  const ponte = item
+    ? {
+        texto: `Na escola, a turma viu "${str(item.topico)}".`,
+        quando: str(item.data) || "não encontrado",
+        capitulo: str(item.capitulo) ? `Capítulo ${str(item.capitulo)}${str(item.secao) ? ` · ${str(item.secao)}` : ""}` : "não encontrado",
+      }
+    : { texto: "não encontrado", quando: "não encontrado", capitulo: "não encontrado" };
+
+  const roteiro: Bloco[] = [
+    {
+      bloco_id: "b1",
+      passo: 1,
+      titulo: "Ponte com a escola",
+      explicacao: item
+        ? `Ligar a aula ao que a turma viu na escola: "${str(item.topico)}". Perguntar o que o aluno lembra dessa aula.`
+        : `Apresentar o tema ${t} e perguntar onde o aluno já ouviu falar dele.`,
+      desenho_previsto: { tipo: "titulo", conteudo: t, area: "sup_centro" },
+      checagem: {
+        pergunta: `O que você lembra da aula sobre ${t} na escola?`,
+        resposta_esperada: "Qualquer lembrança, mesmo parcial; serve para ajustar o nível.",
+        erros_comuns: ["Dizer que não lembra nada: começar do mais básico"],
+      },
+    },
+    {
+      bloco_id: "b2",
+      passo: 2,
+      titulo: "Sondagem",
+      explicacao: `Fazer uma ou duas perguntas simples para descobrir o que o aluno já sabe sobre ${t} e ajustar o nível.`,
+      desenho_previsto: { tipo: "texto", conteudo: `O que você já sabe sobre ${t}?`, area: "sup_esq" },
+      checagem: {
+        pergunta: `Como você explicaria ${t} para um colega, em uma frase?`,
+        resposta_esperada: "Uma ideia central do tema, nas palavras do aluno.",
+        erros_comuns: ["Repetir uma definição decorada sem entender"],
+      },
+    },
+    {
+      bloco_id: "b3",
+      passo: 3,
+      titulo: "Explicação da ideia principal",
+      explicacao: `Explicar a ideia principal de ${t} em frases curtas, com um exemplo concreto. Desenhar antes de falar. Uma ideia por vez.`,
+      desenho_previsto: { tipo: "texto", conteudo: `${t}: ideia principal + exemplo`, area: "sup_dir" },
+      checagem: {
+        pergunta: "Qual foi a ideia principal que acabamos de ver?",
+        resposta_esperada: "A ideia central explicada no bloco, com as palavras do aluno.",
+        erros_comuns: ["Confundir o exemplo com a regra"],
+      },
+    },
+    {
+      bloco_id: "b4",
+      passo: 4,
+      titulo: "Checagem e fecho",
+      explicacao: `Pedir que o aluno explique ${t} com as próprias palavras e resolva um exemplo curto. Completar o que faltar e dizer o que vem na próxima aula.`,
+      desenho_previsto: { tipo: "texto", conteudo: `Explique ${t} com suas palavras`, area: "inf_centro" },
+      checagem: {
+        pergunta: `Me resume em uma frase: o que é ${t}?`,
+        resposta_esperada: "Um resumo correto da ideia principal.",
+        erros_comuns: ["Resumo incompleto: completar sem dar a resposta pronta"],
+      },
+    },
+  ];
+
   return completarPlano(
     {
-      objetivos: [`Explicar com as próprias palavras o essencial de ${ctx.tema}`, `Resolver um exercício simples sobre ${ctx.tema}`],
-      ponte_com_a_escola: { texto: "não encontrado", quando: "não encontrado", capitulo: "não encontrado" },
-      roteiro: [],
+      objetivos: [`Explicar com as próprias palavras o essencial de ${t}`, `Resolver um exercício simples sobre ${t}`],
+      ponte_com_a_escola: ponte,
+      roteiro,
       glossario: [],
-      fontes: [],
+      fontes: item ? [{ item: "Ponte com a escola", fonte: "Cronograma da turma" }] : [],
     },
     ctx,
     { gerado_em: new Date().toISOString(), minimo: true, aviso },
