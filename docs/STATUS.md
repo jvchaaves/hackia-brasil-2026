@@ -2,7 +2,7 @@
 
 > Leia antes de começar. Atualize ao terminar ou travar. Uma linha por evento no histórico, a mais recente em cima.
 
-**Fase atual:** pré-evento (só specs, nenhum código)
+**Fase atual:** construção (código desde as 9h20 de 28/11)
 **Track:** Educação
 **Ideia em uma frase:** tutor digital de reforço que marca a aula, se prepara com o material da escola e entra no Google Meet para ensinar por voz, desenhando no quadro.
 
@@ -21,6 +21,7 @@
 - Criar contas e salvar chaves: ElevenLabs (opção 6 do `salvar-chave.sh`) e LiveKit Cloud (opções 7 e 8). Sem elas a voz híbrida não roda. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · João/Claude · primeiro commit às 09:22; time convidado no GitHub. Plano da frente do João em `docs/frentes/joao-chamada-e-voz.md` (V1 a V13).
 - 28/11 · João/Claude · escopo fechado (D10): 6º ano ao 3º médio, forma de ensino (spec 10), planos e personalização (spec 11). Sonda de voz: OpenAI Realtime `gpt-realtime-2.1` dá o 1º texto em ~0,6 s e o 1º áudio próprio em ~0,9 s (3 falas cada, medido de João Pessoa). Falta medir ElevenLabs e a detecção de fim de fala.
 - 28/11 · João/Claude · repositório criado vazio no GitHub (jvchaaves/hackia-brasil-2026, público, sem commits); o primeiro commit entra às 9h20. Specs do time no Drive, numa pasta por pessoa, com o guia "Leia primeiro" para cada um destrinchar a sua frente.
 - 28/11 · João/Claude · equipe Devin configurada (D09): `/gerente` + 8 especialistas em `.devin/`; login feito, modelos fixados (Opus 5.5 high; QA em Sonnet 5.5), subagente `revisor` testado e funcionando.

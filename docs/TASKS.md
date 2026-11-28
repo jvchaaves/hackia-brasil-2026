@@ -17,5 +17,6 @@
 | T09 | Vídeo da demo (plano B) | livre | | — | 15h30 |
 | T10 | Documento de submissão | livre | | `docs/SUBMISSAO.md` | 15h45 |
 | T11 | Pitch: roteiro + ensaio com cronômetro | livre | | `specs/04-demo-e-pitch.md` | 16h15 |
+| V1–V13 | Frente do João, chamada e voz. Detalhe em `docs/frentes/joao-chamada-e-voz.md` | livre | João/Devin | `agente/`, `web/app/api/chamada/`, `web/src/chamada/` | V8 até 13h |
 
 Divida T04 e T06 em subtarefas assim que a arquitetura estiver fechada.
