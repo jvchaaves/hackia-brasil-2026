@@ -3,7 +3,7 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
-**D17 · 28/11 · Meireles**: o contato do responsável cadastrado pela escola recebe um link de uso único pelo WhatsApp para entrar em `/responsavel`. A sessão assinada fica em cookie HttpOnly próprio e o servidor confere `responsaveis_alunos` em todas as leituras e alterações.
+**D17 · 28/11 · Meireles**: o contato do responsável cadastrado pela escola recebe um link de uso único pelo WhatsApp para entrar em `/responsavel`. A sessão usa um token aleatório em cookie HttpOnly próprio, com validade de sete dias e somente o hash guardado no Supabase. O servidor confere `responsaveis_alunos` em todas as leituras e alterações.
 _Consequência:_ o site registra aceite e revogação no núcleo. A palavra `cancelar` enviada sozinha pelo responsável inicia a confirmação da revogação. O worker de WhatsApp usa `WHATSAPP_SITE_URL` nos links e entrega o resumo de domingo uma vez por vínculo e semana de Brasília.
 
 **D16 · 28/11 · Meireles**: o processo Node de WhatsApp usa `whatsapp-web.js` atrás de `CanalMensagem`. O processo envia mensagens e encaminha entradas para as rotas server-side `/api/whatsapp`, com token de serviço.

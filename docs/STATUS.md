@@ -11,9 +11,10 @@
 - `web/` sobe com `npm run dev`; build e lint verdes
 - `/quadro/teste` (visual de caderno manuscrito) e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
 - Schema e dados fictícios do núcleo validados em Postgres 17. O seed inclui a aula entregue de meiose da Ana, com plano D08, transcrição, cinco artefatos, dúvidas e respostas.
-- Supabase da demo com quatro migrações e seed aplicados pelo SQL Editor. As 19 tabelas têm RLS e a aula de meiose foi conferida no banco remoto. O histórico da CLI ainda está vazio.
+- Supabase da demo com cinco migrações e seed aplicados pelo SQL Editor. As 20 tabelas têm RLS e a aula de meiose da Ana continua com 18 falas, cinco artefatos e duas dúvidas. O histórico da CLI segue vazio e precisa ser reconciliado antes de `supabase db push`.
 - `POST /api/agendar` usa o núcleo. Consentimento, conflito de horários, reenvio, cancelamento, remarcação e transições dos workers foram verificados com Postgres 17, PostgREST e Google Calendar simulado.
 - A triagem de WhatsApp usa o cronograma e o agendamento do núcleo. A conversa e a fila de avisos passaram pelo teste da API com Postgres e Calendar simulado.
+- O portal `/responsavel` usa convite de uso único e permite ver os filhos vinculados, progresso e materiais, dar consentimento e revogar. Os convites e resumos semanais foram verificados pela API do worker em Postgres e PostgREST locais.
 
 ## Em andamento
 - T12+T13 workers preparador/pós-aula (Bruno/Claude)  · banco/seed do Meireles é pré-requisito das telas mostrarem dados
@@ -24,6 +25,7 @@
 
 ## Bloqueios / precisa de alguém
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
+- Alerta do tutor ao responsável e à escola: o consumidor do WhatsApp já reconhece `aula.alerta_responsavel`; a publicação pelo agente depende da V16.
 - Agendamento real da demo: configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite. `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo.
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
 - (Resolvido 28/11) Meet: alguém admite o tutor na reunião.
@@ -33,6 +35,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Meireles/Devin · N03 aplicada no Supabase da demo. Testes locais confirmaram isolamento por vínculo, aceite pelo site, revogação via WhatsApp com cancelamento de aulas futuras e remoção de materiais, e deduplicação do resumo de domingo.
 - 28/11 · João/Devin · Google Calendar resolvido: cliente OAuth e refresh token da conta do João em `~/.hackathon.env` (`GOOGLE_CALENDAR_*`). Testado fora do site: renovou o token, criou um evento com link do Meet e apagou. O `agendar()` do site ainda não foi testado com essas chaves.
 - 28/11 · Marcello/Claude · M5: visual do quadro refeito (papel pontilhado claro, Caveat/Patrick Hand/STIX Two via next/font, marca-texto e círculo/caixa/sublinhado à mão, setas curvas, nós e figuras em aquarela com rótulos de chamada, rotação leve). Contratos D15 e 7 tipos intactos; build, lint e testes verdes. Aviso ao Bruno (T19): quem usar `<Quadro>` põe `classesFontes` (de `src/quadro/fontes.ts`) num ancestral, importado de componente servidor.
 - 28/11 · Meireles · T05 complementada: aula entregue de meiose no seed e colunas da D13 validadas em Postgres 17.

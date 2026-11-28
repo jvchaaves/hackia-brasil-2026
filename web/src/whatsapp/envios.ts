@@ -1,10 +1,12 @@
 import { supabaseServer } from "@/src/lib/supabase";
 import { FUSO_ESCOLA, horarioComoInstante } from "@/src/nucleo/agendamento";
 import { contextoDaSemana, contextoRecente, horariosLivres } from "@/src/nucleo/consultas";
+import { cancelarCalendarioDaRevogacao } from "@/src/responsavel/dados";
 import { contatosDaAula, telefoneE164, type AlunoWhatsApp } from "./contatos";
+import { prepararConvites, prepararResumos } from "./responsaveis";
 import { dataEscola, horarioEscola } from "./triagem";
 
-const eventosWhatsApp = ["aula.agendada", "aula.entregue", "aula.falhou", "aula.ausente", "aula.alerta_responsavel"];
+const eventosWhatsApp = ["aula.agendada", "aula.entregue", "aula.falhou", "aula.ausente", "aula.alerta_responsavel", "aula.cancelada"];
 const relogio = new Intl.DateTimeFormat("pt-BR", {
   timeZone: FUSO_ESCOLA, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
@@ -14,13 +16,17 @@ type Envio = { chave: string; telefone: string; corpo: string };
 
 export async function enfileirar(
   chave: string, telefones: string[], corpo: string, alunoId: string,
-  opcoes: { aulaId?: string; horario?: string; exigeConsentimento?: boolean } = {},
+  opcoes: {
+    aulaId?: string; horario?: string; exigeConsentimento?: boolean; responsavelId?: string; expiraEm?: string;
+  } = {},
 ) {
   const pendentes = [...new Set(telefones)].map(telefone => ({
     chave: `${chave}:${telefone}`, telefone, corpo, aluno_id: alunoId,
     aula_id: opcoes.aulaId ?? null,
     horario_da_aula: opcoes.horario ?? null,
     exige_consentimento: opcoes.exigeConsentimento ?? true,
+    ...(opcoes.responsavelId ? { responsavel_id: opcoes.responsavelId } : {}),
+    ...(opcoes.expiraEm ? { expira_em: opcoes.expiraEm } : {}),
   }));
   if (!pendentes.length) return;
   const { error } = await supabaseServer().from("whatsapp_envios")
@@ -56,6 +62,12 @@ async function avisarEvento(
   evento: { tipo: string; dados: Record<string, unknown> | null; id: string; criado_em: string },
   aula: Aula,
 ) {
+  if (evento.tipo === "aula.cancelada") {
+    if (evento.dados?.origem_cancelamento === "revogacao_responsavel") {
+      await cancelarCalendarioDaRevogacao(aula.id, aula.aluno_id);
+    }
+    return;
+  }
   if (evento.tipo === "aula.agendada" && (aula.origem === "whatsapp" || !aula.link
     || !["agendada", "preparada"].includes(aula.estado) || Date.parse(aula.horario) <= Date.now())) return;
   if (evento.tipo === "aula.falhou" && Date.now() - Date.parse(evento.criado_em) > 2 * 60 * 60 * 1000) return;
@@ -69,7 +81,8 @@ async function avisarEvento(
       break;
     case "aula.entregue": {
       const topicos = await topicosDaAula(aula.id);
-      corpo = `A aula de ${aula.tema} está no site.${topicos ? `\n${topicos}\n` : ""}${urlAulas(`/aulas/${aula.id}`)}`;
+      const portal = aluno.pelo_responsavel ? `/responsavel/${aluno.id}/${aula.id}` : `/aulas/${aula.id}`;
+      corpo = `A aula de ${aula.tema} está no site.${topicos ? `\n${topicos}\n` : ""}${urlAulas(portal)}`;
       break;
     }
     case "aula.falhou":
@@ -84,7 +97,11 @@ async function avisarEvento(
       numeros = escola ? [...contatos.responsaveis, escola] : contatos.responsaveis;
       const tipo = evento.dados?.tipo;
       // Somente categorias reconhecidas seguem para o WhatsApp.
-      const categoria = tipo === "risco" || tipo === "seguranca" || tipo === "sofrimento" ? tipo : "acompanhamento";
+      const categorias: Record<string, string> = {
+        risco: "risco", seguranca: "segurança", sofrimento: "sofrimento",
+        autolesao: "autolesão", violencia: "violência",
+      };
+      const categoria = typeof tipo === "string" && Object.hasOwn(categorias, tipo) ? categorias[tipo] : "acompanhamento";
       corpo = `Alerta de ${categoria} na aula de ${aluno.nome}, às ${horarioEscola.format(new Date(evento.criado_em))}. Converse com o aluno.`;
       break;
     }
@@ -200,6 +217,8 @@ export async function buscarEnvios() {
     eventos: prepararEventos(),
     lembretes: prepararLembretes(agora),
     revisao: prepararRevisao(agora),
+    convites: prepararConvites(agora, enfileirar),
+    resumos: prepararResumos(agora, enfileirar),
   }).map(async ([rotina, tarefa]) => {
     try {
       await tarefa;
@@ -214,7 +233,12 @@ export async function buscarEnvios() {
 }
 
 export async function confirmarEnvio(chave: string) {
+  const dados = chave.startsWith("consentimento:")
+    ? { enviado_em: new Date().toISOString(), corpo: "Convite de consentimento enviado." }
+    : chave.startsWith("resumo:")
+      ? { enviado_em: new Date().toISOString(), corpo: "Resumo semanal enviado." }
+      : { enviado_em: new Date().toISOString() };
   const { error } = await supabaseServer().from("whatsapp_envios")
-    .update({ enviado_em: new Date().toISOString() }).eq("chave", chave).is("enviado_em", null);
+    .update(dados).eq("chave", chave).is("enviado_em", null);
   if (error) throw error;
 }

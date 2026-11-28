@@ -3,6 +3,8 @@ import { gerar } from "@/src/ia";
 import { supabaseServer } from "@/src/lib/supabase";
 import { agendar, cancelar, ErroAgendamento, FUSO_ESCOLA, remarcar } from "@/src/nucleo/agendamento";
 import { contextoRecente, horariosLivres, listarDisciplinas } from "@/src/nucleo/consultas";
+import { criarLinkResponsavel } from "@/src/responsavel/acesso";
+import { alterarConsentimento } from "@/src/responsavel/dados";
 import { identificarContato } from "./contatos";
 
 export const dataEscola = new Intl.DateTimeFormat("sv-SE", {
@@ -19,7 +21,7 @@ const rascunhoSchema = z.object({
   temaSugerido: z.string().optional(),
   tema: z.string().optional(),
   horarios: z.array(z.string()).optional(),
-  acao: z.enum(["cancelar", "remarcar"]).optional(),
+  acao: z.enum(["cancelar", "remarcar", "revogar"]).optional(),
   aulas: z.array(alteracao).optional(),
   aulaId: z.uuid().optional(),
 });
@@ -117,23 +119,48 @@ export async function tratarMensagem(telefone: string, mensagem: string): Promis
     return texto;
   };
 
-  const texto = normalizar(mensagem);
+  const texto = normalizar(mensagem).trim();
+  if (responsavelId && texto === "acesso") {
+    const link = await criarLinkResponsavel(responsavelId);
+    return registrar({}, link
+      ? `Entre na área do responsável com este link de uso único, válido por 24 horas: ${link}`
+      : "A área do responsável ainda está indisponível. Tente mais tarde.");
+  }
+  const querRevogar = Boolean(responsavelId && /^(?:cancelar|revogar consentimento)[.!]?$/.test(texto));
+  const negar = /^nao[.!]?$/.test(texto);
+  if (estado.acao === "revogar" && !estado.alunoId && negar) {
+    return registrar({}, "Consentimento mantido.");
+  }
   const trocarAluno = /^trocar (?:aluno|filho)$/.test(texto);
   const aluno = alunos.length === 1 ? alunos[0]
     : trocarAluno ? undefined
     : alunos.find(a => a.id === estado.alunoId) ?? alunos[escolha(mensagem)];
   if (!aluno) {
-    return registrar({}, `De qual aluno você quer falar?\n${lista(alunos.map(a => a.nome))}`);
+    const acao = querRevogar || (estado.acao === "revogar" && !trocarAluno) ? "revogar" : undefined;
+    return registrar({ acao }, `De qual aluno você quer falar?\n${lista(alunos.map(a => a.nome))}`);
   }
   const inicio = { alunoId: aluno.id };
+  const aguardavaEscolha = estado.acao === "revogar" && !estado.alunoId;
   if (estado.alunoId !== aluno.id || /^reiniciar$/.test(texto)) estado = inicio;
+  if (responsavelId && (querRevogar || aguardavaEscolha)) {
+    return registrar({ ...inicio, acao: "revogar" },
+      `Você quer revogar o consentimento de ${aluno.nome}? Sem consentimento válido, as aulas futuras serão canceladas e os materiais da aula serão removidos. Responda sim ou não. Para cancelar só uma aula, envie "cancelar aula".`);
+  }
+  if (responsavelId && estado.acao === "revogar") {
+    if (negar) return registrar(inicio, "Consentimento mantido.");
+    if (!/^sim[.!]?$/.test(texto)) return registrar(estado, "Responda sim para revogar ou não para manter o consentimento.");
+    await alterarConsentimento(responsavelId, aluno.id, false);
+    return registrar(inicio, `Seu consentimento para ${aluno.nome} foi revogado.`);
+  }
   if (alunos.length > 1 && salvo.data?.rascunho?.alunoId !== aluno.id) {
     return registrar(inicio, `Vamos falar de ${aluno.nome}. Qual matéria você quer revisar?`);
   }
   const { data: consentido, error } = await db.rpc("consentimento_valido", { aluno_id: aluno.id });
   if (error) throw error;
   if (!consentido) {
-    const destinatario = responsavelId ? "verifique a autorização com a escola" : "peça ao responsável para autorizar com a escola";
+    const destinatario = responsavelId
+      ? 'envie "acesso" para consultar a autorização no site'
+      : "peça ao responsável para autorizar com a escola";
     return registrar(inicio, `Ainda falta consentimento para marcar a aula. Por favor, ${destinatario}.`);
   }
 
