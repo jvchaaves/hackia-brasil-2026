@@ -1,15 +1,19 @@
-/* Quadro ao vivo: caderno de papel quente pontilhado, tinta escura e caneta colorida.
-   Claro com tinta escura porque é o que melhor sobrevive à compressão do Meet (o grão e o pontilhado
-   ficam abaixo do limiar de ruído; o texto continua com contraste alto). Só trocar as variáveis. */
+/* Quadro ao vivo: caderno de papel creme pontilhado, tinta escura, caneta colorida e marca-texto.
+   Claro com tinta escura porque é o que melhor sobrevive à compressão do Meet (o pontilhado e a vinheta
+   ficam abaixo do limiar de ruído; o texto continua com contraste alto). Só trocar as variáveis.
+   Desempenho (bot do Recall: 15 fps, sem GPU): nada de filtro SVG nem sombra; só gradientes estáticos,
+   stroke-dashoffset curto, clip-path de escrita e transform/opacity. */
 .qd-quadro {
   --papel: #fbf6ea;
-  --ponto: rgba(120, 104, 78, 0.28);
-  --tinta: #1c2735;
+  --ponto: rgba(120, 104, 78, 0.24);
+  --lapis: rgba(85, 100, 118, 0.3);
+  --tinta: #1b2432;
   --tinta-suave: #556476;
   --caneta-azul: #2458c6;
   --caneta-vermelha: #d23c32;
   --caneta-verde: #23825a;
   --marca: #ffd84a;
+  --foco: rgba(255, 214, 102, 0.2);
   --agua-azul: rgba(110, 170, 245, 0.42);
   --agua-amarelo: rgba(255, 205, 70, 0.5);
   --agua-verde: rgba(120, 200, 140, 0.42);
@@ -24,11 +28,14 @@
   font-family: var(--qd-fonte-mao), "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive;
   background-color: var(--papel);
   background-image:
-    radial-gradient(ellipse 75% 70% at 50% 45%, transparent 62%, rgba(110, 82, 40, 0.13) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
-    radial-gradient(circle, var(--ponto) 1.4px, transparent 1.9px);
-  background-size: 100% 100%, 220px 220px, 30px 30px;
-  background-position: 0 0, 0 0, 15px 15px;
+    /* vinheta leve nas bordas: enquadra sem escurecer a área de conteúdo */
+    radial-gradient(ellipse 78% 74% at 50% 46%, transparent 60%, rgba(110, 82, 40, 0.12) 100%),
+    /* luz de estúdio vinda de cima, à esquerda */
+    linear-gradient(168deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 42%),
+    /* malha pontilhada de caderno */
+    radial-gradient(circle, var(--ponto) 1.25px, transparent 1.75px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-position: 0 0, 0 0, 14px 14px;
   border-radius: 6px;
   -webkit-font-smoothing: antialiased;
 }
@@ -48,11 +55,19 @@
 }
 .qd-ampliado { --escala: 1.18; }
 
-.qd-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .qd-camada { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 
-/* ---------- Célula da grade (D15) e conteúdo solto dentro dela ---------- */
-.qd-celula { position: absolute; display: flex; align-items: center; justify-content: center; }
+/* ---------- Cabeçalho: fio a lápis entre o título e o corpo ---------- */
+.qd-cabecalho path { fill: none; stroke: var(--lapis); stroke-width: 1.6; stroke-linecap: round; }
+
+/* ---------- Célula da grade (D15, já com o respiro do Quadro.tsx) e conteúdo solto dentro dela ---------- */
+.qd-celula {
+  position: absolute;
+  z-index: 0; /* contexto próprio: o halo de foco (::before, z −1) fica atrás do conteúdo e à frente do papel */
+  display: flex; align-items: center; justify-content: center;
+  animation: qd-entrar 0.42s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes qd-entrar { from { opacity: 0; transform: translateY(7px); } }
 .qd-celula[data-tipo="titulo"] { align-items: flex-end; justify-content: flex-start; }
 .qd-celula[data-tipo="texto"] { align-items: flex-start; justify-content: flex-start; padding-top: 6px; box-sizing: border-box; }
 .qd-conteudo {
@@ -61,45 +76,62 @@
   max-height: 100%;
   transform: rotate(calc(var(--rot, 0deg) * var(--rot-fator)));
   transform-origin: 30% 50%;
+  transition: opacity 0.6s ease;
 }
 .qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-conteudo { width: 100%; height: 100%; }
 .qd-celula[data-tipo="titulo"] .qd-conteudo { width: 100%; }
 
-/* ---------- Animações de "sendo escrito" (0,5 a 1,5 s) ---------- */
-.qd-escrever {
-  /* margem negativa: não corta itálico, acentos nem a perna do "g" ao fim da animação */
-  clip-path: inset(-30% 100% -30% -6%);
-  animation: qd-escrever 1s cubic-bezier(0.45, 0.1, 0.55, 0.95) var(--atraso, 0s) forwards;
+/* ---------- Foco guiado: halo morno no alvo do último gesto, os anteriores atenuam um pouco ---------- */
+.qd-celula[data-foco="ativo"]::before {
+  content: "";
+  position: absolute;
+  inset: -6px -10px;
+  z-index: -1;
+  border-radius: 46% 54% 42% 58% / 26% 30% 24% 28%;
+  /* closest-side: o gradiente zera exatamente na borda, sem caixa aparente */
+  background: radial-gradient(closest-side, var(--foco), rgba(255, 214, 102, 0.1) 62%, transparent);
+  animation: qd-aparecer 0.6s ease-out both;
 }
-@keyframes qd-escrever { to { clip-path: inset(-30% -12% -30% -6%); } }
+.qd-celula[data-foco="anterior"] > .qd-conteudo, .qd-grupoSeta[data-foco="anterior"] { opacity: 0.74; }
+.qd-ampliado .qd-celula[data-foco="anterior"] > .qd-conteudo, .qd-ampliado .qd-grupoSeta[data-foco="anterior"] { opacity: 0.84; }
+.qd-grupoSeta { transition: opacity 0.6s ease; }
+
+/* ---------- Animações de "sendo escrito" (0,5 a 1,5 s). Estado final = estilo normal (fill "both"):
+   sem animação (menos estímulo, movimento reduzido) tudo aparece pronto. ---------- */
+.qd-escrever { animation: qd-escrever 0.95s cubic-bezier(0.45, 0.1, 0.55, 0.95) var(--atraso, 0s) both; }
+/* margem negativa: não corta o marcador do tópico, itálico, acentos nem a perna do "g" */
+@keyframes qd-escrever {
+  from { clip-path: inset(-30% 100% -30% -1.4em); }
+  to { clip-path: inset(-30% -12% -30% -1.4em); }
+}
 
 .qd-traco :is(path, line, circle, ellipse, rect), :is(path, line, circle, ellipse, rect).qd-traco {
   stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: qd-tracar 1.1s ease-in-out var(--atraso, 0s) forwards;
+  animation: qd-tracar 0.95s ease-in-out var(--atraso, 0s) both;
 }
-@keyframes qd-tracar { to { stroke-dashoffset: 0; } }
+@keyframes qd-tracar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-.qd-aparecer { opacity: 0; animation: qd-aparecer 0.6s ease-out var(--atraso, 0s) forwards; }
-@keyframes qd-aparecer { to { opacity: 1; } }
+.qd-aparecer { animation: qd-aparecer 0.5s ease-out var(--atraso, 0s) both; }
+@keyframes qd-aparecer { from { opacity: 0; } }
 
-/* ---------- Título: letra cursiva grande com marca-texto embaixo ---------- */
+/* ---------- Título: letra cursiva grande com pincelada de marca-texto embaixo ---------- */
 .qd-titulo {
   margin: 0;
-  padding: 0 0 6px 6px;
+  padding: 0 0 6px 4px;
   font-family: var(--qd-fonte-titulo), "Caveat", cursive;
   font-weight: 700;
   font-size: calc(78px * var(--escala));
   line-height: 1;
   letter-spacing: 0.005em;
+  color: var(--tinta);
 }
 .qd-comRoteiro .qd-titulo { max-width: 56%; }
 .qd-sublinhaTitulo {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M2 12 C40 7 90 10 130 8 S182 7 198 10 L197 17 C150 19 100 16 60 18 S15 19 3 17 Z' fill='%23ffd84a' fill-opacity='0.85'/%3E%3C/svg%3E")
-    no-repeat left 92% / 0% 0.34em;
-  animation: qd-pintar-titulo 0.7s ease-out 0.9s forwards;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M2 12 C40 7 90 10 130 8 S182 6 198 9 C199 12 198 15 196 17 C150 19 100 16 60 18 S15 19 4 17 C2 15 1 14 2 12 Z' fill='%23ffd84a' fill-opacity='0.85'/%3E%3C/svg%3E")
+    no-repeat left 92% / 100% 0.34em;
+  animation: qd-pintar-titulo 0.65s ease-out 0.85s both;
 }
-@keyframes qd-pintar-titulo { to { background-size: 100% 0.34em; } }
+@keyframes qd-pintar-titulo { from { background-size: 0% 0.34em; } }
 .qd-menosEstimulo .qd-sublinhaTitulo { background-image: none; }
 
 /* ---------- Texto: tópicos manuscritos ---------- */
@@ -108,44 +140,47 @@
   padding: 0 0 0 1.05em;
   list-style: none;
   font-size: calc(36px * var(--escala));
-  line-height: 1.32;
+  line-height: 1.3;
 }
-.qd-texto li { position: relative; margin: 0 0 0.12em; }
+.qd-texto li { position: relative; margin: 0 0 0.16em; }
 .qd-texto li::before {
   content: "";
   position: absolute;
   left: -0.78em;
-  top: 0.58em;
+  top: 0.56em;
   width: 0.26em;
   height: 0.24em;
   border-radius: 48% 52% 55% 45%;
   background: var(--tinta);
 }
 
-/* Linhas escritas: alvo do marca-texto e do sublinhado de caneta (destaque caixa/sublinhado) */
-.qd-linha { padding: 0 0.12em; margin: 0 -0.12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* Linhas escritas: alvo do marca-texto e do sublinhado de pincel (destaque caixa/sublinhado) */
+.qd-linha { padding: 0 0.14em; margin: 0 -0.14em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* marca-texto em duas passadas: a segunda, mais estreita, acumula a cor como caneta de verdade */
 .qd-marcado {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M4 10 C40 5 90 9 130 6 S184 5 197 9 L198 31 C160 35 110 31 70 34 S22 36 3 31 Z' fill='%23ffd84a' fill-opacity='0.78'/%3E%3C/svg%3E")
-    no-repeat left 55% / 0% 78%;
-  animation: qd-pintar-marca 0.7s ease-out forwards;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M5 11 C38 6 92 10 132 7 S182 5 196 9 C199 16 198 25 195 31 C158 35 112 31 72 34 S24 36 4 32 C1 25 2 17 5 11 Z' fill='%23ffd84a' fill-opacity='0.66'/%3E%3Cpath d='M9 20 C60 16 130 19 192 17 C194 21 194 25 193 29 C140 31 70 29 8 31 C7 27 7 23 9 20 Z' fill='%23ffc93a' fill-opacity='0.34'/%3E%3C/svg%3E")
+    no-repeat left 55% / 100% 80%;
+  animation: qd-pintar-marca 0.6s ease-out both;
 }
+/* sublinhado de pincel: fino nas pontas, cheio no meio */
 .qd-sublinhado {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M3 12 C50 7 100 15 150 9 S188 8 197 11' stroke='%23d23c32' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")
-    no-repeat left 100% / 0% 0.3em;
-  animation: qd-pintar 0.6s ease-out forwards;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M2 12 C40 8 100 12 150 8 S190 7 198 9 C186 12 150 14 110 16 S40 16 2 12 Z' fill='%23d23c32'/%3E%3C/svg%3E")
+    no-repeat left 100% / 100% 0.32em;
+  animation: qd-pintar 0.55s ease-out both;
 }
 .qd-marcado.qd-sublinhado {
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M3 12 C50 7 100 15 150 9 S188 8 197 11' stroke='%23d23c32' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left 100% / 100% 0.3em,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M4 10 C40 5 90 9 130 6 S184 5 197 9 L198 31 C160 35 110 31 70 34 S22 36 3 31 Z' fill='%23ffd84a' fill-opacity='0.78'/%3E%3C/svg%3E") no-repeat left 55% / 100% 78%;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M2 12 C40 8 100 12 150 8 S190 7 198 9 C186 12 150 14 110 16 S40 16 2 12 Z' fill='%23d23c32'/%3E%3C/svg%3E") no-repeat left 100% / 100% 0.32em,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M5 11 C38 6 92 10 132 7 S182 5 196 9 C199 16 198 25 195 31 C158 35 112 31 72 34 S24 36 4 32 C1 25 2 17 5 11 Z' fill='%23ffd84a' fill-opacity='0.66'/%3E%3C/svg%3E") no-repeat left 55% / 100% 80%;
   animation: none;
 }
-@keyframes qd-pintar { to { background-size: 100% 0.32em; } }
-@keyframes qd-pintar-marca { to { background-size: 100% 78%; } }
+@keyframes qd-pintar { from { background-size: 0% 0.32em; } }
+@keyframes qd-pintar-marca { from { background-size: 0% 80%; } }
 .qd-menosEstimulo .qd-marcado { background-image: none; text-decoration: underline 3px var(--tinta); text-underline-offset: 0.18em; }
 
 /* ---------- Fórmula: serifada matemática, tinta escura ---------- */
-.qd-formulaCaixa { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.qd-formulaCaixa { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .qd-formula {
   padding: 0.1em 0.25em;
   font-family: var(--qd-fonte-mat), "STIX Two Text", "Cambria Math", "Times New Roman", serif;
@@ -180,10 +215,11 @@
 .qd-rotuloPonto { fill: var(--caneta-vermelha); font-size: calc(26px * var(--escala)); paint-order: stroke; stroke: var(--papel); stroke-width: 6px; stroke-linejoin: round; }
 .qd-rotuloCurva { fill: var(--caneta-azul); font-family: var(--qd-fonte-titulo), cursive; font-weight: 700; font-size: calc(34px * var(--escala)); }
 
-/* ---------- Diagrama: nós em aquarela com contorno esboçado, setas curvas ---------- */
+/* ---------- Diagrama: nós em aquarela com contorno esboçado, setas de pena ---------- */
 .qd-diagrama { position: relative; }
-.qd-agua { stroke: none; filter: url(#qd-aquarela); }
-.qd-aguaTraco { fill: none; stroke-width: 20; stroke-linecap: round; filter: url(#qd-aquarela); }
+.qd-agua { stroke: none; }
+.qd-aguaDemao { stroke: none; opacity: 0.6; }
+.qd-aguaTraco { fill: none; stroke-width: 20; stroke-linecap: round; }
 .qd-contornoNo { fill: none; stroke: var(--tinta); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .qd-contornoCentral { stroke-width: 3.4; }
 .qd-no {
@@ -193,19 +229,23 @@
   color: var(--tinta);
 }
 .qd-noCentral { font-family: var(--qd-fonte-titulo), cursive; font-weight: 700; font-size: calc(34px * var(--escala)); }
-.qd-ligacao { fill: none; stroke: var(--tinta); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.qd-ligacao { fill: none; stroke: var(--tinta); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Figuras: esboço a tinta + aquarela + rótulos com linha de chamada ---------- */
-.qd-figura { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%; }
+.qd-figura { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 100%; }
 .qd-desenhoFigura { width: 96%; max-height: 80%; overflow: visible; }
 .qd-desenhoFigura .qd-traco path { fill: none; stroke: var(--tinta); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .qd-desenhoFigura .qd-traco .qd-tintaAzul { stroke: var(--caneta-azul); }
 .qd-desenhoFigura .qd-traco .qd-tintaVermelha { stroke: var(--caneta-vermelha); }
-/* Ilustração contextual: viewBox 0..100, traço em px (non-scaling-stroke), paleta fechada */
-.qd-desenhoIlustracao { width: 100%; max-height: 86%; overflow: visible; }
-.qd-desenhoIlustracao .qd-traco :is(path, circle) { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-/* O traçado por dasharray + pathLength corta curvas fechadas com non-scaling-stroke (Chrome): aqui o traço surge por opacidade */
-.qd-desenhoIlustracao .qd-traco :is(path, circle) { stroke-dasharray: none; stroke-dashoffset: 0; opacity: 0; animation: qd-aparecer 0.5s ease-out var(--atraso, 0s) forwards; }
+/* Ilustração contextual: viewBox 0..100 com lado em px conhecido; --traco-ilu = 2,6 px em unidades do viewBox.
+   Paleta fechada; o fundo translúcido (PREENCHER) vem inline e vence o fill: none. As formas surgem por opacidade
+   (fill "both": sem animação — menos estímulo, movimento reduzido — aparecem prontas, nunca ficam invisíveis). */
+.qd-desenhoIlustracao { display: block; overflow: visible; flex: none; }
+.qd-desenhoIlustracao .qd-traco :is(path, circle) {
+  fill: none; stroke-width: var(--traco-ilu, 1); stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: none; stroke-dashoffset: 0;
+  animation: qd-aparecer 0.5s ease-out var(--atraso, 0s) both;
+}
 .qd-desenhoIlustracao .qd-iluTinta { stroke: var(--tinta); }
 .qd-desenhoIlustracao .qd-iluAzul { stroke: var(--caneta-azul); }
 .qd-desenhoIlustracao .qd-iluVerde { stroke: var(--caneta-verde); }
@@ -218,8 +258,9 @@
 .qd-chamada text { fill: var(--tinta); font-size: calc(17px * var(--escala)); }
 .qd-medida { fill: var(--caneta-vermelha); font-family: var(--qd-fonte-titulo), cursive; font-weight: 700; font-size: calc(24px * var(--escala)); }
 
-/* ---------- Setas entre elementos e destaques em volta ---------- */
-.qd-seta { fill: none; stroke: var(--tinta); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+/* ---------- Setas de caneta-tinteiro: linha-guia fina + tinta de largura variável (fill) ---------- */
+.qd-seta { fill: none; stroke: var(--tinta); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.qd-tinta { fill: var(--tinta); stroke: none; }
 .qd-rotuloSeta {
   fill: var(--caneta-azul);
   font-family: var(--qd-fonte-titulo), cursive;
@@ -227,41 +268,51 @@
   font-size: calc(30px * var(--escala));
   paint-order: stroke; stroke: var(--papel); stroke-width: 6px; stroke-linejoin: round;
 }
-.qd-contorno { position: absolute; pointer-events: none; overflow: visible; }
-.qd-contorno path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.qd-contorno_circulo { inset: -16px -26px; }
-.qd-contorno_circulo path { stroke: var(--caneta-vermelha); stroke-width: 4; }
-.qd-contorno_caixa { inset: -10px -12px; }
-.qd-contorno_caixa path { stroke: var(--caneta-vermelha); stroke-width: 3.4; }
-.qd-contorno_sublinhado { left: 2%; right: 2%; bottom: -14px; height: 16px; }
-/* gráfico, diagrama e figura ocupam a célula inteira: o destaque fica por dentro, sem sair do quadro */
-.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-contorno_circulo { inset: 1% 2%; }
-.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-contorno_caixa { inset: 0; }
-.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-contorno_sublinhado { bottom: 0; }
-.qd-contorno_sublinhado path { stroke: var(--caneta-vermelha); stroke-width: 4.5; }
+
+/* ---------- Destaques em volta do elemento (svg medido em px no Quadro.tsx) ---------- */
+/* <svg> é elemento substituído: não estica com inset, então a folga em volta (--fx/--fy) vira largura/altura */
+.qd-contorno {
+  --fx: 0px; --fy: 0px;
+  position: absolute; pointer-events: none; overflow: visible;
+  left: calc(-1 * var(--fx)); top: calc(-1 * var(--fy));
+  width: calc(100% + 2 * var(--fx)); height: calc(100% + 2 * var(--fy));
+}
+/* laço de caneta vermelha que passa do ponto de partida */
+.qd-contorno_circulo { --fx: 24px; --fy: 16px; }
+.qd-laco { fill: none; stroke: var(--caneta-vermelha); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+/* cartão marca-texto: aguada amarela translúcida atrás do desenho + borda de canto orgânico */
+.qd-contorno_caixa { --fx: 10px; --fy: 8px; z-index: -1; }
+.qd-cartao { fill: var(--marca); fill-opacity: 0.2; stroke: none; }
+.qd-cartaoBorda { fill: none; stroke: var(--caneta-vermelha); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+/* sublinhado de pincel (fill), com espessura variável */
+.qd-contorno_sublinhado { left: 3%; top: auto; bottom: -12px; width: 94%; height: 16px; }
+.qd-pincel { fill: var(--caneta-vermelha); stroke: none; }
+/* gráfico, diagrama e figura ocupam a célula inteira: o destaque fica no respiro em volta, sem sair do quadro */
+.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) :is(.qd-contorno_circulo, .qd-contorno_caixa) { --fx: 10px; --fy: 6px; }
+.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-contorno_sublinhado { bottom: -6px; }
 
 /* ---------- Roteiro visível (preferência roteiro_visivel, spec 10): etiquetas coladas no canto ---------- */
 .qd-roteiro {
-  position: absolute; top: 44px; right: 36px; width: 42%;
+  position: absolute; top: 42px; right: 46px; width: 42%;
   display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; justify-content: flex-end; flex-wrap: wrap;
   font-size: calc(23px * var(--escala));
 }
 .qd-roteiro li {
   padding: 3px 12px 4px;
   color: var(--tinta-suave);
-  border-bottom: 2px solid rgba(85, 100, 118, 0.35);
+  border-bottom: 2px solid var(--lapis);
   transform: rotate(calc(var(--rot, 0deg) * var(--rot-fator)));
 }
 .qd-roteiro .qd-passoFeito { opacity: 0.55; text-decoration: line-through 2px; }
 .qd-roteiro .qd-passoAtual {
   color: var(--tinta);
   border-bottom-color: transparent;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M4 10 C40 5 90 9 130 6 S184 5 197 9 L198 31 C160 35 110 31 70 34 S22 36 3 31 Z' fill='%23ffd84a' fill-opacity='0.85'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M5 11 C38 6 92 10 132 7 S182 5 196 9 C199 16 198 25 195 31 C158 35 112 31 72 34 S24 36 4 32 C1 25 2 17 5 11 Z' fill='%23ffd84a' fill-opacity='0.85'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
 }
+.qd-menosEstimulo .qd-roteiro .qd-passoAtual { background-image: none; border-bottom: 3px solid var(--tinta); }
 
+/* ---------- Menos estímulo e movimento reduzido: nada anima nem entra; tudo aparece no estado final ---------- */
+.qd-menosEstimulo :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .qd-escrever, .qd-traco :is(path, line, circle, ellipse, rect), .qd-aparecer, .qd-sublinhaTitulo, .qd-marcado, .qd-sublinhado {
-    animation-duration: 0.01s;
-    animation-delay: 0s;
-  }
+  .qd-quadro :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 }
