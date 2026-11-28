@@ -12,7 +12,7 @@
 | T04 | Fluxo principal da demo, ponta a ponta (feio) — dividida em T12–T14 | dividida | Bruno | ver T12–T14 | 12h30 |
 | T05 | Dados fictícios da demo e aula entregue de meiose | feito | Meireles/Devin | `supabase/seed.sql` | 11h30 |
 | T06 | Interface da demo — dividida em T15–T18 | dividida | Bruno | ver T15–T18 | 14h30 |
-| T07 | Deploy (Vercel) ou túnel (ngrok) testado | livre | | _definir_ | 15h00 |
+| T07 | Deploy (Vercel) ou túnel (ngrok) testado | em andamento | Bruno/Devin | `web/vercel.json` | 15h00 |
 | T08 | README para jurado (3 comandos) + declaração de ferramentas | feito | Bruno/Claude | `README.md` | 15h30 |
 | T09 | Vídeo da demo (plano B) | livre | | — | 15h30 |
 | T10 | Documento de submissão | feito | Bruno/Claude | `docs/SUBMISSAO.md` | 15h45 |
