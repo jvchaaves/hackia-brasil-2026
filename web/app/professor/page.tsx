@@ -224,7 +224,8 @@ function PassoTurma({ turmas }: { turmas: { id: string; serie: string; turno: st
       <ul className="grid gap-3 sm:grid-cols-2">
         {turmas.map((t) => (
           <li key={t.id}>
-            <Link href={`/professor?turma=${t.id}`} className="cartao cartao-clicavel group flex items-center gap-3 p-4">
+            {/* A seleção abre a turma em uma nova requisição de página, sem depender do stream da navegação cliente. */}
+            <a href={`/professor?turma=${t.id}`} className="cartao cartao-clicavel group flex items-center gap-3 p-4">
               <School className="size-6 shrink-0 text-tutor-azul" aria-hidden />
               <span className="flex flex-1 flex-col">
                 <span className="text-lg font-bold">{t.serie}</span>
@@ -233,7 +234,7 @@ function PassoTurma({ turmas }: { turmas: { id: string; serie: string; turno: st
                 </span>
               </span>
               <ChevronRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
-            </Link>
+            </a>
           </li>
         ))}
       </ul>
