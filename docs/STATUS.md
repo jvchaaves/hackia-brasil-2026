@@ -23,6 +23,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · João/Devin · método da spec 10 virou tutoria guiada com base científica (escada de dicas, "eu faço, fazemos, você faz", revisão espaçada, modo guiado como padrão); plano ganhou campos opcionais na D08. Pendente com o time: revisão espaçada no WhatsApp (Meireles) e campos opcionais no preparador (Bruno).
 - 28/11 · Meireles/Devin · T05 feito: seed com escola, duas turmas, consentimentos e cronograma. N01: migração com checagem de consentimento, janelas sem conflito e transição com publicação atômica em `eventos`; agendamento via Calendar em andamento.
 - 28/11 · Marcello/Claude · M1 e M2: `/quadro/teste` (7 tipos, grade, máx. 6, roteiro, preferências; `?exemplo=0..2`) e `/tutor/teste` (mascote provisório em SVG, 6 estados, boca por `AnalyserNode`; `?estado=`). Ainda sem LiveKit (M3). Proposta de contrato D15 para o João. Aviso ao Bruno: a regra `turbopack.rules["*.css"]` do `next.config.ts` desliga os CSS Modules (as classes saem vazias); usei CSS global com prefixo.
 - 28/11 · Bruno/Devin+Claude · T16 feito: tela da aula completa (tópicos com âncora no instante, resumo, slides em iframe sandbox, exercícios MC na hora + abertas corrigidas pela IA, transcrição filtrável, chat integrado) + `/progresso` com sugestão de próxima aula.

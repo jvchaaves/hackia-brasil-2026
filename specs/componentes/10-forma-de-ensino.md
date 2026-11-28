@@ -4,18 +4,28 @@
 
 **Escopo de conteúdo:** todas as matérias da escola nesse intervalo. O assunto é o que o aluno pedir ou o que a grade da escola indicar. Meiose (Biologia, 1º ano do médio) é só o exemplo usado nas specs e na demo.
 
-## O método, igual para toda aula
+## O método, igual para toda aula: tutoria guiada
 
-Cada aula segue seis passos. O preparador (spec 03) monta o plano nesse formato e o agente de voz (spec 04) conduz.
+O tutor explica pouco, mostra um exemplo, faz o aluno praticar com ajuda que diminui e só avança quando ele acerta. Cada aula segue seis passos. O preparador (spec 03) monta o plano nesse formato e o agente de voz (spec 04) conduz.
 
-1. **Ponte:** liga a aula ao que a turma viu na escola ("ontem sua turma viu meiose no capítulo 4").
-2. **Sondagem:** uma ou duas perguntas para saber o que o aluno já sabe. O tutor ajusta o nível a partir da resposta.
+1. **Ponte com recuperação:** liga a aula ao que a turma viu na escola e pede que o aluno conte o que lembra ("ontem sua turma viu meiose no capítulo 4. O que ficou disso para você?"), em vez de o tutor recontar.
+2. **Sondagem:** uma ou duas perguntas sobre o pré-requisito do tema. O tutor ajusta o nível a partir da resposta.
 3. **Explicação em blocos:** uma ideia por bloco, com desenho no quadro antes da frase que ele acompanha.
 4. **Checagem:** ao fim de cada bloco, uma pergunta que o aluno responde com as próprias palavras. O tutor não entrega a resposta antes de o aluno tentar.
-5. **Prática:** um exercício resolvido junto e um que o aluno resolve sozinho, falando o raciocínio.
-6. **Fecho:** o aluno resume o que aprendeu; o tutor completa e diz o que vem na próxima aula.
+5. **Prática com ajuda que diminui:** "eu faço, fazemos juntos, você faz": um exemplo resolvido pelo tutor, um resolvido junto e um que o aluno resolve sozinho, falando o raciocínio.
+6. **Fecho:** o aluno resume o que aprendeu sem olhar o quadro; o tutor completa e diz o que vem na próxima aula.
 
-**Quando o aluno erra:** o tutor não diz só "errado". Ele pergunta como o aluno chegou ali, acha o ponto do engano e volta um passo.
+**Escada de dicas:** quando o aluno trava ou erra, o tutor sobe um degrau por vez: (1) uma pista, (2) uma pergunta que estreita o caminho, (3) parte do raciocínio. A resposta só vem depois dos três. Dois erros seguidos no mesmo ponto: o tutor volta um passo e explica de outro jeito.
+
+**Quando o aluno erra:** o tutor não diz só "errado". Ele pergunta como o aluno chegou ali e acha o ponto do engano.
+
+**Evidência por checagem:** cada checagem é registrada como certa, parcial ou errada, com quantas dicas foram usadas (`registrar_duvida`, spec 04). Isso alimenta o "Meu progresso" e o resumo do responsável.
+
+**Revisão espaçada:** dois dias depois da aula, o tutor manda duas perguntas de revisão pelo WhatsApp (spec 02), além dos exercícios do pós-aula.
+
+**Modos:** o padrão é o **guiado** (explica curto e depois pergunta). O socrático, em que o tutor pergunta antes de explicar, fica para quem já tem base no tema; o explicativo, para quem pede.
+
+**Base (conferida em 28/11):** Rosenshine, "Principles of Instruction" (2012): revisão no início, passos pequenos com prática, muitas perguntas, modelos, prática guiada, taxa de acerto alta. VanLehn (2011): tutoria passo a passo com efeito próximo ao da tutoria humana individual (0,76 e 0,79). Bastani et al. (PNAS, 2025): IA que entrega respostas piora a prova sem a ferramenta; tutor que dá dicas evita esse prejuízo. Kestin et al. (Scientific Reports, 2025): tutor de IA estruturado superou aula ativa presencial em física no ensino superior. Nenhum desses estudos mediu este produto: no pitch, dizer "método baseado em evidência", sem prometer os números.
 
 **Ajuste por série:** o plano traz a série do aluno. Para o 6º ao 9º ano, exemplos concretos do dia a dia, blocos mais curtos e vocabulário simples. Para o ensino médio, mais abstração, ligação com vestibular e ENEM e exercícios no formato dessas provas.
 
