@@ -38,6 +38,7 @@
 | T25 | Correções da revisão — auth+dados: sessão nas rotas, modo demo nas APIs, redações, 22P02 (rev #4,#6,#7,#8,#14,#15) | feito | Bruno/Claude | `web/app/api/aulas/**`, `web/app/redacao/**`, `web/src/redacao/**`, `web/app/progresso/**`, `web/src/components/aula/dados.ts` | 13h00 |
 | T26 | QA + pentest do repo inteiro (web, agente, supabase) — segunda rodada pós-correções | em andamento | Bruno/Devin-qa | `docs/qa-pentest.md` (só lê código) | 14h00 |
 | T27 | Preparador: `desenho_previsto.conteudo` por tipo (D15) + tema/disciplina/serie/modo no plano (D16 pendente) | em andamento | Bruno/Claude | `web/src/ia/preparador.ts`, `web/src/prompts/preparador.ts` | 13h30 |
+| T29 | Hardening de rotas (achados QA): sessão em /api/transcricao e /api/redacao/ocr, bypass demo dos workers, /entrar sem email | em andamento | Bruno/Claude | `web/app/api/transcricao/**`, `web/app/api/redacao/ocr/**`, `web/src/ia/workers.ts`, `web/app/entrar/**` | 14h30 |
 | T28 | Smoke test do site contra Supabase real + correção de divergências de schema | em andamento | Bruno/Claude | `web/src/lib/dados.ts`, `web/src/components/aula/dados.ts`, `web/app/api/agendar/**` | 14h00 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | feito | Bruno/Claude | `web/app/aulas/[id]/sala/**` | 15h00 |
 | N01 | Banco, estados, consentimento e código do agendamento compartilhado (spec 01) | feito | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` | |

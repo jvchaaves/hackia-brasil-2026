@@ -20,6 +20,8 @@
 
 - **Banco real ATIVO** (28/11 ~13h40): migration+seed aplicados; `/entrar` lista Ana Lima/Caio Souza reais; LiveKit Cloud e Recall com chaves configuradas em `web/.env`. Faltam `GOOGLE_CALENDAR_*`.
 
+- **QA/pentest T26** (28/11 ~14h): relatório em `docs/qa-pentest.md`. Achados 🔴 nas rotas do João (`/api/livekit/token` e `/api/chamada/*` abertas sem credencial, `/api/transcricao` e `/api/redacao/ocr` sem sessão) e `alertar_responsavel` não publica evento. Correções nossas em T29; as do João sinalizadas abaixo.
+
 ## Bloqueios / precisa de alguém
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
 - Agendamento real da demo: configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite. `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo.
