@@ -1,0 +1,49 @@
+{
+  "permissions": {
+    "allow": [
+      "read",
+      "grep",
+      "glob",
+      "Write(**)",
+      "Exec(git status)",
+      "Exec(git diff)",
+      "Exec(git log)",
+      "Exec(git show)",
+      "Exec(git pull)",
+      "Exec(git add)",
+      "Exec(git commit)",
+      "Exec(git push)",
+      "Exec(pnpm)",
+      "Exec(npm run)",
+      "Exec(npx tsc)",
+      "Exec(node)",
+      "Exec(uv run)",
+      "Exec(uv sync)",
+      "Exec(python3)",
+      "Exec(pytest)",
+      "Exec(curl)",
+      "Exec(ls)"
+    ],
+    "ask": [
+      "Exec(vercel)",
+      "Exec(lk)",
+      "Exec(supabase)",
+      "Exec(gh)",
+      "Exec(pnpm add)",
+      "Exec(npm install)",
+      "Exec(uv add)",
+      "Exec(pip)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.local)",
+      "Write(.env*)",
+      "Write(.devin/**)",
+      "Exec(sudo)",
+      "Exec(git push --force)",
+      "Exec(git push -f)",
+      "Exec(git reset --hard)",
+      "Exec(rm -rf)"
+    ]
+  }
+}

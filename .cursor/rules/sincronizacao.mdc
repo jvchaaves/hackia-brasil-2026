@@ -1,0 +1,14 @@
+---
+description: Protocolo de sincronização do time (vale para toda conversa)
+alwaysApply: true
+---
+
+Antes de qualquer tarefa neste repositório:
+
+1. Rode `git pull --rebase --autostash`.
+2. Leia @AGENTS.md, @docs/STATUS.md, @docs/TASKS.md e @docs/DECISIONS.md.
+3. Reserve a tarefa em `docs/TASKS.md` (dono + arquivos), commite e dê push antes de codar.
+
+Ao terminar ou travar: atualize `docs/TASKS.md` e `docs/STATUS.md`, registre decisões novas em `docs/DECISIONS.md`, commite junto com o código e dê push.
+
+Nunca edite arquivos reservados por outra tarefa em andamento. Sem atribuição a assistente nos commits.
