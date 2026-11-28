@@ -1,11 +1,13 @@
 # Ensaio do pós-aula no Google Meet
 
-Use uma aula de teste com consentimento vigente, tema fictício e um anfitrião que possa admitir o tutor. Marque a aula no site e aguarde o estado `preparada`. Abra a página da aula no Sapio e copie o UUID de `/aulas/<id>`. Guarde o link do Meet dessa mesma aula.
+Use uma aula de teste com consentimento vigente, tema fictício e um anfitrião que possa admitir o tutor. Marque a aula em [sapio-edu.vercel.app](https://sapio-edu.vercel.app) e aguarde o estado `preparada`. Abra a página da aula no Sapio e copie o UUID de `/aulas/<id>`. Guarde o link do Meet dessa mesma aula.
+
+No painel do Recall, confira se o endpoint de eventos aponta para `https://sapio-edu.vercel.app/api/chamada/webhook/recall`. Confirme que `RECALL_WEBHOOK_SECRET` na Vercel corresponde ao segredo de assinatura do endpoint. Confira também `URL_PUBLICA=https://sapio-edu.vercel.app` na Vercel, que define as páginas de câmera e quadro do bot, e no Railway, que dispara o pós-aula.
 
 ## Iniciar o tutor
 
 1. Abra o Meet como anfitrião.
-2. Peça à pessoa que tem a `CHAMADA_CHAVE` do deploy para executar o comando abaixo em Bash ou Git Bash. O comando usa o link do Meet já salvo na aula. A chave é digitada no terminal com a entrada oculta.
+2. Se a aula já tem bot agendado pelo preparador, aguarde a entrada no horário. Se ainda estiver sem bot, peça à pessoa que tem a `CHAMADA_CHAVE` do deploy para executar o comando abaixo em Bash ou Git Bash. O comando usa o link do Meet já salvo na aula. A chave é digitada no terminal com a entrada oculta.
 
 ```bash
 (
@@ -20,11 +22,11 @@ Use uma aula de teste com consentimento vigente, tema fictício e um anfitrião 
     curl -sS --max-time 30 --fail-with-body -w '\nHTTP %{http_code}\n' \
       --header @- --header 'Content-Type: application/json' \
       --data "{\"aula_id\":\"$AULA_ID\"}" \
-      'https://tutor-digital-hackia.vercel.app/api/chamada/entrar'
+      'https://sapio-edu.vercel.app/api/chamada/entrar'
 )
 ```
 
-3. Confira o HTTP `201` e um `bot_id` do Recall. Um ID começando com `sim_` indica presença simulada. Se a rota devolver `409 bot_existente`, use o bot informado. Em caso de timeout, confira o Recall e o vínculo da aula antes de repetir.
+3. Se fez o disparo manual, confira o HTTP `201` e um `bot_id` do Recall. Um ID começando com `sim_` indica presença simulada. Se a rota devolver `409 bot_existente`, use o bot informado. Em caso de timeout, confira o Recall e o vínculo da aula antes de repetir.
 4. Admita o tutor no Meet. Diga uma frase fictícia sobre o assunto e espere uma resposta em voz. Repita por alguns turnos. Encerre a reunião para todos.
 
 ## Conferir a entrega
