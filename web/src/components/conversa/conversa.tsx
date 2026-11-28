@@ -198,7 +198,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
       if (origem === "fallback" || !resp.ok) marcarUltima({ fallback: true });
       removerUltimaSeVazia();
       if (!resp.ok && !emitiuRef.current) {
-        setErro(`O tutor não respondeu (erro ${resp.status}). Tente de novo.`);
+        setErro(`O Sápio não respondeu (erro ${resp.status}). Tente de novo.`);
       }
     } catch (e) {
       if ((e as Error)?.name === "AbortError") {
@@ -206,7 +206,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
         removerUltimaSeVazia();
       } else {
         removerUltimaSeVazia();
-        setErro("Não consegui falar com o tutor agora. Tente de novo em alguns segundos.");
+        setErro("Não consegui falar com o Sápio agora. Tente de novo em alguns segundos.");
       }
     } finally {
       setCarregando(false);
@@ -253,7 +253,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
         {mensagens.length === 0 && (
           <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-tutor-azul/40 bg-tutor-lilas-fundo/40 p-4">
             <p className="text-sm text-muted-foreground">
-              Pergunte qualquer coisa sobre esta aula — o tutor responde citando
+              Pergunte qualquer coisa sobre esta aula — o Sápio responde citando
               o trecho e o instante em que foi falado.
             </p>
             <div className="flex flex-wrap gap-2">
@@ -279,7 +279,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
             }`}
           >
             <p className="text-xs font-bold text-muted-foreground">
-              {m.papel === "user" ? "Você" : "Tutor"}
+              {m.papel === "user" ? "Você" : "Sápio"}
             </p>
             <div
               className={`rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap ${

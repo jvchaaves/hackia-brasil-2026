@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarPlus, CircleCheck } from "lucide-react";
 import { Suspense } from "react";
@@ -13,6 +14,8 @@ import {
 import { exigirAlunoId } from "@/src/lib/sessao";
 import { formatarDia, type Aula } from "@/src/lib/tipos";
 import { CartaoAula } from "@/src/components/aula-item";
+
+export const metadata: Metadata = { title: "Minhas aulas" };
 
 // Minhas aulas (spec 07): lista por data com estado, matéria e tema.
 // Nota: ficou em /minhas-aulas porque web/app/aulas/** está reservado
@@ -98,11 +101,13 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
       >
         <div className="surgir flex items-end justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Minhas aulas</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-tinta">
+              Minhas <span className="risco-urucum">aulas</span>
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {aulasRes.ok && aulasRes.dados.length > 0
                 ? `${aulasRes.dados.length} aula${aulasRes.dados.length === 1 ? "" : "s"} · toque numa aula para ver o material`
-                : "Suas aulas com o tutor, da mais recente à mais antiga."}
+                : "Suas aulas com o Sápio, da mais recente à mais antiga."}
             </p>
           </div>
           <Button asChild size="sm" className="shrink-0">

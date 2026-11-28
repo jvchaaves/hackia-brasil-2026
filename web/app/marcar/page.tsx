@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -23,6 +24,8 @@ import {
 import { exigirAlunoId } from "@/src/lib/sessao";
 import { ESTADOS_AULA_FUTURA, formatarDataCurta, FUSO } from "@/src/lib/tipos";
 import { SeletorHorario, type AulaMarcada } from "./seletor-horario";
+
+export const metadata: Metadata = { title: "Marcar aula" };
 
 // Marcar aula (spec 07): matéria → tema sugerido pelo cronograma da turma →
 // horário. Cada passo é uma navegação com ?param= (sem JS no navegador).
@@ -107,9 +110,11 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
         className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8"
       >
         <header className="surgir">
-          <h1 className="text-3xl font-bold tracking-tight">Marcar aula</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-tinta">
+            Marcar <span className="risco-urucum">aula</span>
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Três passos e o tutor prepara tudo pra você.
+            Três passos e o Sápio prepara tudo pra você.
           </p>
         </header>
 
@@ -398,7 +403,7 @@ async function PassoHorario({
             </li>
             <li className="flex items-center gap-2">
               <Sparkles className="size-4 text-tutor-teal-forte" aria-hidden />{" "}
-              O tutor prepara o plano com o material da sua escola.
+              O Sápio prepara o plano com o material da sua escola.
             </li>
           </ul>
         }

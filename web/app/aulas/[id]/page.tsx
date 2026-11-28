@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -49,6 +50,8 @@ import {
   listarRespostas,
   listarTranscricao,
 } from "@/src/components/aula/dados";
+
+export const metadata: Metadata = { title: "Aula" };
 
 // T16 · Tela da aula (spec 07): cabeçalho, tópicos com instante, resumo,
 // slides, exercícios interativos, transcrição pesquisável e o chat

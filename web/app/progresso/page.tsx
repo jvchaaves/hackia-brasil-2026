@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/src/components/ui/button";
@@ -51,6 +52,8 @@ import {
   listarDuvidasDasAulas,
   listarRespostasDoAluno,
 } from "@/src/components/aula/dados";
+
+export const metadata: Metadata = { title: "Meu progresso" };
 
 // T16 · Meu progresso (spec 07): por matéria — temas estudados, o que o aluno
 // domina (exercícios certos), onde trava (dúvidas da chamada + erros) e uma
@@ -419,8 +422,8 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
               <p className="text-xs font-semibold text-muted-foreground">
                 {aluno.nome} · painel
               </p>
-              <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-                Meu progresso
+              <h1 className="text-2xl font-bold tracking-tight text-balance text-tinta sm:text-3xl">
+                Meu <span className="risco-urucum">progresso</span>
               </h1>
             </div>
             <nav
@@ -534,7 +537,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
               <Metrica
                 rotulo="Dúvidas"
                 valor={String(duvidasFiltro.length)}
-                detalhe="anotadas pelo tutor"
+                detalhe="anotadas pelo Sápio"
                 Icone={CircleHelp}
                 cor="bg-tutor-rosa/40 text-red-700"
               />

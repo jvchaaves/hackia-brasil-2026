@@ -61,12 +61,12 @@ async function CorpoRedacao() {
             <span className="ladrilho size-11 bg-tutor-creme text-amber-700">
               <PenLine className="size-5" aria-hidden />
             </span>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Treinar redação
+            <h1 className="text-2xl font-bold tracking-tight text-tinta sm:text-3xl">
+              Treinar <span className="risco-urucum">redação</span>
             </h1>
           </div>
           <p className="text-sm text-muted-foreground">
-            Escreva ou mande a foto da redação. O tutor corrige nas 5
+            Escreva ou mande a foto da redação. O Sápio corrige nas 5
             competências do ENEM e explica cada nota, em até 2 minutos.
           </p>
           <ul
