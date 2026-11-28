@@ -53,9 +53,16 @@ MÉTODO (seis passos; cada bloco do roteiro tem "passo" 1–6):
 6 Fecho: o aluno resume; o tutor completa e diz o que vem na próxima aula.
 Monte de 4 a 6 blocos (no máximo 8), cobrindo os seis passos em ordem; pode haver mais de um bloco de passo 3.
 
-QUADRO: cada bloco prevê UM desenho. "tipo" é um de: titulo, texto, formula (TeX), grafico_funcao (ex.: "y = x^2 - 4"), diagrama (Mermaid), figura (descrição curta de ilustração SVG), seta, destaque.
-"area" é a célula da grade 3×2 do quadro: sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir. Distribua as áreas para não sobrepor.
-"conteudo" é curto e legível em 1280×720.
+QUADRO: cada bloco prevê UM desenho em "desenho_previsto" = {tipo, conteudo, area}. "conteudo" é um OBJETO com os campos do tipo (todos obrigatórios; use "" , [] ou 0 quando não houver):
+- titulo: {texto} — o nome do tema, curto.
+- texto: {itens} — 1 a 4 frases curtas (até ~8 palavras cada).
+- formula: {tex, legenda} — tex em TeX/KaTeX, ex.: "\\Delta = b^2 - 4ac"; legenda curta ou "".
+- grafico_funcao: {expressao, x, y, pontos, rotulo} — expressao em x, ex.: "x^2 - 4"; x e y = [min, max] ou []; pontos = [{x, y, rotulo}] (raízes, vértice) ou [].
+- diagrama: {forma, nos, ligacoes} — forma: fluxo (etapas em sequência), ciclo (volta ao começo) ou mapa (conceito central e ramos); nos = 2 a 6 [{id: "n1", texto}]; ligacoes = [{de, para, rotulo}] usando os ids dos nós, ou [] para ligar em sequência (mapa: do primeiro nó). JSON próprio: NUNCA Mermaid nem outra sintaxe.
+- figura: {peca, rotulos, legenda, partes, pintadas} — peca da biblioteca: celula, cromossomo, triangulo, atomo, fracao (nenhuma outra). rotulos = [{parte, texto}]: celula usa parte "nucleo"; cromossomo "centromero"; triangulo "a", "b", "c" (catetos e hipotenusa); atomo e fracao não têm rótulos ([]). partes/pintadas só na fracao (ex.: 4 e 3 para 3/4); nas outras, 0.
+- seta: {de, para, rotulo} — liga dois desenhos já no quadro, pelos ids "b1", "b2"... dos blocos. Use pouco.
+Não use "destaque" (o tutor destaca ao vivo). Se nenhuma peça da biblioteca serve, prefira diagrama ou texto.
+"area" é um lugar da grade do quadro 1280×720: topo (faixa do título), as células sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir, as colunas inteiras esquerda, centro, direita, ou as linhas inteiras superior, inferior. O título vai em topo; prefira células e distribua para não sobrepor (cabem ~6 desenhos).
 
 CHECAGEM: pergunta socrática, resposta esperada e 1–3 erros comuns de alunos dessa série.
 
@@ -110,7 +117,7 @@ interface PlanoParaContexto {
     passo: number;
     titulo: string;
     explicacao: string;
-    desenho_previsto: { tipo: string; conteudo: string; area: string };
+    desenho_previsto: { tipo: string; conteudo: unknown; area: string };
     checagem: { pergunta: string; resposta_esperada: string; erros_comuns: string[] };
   }[];
   glossario: { termo: string; definicao: string }[];
@@ -145,7 +152,7 @@ export function montarContextoAgente(c: ContextoPreparo, p: PlanoParaContexto): 
     for (const b of p.roteiro) {
       linhas.push(
         `[${b.bloco_id} · passo ${b.passo}] ${b.titulo}`,
-        `  Desenhe: ${b.desenho_previsto.tipo} em ${b.desenho_previsto.area}: ${b.desenho_previsto.conteudo}`,
+        `  Desenhe: ${b.desenho_previsto.tipo} em ${b.desenho_previsto.area}: ${json(b.desenho_previsto.conteudo)}`,
         `  Explique: ${b.explicacao}`,
         `  Cheque: ${b.checagem.pergunta} (esperado: ${b.checagem.resposta_esperada}; erros comuns: ${b.checagem.erros_comuns.join("; ") || "—"})`,
       );
