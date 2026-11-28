@@ -1,0 +1,110 @@
+/* Cores provisórias até o DESIGN.qd-md (M4). Só trocar as variáveis. */
+.qd-quadro {
+  --fundo: #1c2a24;
+  --giz: #f3efe4;
+  --giz-suave: #b9c2bb;
+  --acento: #7cc6fe;
+  --acento-2: #f7a072;
+  --marca: #ffd166;
+  --escala: 1;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 30% 20%, #233630 0%, var(--fundo) 70%);
+  color: var(--giz);
+  font-family: "Segoe UI", "Inter", system-ui, sans-serif;
+  border-radius: 6px;
+}
+.qd-menosEstimulo { --acento: var(--giz); --acento-2: var(--giz-suave); --marca: var(--giz); }
+.qd-ampliado { --escala: 1.2; letter-spacing: 0.02em; }
+
+.qd-celula { position: absolute; display: flex; align-items: center; justify-content: center; }
+.qd-camada { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+
+/* ---------- Animações de "sendo escrito" (0,5 a 1,5 s) ---------- */
+.qd-escrever {
+  /* margem negativa: não corta itálico nem acentos ao fim da animação */
+  clip-path: inset(-25% 100% -25% -5%);
+  animation: escrever 0.9s steps(24, end) var(--atraso, 0s) forwards;
+}
+@keyframes escrever { to { clip-path: inset(-25% -10% -25% -5%); } }
+
+.qd-traco :is(path, line, circle, ellipse, rect), :is(path, line, circle, ellipse, rect).qd-traco {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tracar 1.1s ease-out var(--atraso, 0s) forwards;
+}
+@keyframes tracar { to { stroke-dashoffset: 0; } }
+
+.qd-aparecer { opacity: 0; animation: aparecer 0.5s ease-out var(--atraso, 0s) forwards; }
+@keyframes aparecer { to { opacity: 1; } }
+
+/* ---------- Tipos ---------- */
+.qd-titulo {
+  margin: 0;
+  width: 100%;
+  font-size: calc(54px * var(--escala));
+  font-weight: 700;
+  border-bottom: 3px solid var(--marca);
+  padding-bottom: 8px;
+}
+.qd-comRoteiro .qd-titulo { width: 100%; padding-right: 46%; box-sizing: border-box; }
+
+.qd-texto { margin: 0; padding: 0 0 0 1.1em; width: 100%; font-size: calc(30px * var(--escala)); line-height: 1.45; }
+.qd-texto li::marker { color: var(--marca); }
+
+.qd-formulaCaixa { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.qd-formula { padding: 0 0.2em; font-family: "Cambria Math", "Times New Roman", serif; font-size: calc(46px * var(--escala)); white-space: nowrap; }
+.qd-formula .tex-frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 0.15em; }
+.qd-formula .tex-num { border-bottom: 2px solid currentColor; padding: 0 0.2em; }
+.qd-formula .tex-den { padding: 0 0.2em; }
+.qd-formula .tex-radicando { border-top: 2px solid currentColor; padding: 0 0.1em; }
+.qd-formula .tex-texto { font-style: normal; font-family: inherit; }
+.qd-formula sup, .qd-formula sub { font-size: 0.6em; }
+.qd-legenda { margin: 0; font-size: calc(22px * var(--escala)); color: var(--giz-suave); text-align: center; }
+.qd-erro { color: var(--acento-2); font-size: 22px; }
+
+.qd-grafico { overflow: visible; }
+.qd-eixos line { stroke: var(--giz-suave); stroke-width: 2; }
+.qd-eixos text { fill: var(--giz-suave); font-size: 15px; }
+.qd-curva { fill: none; stroke: var(--acento); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.qd-ponto { fill: var(--marca); }
+.qd-rotuloPonto { fill: var(--marca); font-size: 18px; font-weight: 600; }
+.qd-rotuloCurva { fill: var(--acento); font-size: 22px; font-style: italic; }
+
+.qd-diagrama { position: relative; }
+.qd-no {
+  position: absolute;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border: 2.5px solid var(--acento); border-radius: 14px;
+  font-size: calc(19px * var(--escala)); line-height: 1.15; padding: 4px 8px; box-sizing: border-box;
+  background: color-mix(in srgb, var(--fundo) 85%, var(--acento));
+}
+.qd-noCentral { border-color: var(--marca); font-weight: 700; }
+.qd-ligacao { stroke: var(--giz-suave); stroke-width: 2.5; }
+.qd-pontaSeta { fill: var(--giz); }
+
+.qd-figura { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; height: 100%; justify-content: center; }
+.qd-figura svg { width: 90%; max-height: 78%; }
+.qd-figura svg :is(path, line, circle, ellipse, rect) { fill: none; stroke: var(--giz); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.qd-figura svg text { fill: var(--giz); font-size: 16px; stroke: none; }
+.qd-figura svg .qd-acento { stroke: var(--acento); }
+.qd-figura svg .qd-acento2 { stroke: var(--acento-2); }
+.qd-figura svg .qd-pintado { fill: color-mix(in srgb, var(--acento) 55%, transparent); }
+
+.qd-seta { stroke: var(--giz); stroke-width: 3; }
+.qd-rotuloSeta { fill: var(--giz); font-size: 20px; font-style: italic; }
+.qd-destaque { fill: none; stroke: var(--marca); stroke-width: 4; }
+
+/* ---------- Roteiro visível (preferência roteiro_visivel, spec 10) ---------- */
+.qd-roteiro {
+  position: absolute; top: 40px; right: 36px; width: 44%;
+  display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; justify-content: flex-end; flex-wrap: wrap;
+  font-size: calc(16px * var(--escala));
+}
+.qd-roteiro li { padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--giz-suave); color: var(--giz-suave); }
+.qd-roteiro .qd-passoFeito { opacity: 0.5; text-decoration: line-through; }
+.qd-roteiro .qd-passoAtual { border-color: var(--marca); color: var(--fundo); background: var(--marca); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .qd-escrever, .qd-traco :is(path, line, circle, ellipse, rect), .qd-aparecer { animation-duration: 0.01s; }
+}
