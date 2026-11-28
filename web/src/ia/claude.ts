@@ -1,0 +1,52 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { statusRetentavel } from "./retry";
+import { ErroIA, type Provedor } from "./tipos";
+
+const MODELO = "claude-opus-5-5";
+
+let cliente: Anthropic | undefined;
+function obterCliente(): Anthropic {
+  // maxRetries 0: quem faz retry/fallback é o nosso retry.ts.
+  cliente ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 0, timeout: 120_000 });
+  return cliente;
+}
+
+export const claude: Provedor = {
+  nome: "anthropic",
+  disponivel: () => Boolean(process.env.ANTHROPIC_API_KEY),
+
+  async gerarTexto({ sistema, mensagens, jsonSchema, maxTokens }) {
+    // Opus 5.5: sem temperature (400) e sem desligar thinking; usa adaptive.
+    let resp;
+    try {
+      resp = await obterCliente().messages.create({
+        model: MODELO,
+        max_tokens: maxTokens,
+        thinking: { type: "adaptive" },
+        ...(sistema ? { system: sistema } : {}),
+        messages: mensagens.map((m) => ({ role: m.papel, content: m.conteudo })),
+        ...(jsonSchema
+          ? { output_config: { format: { type: "json_schema" as const, schema: jsonSchema } } }
+          : {}),
+      });
+    } catch (e) {
+      if (e instanceof Anthropic.APIError) {
+        throw new ErroIA(`anthropic ${e.status ?? "rede"}: ${e.message}`, statusRetentavel(e.status), { cause: e });
+      }
+      throw e;
+    }
+
+    if (resp.stop_reason === "refusal") {
+      // Recusa não melhora repetindo: pula para o próximo provedor.
+      throw new ErroIA("anthropic: recusa do modelo", false);
+    }
+    if (resp.stop_reason === "max_tokens") {
+      throw new ErroIA("anthropic: resposta cortada em max_tokens");
+    }
+    const texto = resp.content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("");
+    return { texto, modelo: resp.model };
+  },
+};
