@@ -13,9 +13,9 @@
 | T05 | Dados fictícios realistas para a demo | feito | Meireles/Devin | `supabase/seed.sql` | 11h30 |
 | T06 | Interface da demo — dividida em T15–T18 | dividida | Bruno | ver T15–T18 | 14h30 |
 | T07 | Deploy (Vercel) ou túnel (ngrok) testado | livre | | _definir_ | 15h00 |
-| T08 | README para jurado (3 comandos) + declaração de ferramentas | livre | | `README.md` | 15h30 |
+| T08 | README para jurado (3 comandos) + declaração de ferramentas | em andamento | Bruno/Claude | `README.md` | 15h30 |
 | T09 | Vídeo da demo (plano B) | livre | | — | 15h30 |
-| T10 | Documento de submissão | livre | | `docs/SUBMISSAO.md` | 15h45 |
+| T10 | Documento de submissão | em andamento | Bruno/Claude | `docs/SUBMISSAO.md` | 15h45 |
 | T11 | Pitch: roteiro + ensaio com cronômetro | livre | | `specs/04-demo-e-pitch.md` | 16h15 |
 | V1 | Agente mínimo no console: Realtime em texto + ElevenLabs, voz feminina ou masculina | feito | João/Devin | `agente/**` | 11h30 |
 | V2–V4, V9, V10a | Agente: medição por fala, interrupção, troca híbrido/voz OpenAI por env, ferramentas (D08/D15), estado do mascote, transcrição em arquivo | em andamento | João/Devin-voz | `agente/agent.py`, `agente/medicao.py`, `agente/ferramentas.py`, `agente/transcricao.py`, `agente/tests/test_ferramentas.py` | 13h |
@@ -36,7 +36,7 @@
 | T23 | UI/UX do site inspirado no Teachy: DESIGN.md + tema + passe visual nas telas | feito | Bruno/Devin-frontend | `web/DESIGN.md`, `web/app/globals.css`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/app/marcar/**`, `web/app/minhas-aulas/**`, `web/app/aulas/**`, `web/app/progresso/**`, `web/app/redacao/**`, `web/src/components/**` (menos `nav.tsx`, `aula/dados.ts`) | 13h00 |
 | T24 | Correções da revisão — workers: cron+auth, tentativas, evento venenoso, plano mínimo (rev #1,#9,#10,#11,#12,#13) | feito | Bruno/Claude | `vercel.json`, `web/app/api/workers/**`, `web/src/ia/workers.ts`, `web/src/ia/preparador.ts`, `web/src/ia/pos-aula.ts` | 13h00 |
 | T25 | Correções da revisão — auth+dados: sessão nas rotas, modo demo nas APIs, redações, 22P02 (rev #4,#6,#7,#8,#14,#15) | feito | Bruno/Claude | `web/app/api/aulas/**`, `web/app/redacao/**`, `web/src/redacao/**`, `web/app/progresso/**`, `web/src/components/aula/dados.ts` | 13h00 |
-| T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | bloqueado | Bruno/Devin-frontend | `web/app/aulas/[id]/sala/**` | 15h00 |
+| T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | em andamento | Bruno/Claude | `web/app/aulas/[id]/sala/**` | 15h00 |
 | N01 | Banco, estados, consentimento e código do agendamento compartilhado (spec 01) | feito | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` | |
 | N02 | Triagem, agendamento via WhatsApp e avisos da aula (spec 02) | em andamento | Meireles/Devin | `whatsapp/**`, `web/src/whatsapp/**`, `web/app/api/whatsapp/**`, `web/tests/whatsapp/**`, migração de WhatsApp, `web/src/ia/{index,tipos,claude}.ts` (opção de esforço), `.env.example`, `.gitignore` | |
 | N03 | Consentimento, acesso e resumo semanal do responsável (spec 08) | livre | Meireles | — | |
