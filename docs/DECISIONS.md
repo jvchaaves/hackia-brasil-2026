@@ -3,6 +3,15 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D15 · 28/11 · Marcello (PROPOSTA, a confirmar com o João)**: detalhe dos eventos do quadro e do mascote, por cima da D08. Implementado e testado em `/quadro/teste` e `/tutor/teste`; tipos em `web/src/quadro/tipos.ts` e `web/src/mascote/tipos.ts`.
+- **`area`** (grade 1280×720): `topo` (faixa do título) · células `sup_esq sup_centro sup_dir inf_esq inf_centro inf_dir` · faixas `esquerda centro direita` (coluna inteira) e `superior inferior` (linha inteira). Sem `area`: título vai para `topo`, o resto ocupa a primeira célula livre. Área ocupada: o novo substitui o antigo. Mesmo `id`: substitui. Mais de 6 elementos: some o mais antigo (o título fica). Seta e destaque somem junto com o alvo.
+- **`conteudo` por tipo:** `titulo {texto}` · `texto {itens[] | texto}` (até 4 itens curtos) · `formula {tex, legenda?}` · `grafico_funcao {expressao: "x^2 - 4", x?: [min,max], y?: [min,max], pontos?: [{x,y,rotulo?}], rotulo?}` · `diagrama {forma: fluxo|ciclo|mapa, nos: [{id,texto}], ligacoes?: [{de,para,rotulo?}]}` (JSON próprio, sem Mermaid) · `figura {peca: celula|cromossomo|triangulo|atomo|fracao, rotulos?, legenda?, partes?, pintadas?}` · `seta {de, para, rotulo?}` · `destaque {alvo, estilo?: circulo|caixa|sublinhado}`.
+- **`destacar`:** `{"tipo":"destacar","id":"<alvo>","estilo"?:...}`.
+- **Opcionais novos no tópico `quadro`:** `seq` (o mesmo de `quadro_eventos`; o quadro ignora repetidos), `remover {ids}`, `roteiro {passos, atual}` (preferência `roteiro_visivel`), `preferencias {menos_estimulo?, texto_ampliado?}`, `estado_completo {elementos, roteiro?, preferencias?}` (republicado quando o quadro entra ou reconecta).
+- **Mascote:** aceita `{"estado": ...}` da D08. A boca vem da faixa de áudio do agente na própria página.
+_Por quê:_ a D08 fixou envelope e canal, mas não os nomes de área nem o conteúdo de cada tipo, e o prompt do agente precisa deles.
+_Consequência:_ o João usa estes nomes nas ferramentas `desenhar`/`destacar` (V9). Mudança só com nova entrada aqui.
+
 **D14 · 28/11 · Meireles**: o núcleo da spec 01 fica em `supabase/migrations/` e `web/src/nucleo/`.
 _Consequência:_ as relações usam UUIDs e chaves `<entidade>_id`. Consumidores chamam as RPCs do Supabase `transicionar(aula_id, novo)` e `consentimento_valido(aluno_id)` com esses nomes de argumentos. A transição e a inserção de `eventos` são atômicas. Persistimos horários da aula com fuso (`aulas.horario`, `timestamptz`), com janelas de 30 minutos e calendário da turma em `America/Sao_Paulo`. O núcleo usa `aulas.link` e `aulas.calendar_event_id` para o Meet. A rota existente `POST /api/agendar` passa a chamar o núcleo, preservando os formatos de entrada e saída da D13. As operações com dados de alunos passam pelo servidor até que as regras de acesso do site sejam ligadas à autenticação.
 
