@@ -30,5 +30,9 @@
 | T20 | Banco Supabase, estados, consentimento e agendamento compartilhado (spec 01) | em andamento | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts` | |
 | T21 | Triagem, agendamento via WhatsApp e avisos da aula (spec 02) | livre | Meireles | — | |
 | T22 | Consentimento, acesso e resumo semanal do responsável (spec 08) | livre | Meireles | — | |
+| M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | em andamento | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
+| M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | em andamento | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
+| M3 | Ligar quadro e mascote à sala do LiveKit (canal de dados, voz, microfone), contrato D08 + extensões a confirmar com o João | livre | Marcello | `web/src/quadro/canal-livekit*`, `web/src/mascote/sala*` | 13h00 |
+| M4 | Personagem final (Rive `.riv` Canvas 2D) + `DESIGN.md` + exportações 64/256/512 | livre | Marcello | `web/public/mascote/**`, `DESIGN.md` | 14h30 |
 
-T04 e T06 divididas; T19 espera o mascote/quadro do Marcello; o contrato dos eventos já está fechado na D08.
+T04 e T06 divididas; T19 espera o mascote/quadro do Marcello; o contrato dos eventos já está fechado na D08. O componente `Quadro` (`web/src/quadro/Quadro.tsx`) serve também para a sala própria (T19).
