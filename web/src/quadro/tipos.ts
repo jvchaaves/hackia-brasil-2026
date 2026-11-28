@@ -43,6 +43,12 @@ export interface ConteudoFigura {
   partes?: number; // fracao
   pintadas?: number; // fracao
 }
+/** Ilustração contextual (caderno, V18): formas simples em coordenadas 0..100, validadas em estado.ts. */
+export type CorIlustracao = "tinta" | "azul" | "verde" | "vermelho";
+export type FormaIlustracao =
+  | { tipo: "linha"; pontos: [number, number][]; cor?: CorIlustracao }
+  | { tipo: "rotulo"; x: number; y: number; texto: string };
+export interface ConteudoIlustracao { descricao: string; formas: FormaIlustracao[] }
 export interface ConteudoSeta { de: string; para: string; rotulo?: string }
 export interface ConteudoDestaque { alvo: string; estilo?: EstiloDestaque }
 
@@ -55,6 +61,7 @@ export type Elemento =
   | Base<"grafico_funcao", ConteudoGraficoFuncao>
   | Base<"diagrama", ConteudoDiagrama>
   | Base<"figura", ConteudoFigura>
+  | Base<"ilustracao", ConteudoIlustracao>
   | Base<"seta", ConteudoSeta>
   | Base<"destaque", ConteudoDestaque>;
 
@@ -67,17 +74,25 @@ interface Envelope { v?: 1; seq?: number }
 
 export type EventoQuadro = Envelope &
   (
-    | { tipo: "desenhar"; elementos: Elemento[] }
+    | {
+        tipo: "desenhar";
+        elementos: Elemento[];
+        /** Pacote de reposição da folha N (1-based): entra nessa folha e nunca abre outra. Sem ele: última folha. */
+        pagina?: number;
+      }
     | { tipo: "limpar_quadro" }
     | { tipo: "destacar"; id: string; estilo?: EstiloDestaque }
     | { tipo: "remover"; ids: string[] }
     | { tipo: "roteiro"; passos: string[]; atual: number }
     | { tipo: "preferencias"; preferencias: PreferenciasQuadro }
+    | { tipo: "focar_pagina"; pagina: number } // 1-based (caderno, V18)
     | {
         tipo: "estado_completo";
         elementos: Elemento[];
         roteiro?: Roteiro | null;
         preferencias?: PreferenciasQuadro;
+        /** Folha que estes elementos formam (1-based). Só a folha ativa; o histórico não vem junto. */
+        pagina?: number;
       }
   );
 
@@ -94,4 +109,11 @@ export interface EstadoQuadro {
   preferencias: PreferenciasQuadro;
   ultimoSeq: number;
   contador: number;
+}
+
+/** Caderno da aula (V18): folhas em ordem, nenhuma é apagada. `atual` (0-based) é a folha em foco e a que recebe desenhos. */
+export interface EstadoCaderno {
+  folhas: EstadoQuadro[];
+  atual: number;
+  ultimoSeq: number;
 }

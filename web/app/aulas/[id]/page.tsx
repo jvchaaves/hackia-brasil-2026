@@ -17,6 +17,7 @@ import {
   Lightbulb,
   ListOrdered,
   MessagesSquare,
+  NotebookPen,
   Presentation,
   ScrollText,
   Target,
@@ -32,6 +33,7 @@ import {
   normalizarSlides,
   normalizarTopicos,
 } from "@/src/components/aula/artefatos";
+import { ESTADOS_COM_CADERNO } from "@/src/components/aula/caderno";
 import { ConversaAula } from "@/src/components/conversa/conversa";
 import { Exercicios, type RespostaGravada } from "@/src/components/aula/exercicios";
 import { MarkdownLite } from "@/src/components/aula/resumo";
@@ -160,6 +162,8 @@ async function Conteudo({ params }: { params: Params }) {
     .filter((r) => Number.isFinite(r.numero));
 
   const titulo = aula.tema ?? disciplina ?? "Aula";
+  // Caderno (V18): só para o dono e com a aula entregue; a página do caderno confere de novo.
+  const temCaderno = aula.aluno_id === aluno.id && ESTADOS_COM_CADERNO.has(aula.estado);
   const indice: ItemIndice[] = [
     { id: "topicos", rotulo: "Tópicos" },
     { id: "resumo", rotulo: "Resumo" },
@@ -241,6 +245,17 @@ async function Conteudo({ params }: { params: Params }) {
                 </a>
               </Button>
             ) : null}
+            {temCaderno ? (
+              <Button
+                asChild
+                size="lg"
+                className="bg-white font-bold text-tutor-azul-forte hover:bg-white/90"
+              >
+                <Link href={`/aulas/${aula.id}/caderno`}>
+                  <NotebookPen aria-hidden /> Caderno da aula
+                </Link>
+              </Button>
+            ) : null}
             <Button
               asChild
               size="lg"
@@ -270,6 +285,18 @@ async function Conteudo({ params }: { params: Params }) {
               >
                 <Link href={`/aulas/${encodeURIComponent(id)}/material`}>
                   <FileText aria-hidden /> Mandar prova ou lista
+                </Link>
+              </Button>
+            ) : null}
+            {aula.estado !== "entregue" ? (
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/50 bg-white/10 font-bold text-white hover:bg-white/20 hover:text-white"
+              >
+                <Link href={`/aulas/${encodeURIComponent(id)}/redacao`}>
+                  <NotebookPen aria-hidden /> Corrigir redação comigo
                 </Link>
               </Button>
             ) : null}

@@ -17,6 +17,7 @@ from banco import Banco
 from ferramentas import Canal, Tutor
 from medicao import Medicao
 from preferencias import aluno_padrao, carregar_plano, eagerness
+from redacao_aula import ClienteRedacao, TutorComRedacao, ligar_redacao
 from transcricao import Transcricao
 from tutor_prompt import montar_instrucoes, saudacao
 from voz import VOZES_REALTIME, aula_id_da_sala, escolher_ouvinte, montar_tts
@@ -107,6 +108,7 @@ async def tutor(ctx: agents.JobContext):
     console = ctx.is_fake_job()
     opcoes: dict = {}
     alvo = None
+    aula_id = None
     if not console:
         await ctx.connect()
         aula_id = aula_id_da_sala(ctx.room.name)
@@ -117,11 +119,15 @@ async def tutor(ctx: agents.JobContext):
         opcoes["room_options"] = room_io.RoomOptions(close_on_disconnect=False, **filtro)
 
     canal = Canal(None if console else ctx.room)
-    agente = Tutor(instructions=montar_instrucoes(plano, aluno), canal=canal, plano=plano, aluno=aluno)
+    agente = TutorComRedacao(
+        instructions=montar_instrucoes(plano, aluno), canal=canal, plano=plano, aluno=aluno,
+        cliente=None if console else ClienteRedacao.do_ambiente(aula_id),
+    )
     await session.start(room=ctx.room, agent=agente, **opcoes)
     if not console:
         ligar_ouvinte(ctx, session, alvo)
         ligar_quadro(ctx, agente)
+        ligar_redacao(ctx, agente)
         material.ligar(ctx.room, session, agente)
     await session.generate_reply(instructions=saudacao(plano, aluno))
 

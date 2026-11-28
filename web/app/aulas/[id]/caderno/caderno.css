@@ -1,0 +1,98 @@
+/* V18 · Caderno pós-aula. Tela: folhas reduzidas à largura. Impressão: uma folha inteira por A4 deitada. */
+
+/* Revisão, não aula ao vivo: sem animação de "sendo escrito"; cada traço já aparece no estado final. */
+.caderno-folhas [data-quadro],
+.caderno-folhas [data-quadro] * {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition: none !important;
+}
+
+.caderno-folha {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.caderno-caixa {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 1rem;
+  box-shadow: 0 8px 24px rgb(28 39 53 / 0.12);
+}
+
+.caderno-zoom {
+  zoom: var(--zoom-tela, 1);
+  width: max-content;
+}
+.caderno-zoom[data-medido="false"] {
+  visibility: hidden;
+}
+/* O quadro tem max-width:100% para a chamada; aqui o tamanho é sempre 1280×720 e o zoom reduz. */
+.caderno-zoom [data-quadro] {
+  max-width: none;
+  max-height: none;
+}
+
+.caderno-legenda {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted-foreground, #556476);
+  text-align: center;
+}
+
+/* Página nomeada: o A4 deitado vale só para o caderno, não para o resto do site. */
+@page caderno {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  body:has([data-caderno]) header,
+  body:has([data-caderno]) nav {
+    display: none !important;
+  }
+  body:has([data-caderno]) main {
+    max-width: none !important;
+    padding: 0 !important;
+    gap: 4mm !important;
+  }
+
+  [data-caderno] {
+    page: caderno;
+  }
+  [data-caderno],
+  [data-caderno] * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .caderno-folhas {
+    display: block !important;
+  }
+  .caderno-folha {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .caderno-folha + .caderno-folha {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  /* Área útil do A4 deitado com 10 mm: 277×190 mm ≈ 1047×718 px. 1280×720 × 0,8 = 1024×576: cabe inteiro. */
+  .caderno-caixa {
+    width: auto;
+    aspect-ratio: auto;
+    overflow: visible;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .caderno-zoom,
+  .caderno-zoom[data-medido="false"] {
+    zoom: 0.8 !important;
+    visibility: visible;
+    margin: 0 auto;
+  }
+}

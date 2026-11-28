@@ -38,6 +38,13 @@ function limparBase64(valor: string): string {
   return i >= 0 ? valor.slice(i + "base64,".length) : valor;
 }
 
+/** Redirecionamento recusado pelo `redirect: "error"` (undici: TypeError com causa "unexpected redirect"). */
+function foiRedirecionamento(e: unknown): boolean {
+  const causa = (e as { cause?: { message?: unknown } })?.cause?.message;
+  return typeof causa === "string" && /redirect/i.test(causa);
+}
+
+// Logs e erros nunca levam o corpo que o TutorIA devolveu: ele pode ecoar a redação do aluno.
 async function postJson(caminho: string, corpo: unknown): Promise<unknown> {
   let resp: Response;
   try {
@@ -46,27 +53,30 @@ async function postJson(caminho: string, corpo: unknown): Promise<unknown> {
       headers: { "content-type": "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       body: JSON.stringify(corpo),
+      // Nunca seguir redirecionamento: um 30x de https para http reenviaria a redação em claro.
+      redirect: "error",
     });
   } catch (e) {
+    if (foiRedirecionamento(e)) {
+      throw new ErroRedacao(`TutorIA${caminho} tentou redirecionar; recusado`, false);
+    }
     throw new ErroRedacao(
       `falha de rede/timeout ao chamar TutorIA${caminho}: ${(e as Error)?.message ?? e}`,
       true,
-      { cause: e },
     );
   }
   if (!resp.ok) {
-    const trecho = (await resp.text().catch(() => "")).slice(0, 200);
+    await resp.body?.cancel().catch(() => undefined);
     throw new ErroRedacao(
-      `TutorIA${caminho} respondeu ${resp.status}: ${trecho}`,
+      `TutorIA${caminho} respondeu ${resp.status}`,
       statusRetentavel(resp.status),
     );
   }
   try {
     return await resp.json();
-  } catch (e) {
-    throw new ErroRedacao(`resposta de TutorIA${caminho} não é JSON`, false, {
-      cause: e,
-    });
+  } catch {
+    // Sem `cause`: a mensagem do JSON.parse cita um trecho do corpo recebido.
+    throw new ErroRedacao(`resposta de TutorIA${caminho} não é JSON`, false);
   }
 }
 

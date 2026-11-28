@@ -1,6 +1,8 @@
 import asyncio
 import json
 import logging
+import math
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -27,12 +29,33 @@ OBRIGATORIOS = {
     "grafico_funcao": ("expressao",),
     "diagrama": ("forma", "nos"),
     "figura": ("peca",),
+    "ilustracao": ("descricao", "formas"),
     "seta": ("de", "para"),
     "destaque": ("alvo",),
 }
 RESULTADOS = {"certa", "parcial", "errada"}
 MODOS = {"guiado", "socratico", "explicativo"}
 ATRASO_REPUBLICAR = 0.5
+
+# Ilustração (plano do caderno): só linhas e rótulos em coordenadas 0 a 100, cor de paleta fixa.
+CORES = {"tinta", "azul", "verde", "vermelho"}
+MAX_FORMAS, MAX_PONTOS, MAX_DESCRICAO, MAX_ROTULO = 20, 32, 120, 40
+MARKUP = re.compile(r"[<>]|://|\bwww\.|\bjavascript:|\bdata:\w+/", re.I)
+
+# LiveKit: pacote confiável vai até 15 KiB, e pacote maior pode derrubar o canal de dados
+# sem erro (docs.livekit.io/transport/data/packets). Folga para cabeçalho e seq.
+MAX_PACOTE_LIVEKIT = 15 * 1024
+LIMITE_PACOTE = 12_000
+LIMITE_ELEMENTO = 11_000
+
+
+def _json(v: Any) -> str:
+    return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+
+
+def tamanho(v: Any) -> int:
+    return len(_json(v).encode("utf-8"))
+
 
 _arquivo_aula: Path | None = None
 _banco: Any = None
@@ -75,7 +98,7 @@ def validar_elemento(el: Any) -> str | None:
         return f"{id_}: área inválida; use {', '.join(sorted(AREAS))}"
     if not isinstance(conteudo, dict):
         return f"{id_}: conteudo deve ser um objeto"
-    faltam = [c for c in OBRIGATORIOS[tipo] if not conteudo.get(c)]
+    faltam = [c for c in OBRIGATORIOS[tipo] if c not in conteudo or (not conteudo[c] and not isinstance(conteudo[c], list))]
     if faltam:
         return f"{id_}: conteudo de {tipo} precisa de {', '.join(faltam)}"
     if tipo == "texto":
@@ -94,14 +117,95 @@ def validar_elemento(el: Any) -> str | None:
         return f"{id_}: peca deve ser uma de {', '.join(sorted(PECAS))}"
     if tipo == "destaque" and conteudo.get("estilo") not in (None, *ESTILOS):
         return f"{id_}: estilo deve ser circulo, caixa ou sublinhado"
+    if tipo == "ilustracao" and (erro := _validar_ilustracao(conteudo)):
+        return f"{id_}: {erro}"
     return None
 
 
+def _coordenada(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and 0 <= v <= 100
+
+
+def _texto_limpo(v: Any, limite: int) -> bool:
+    return isinstance(v, str) and bool(v.strip()) and len(v) <= limite and not MARKUP.search(v)
+
+
+def _validar_ilustracao(c: dict) -> str | None:
+    if not _texto_limpo(c.get("descricao"), MAX_DESCRICAO):
+        return f"descricao deve ser texto simples de até {MAX_DESCRICAO} caracteres, sem marcação nem link"
+    formas = c.get("formas")
+    if not isinstance(formas, list) or not 1 <= len(formas) <= MAX_FORMAS:
+        return f"formas deve ser lista de 1 a {MAX_FORMAS} formas"
+    for i, f in enumerate(formas, 1):
+        if not isinstance(f, dict):
+            return f"forma {i} deve ser um objeto"
+        if f.get("tipo") == "linha":
+            pontos = f.get("pontos")
+            if not isinstance(pontos, list) or not 2 <= len(pontos) <= MAX_PONTOS:
+                return f"forma {i}: linha precisa de 2 a {MAX_PONTOS} pontos"
+            if not all(isinstance(p, list) and len(p) == 2 and all(_coordenada(v) for v in p) for p in pontos):
+                return f"forma {i}: cada ponto é [x, y] com números de 0 a 100"
+            if f.get("cor") is not None and f["cor"] not in CORES:
+                return f"forma {i}: cor deve ser {', '.join(sorted(CORES))}"
+        elif f.get("tipo") == "rotulo":
+            if not (_coordenada(f.get("x")) and _coordenada(f.get("y"))):
+                return f"forma {i}: rotulo precisa de x e y de 0 a 100"
+            if not _texto_limpo(f.get("texto"), MAX_ROTULO):
+                return f"forma {i}: texto do rotulo deve ter até {MAX_ROTULO} caracteres, sem marcação nem link"
+        else:
+            return f"forma {i}: tipo deve ser linha ou rotulo"
+    return None
+
+
+def _num(v: float) -> int | float:
+    r = round(float(v), 1)
+    return int(r) if r.is_integer() else r
+
+
+def _limpar_ilustracao(c: dict) -> dict:
+    """Só as chaves do contrato chegam à página: nada de estilo, markup ou campo extra do modelo."""
+    formas = []
+    for f in c["formas"]:
+        if f["tipo"] == "linha":
+            forma = {"tipo": "linha", "pontos": [[_num(x), _num(y)] for x, y in f["pontos"]]}
+            if f.get("cor"):
+                forma["cor"] = f["cor"]
+        else:
+            forma = {"tipo": "rotulo", "x": _num(f["x"]), "y": _num(f["y"]), "texto": f["texto"].strip()}
+        formas.append(forma)
+    return {"descricao": c["descricao"].strip(), "formas": formas}
+
+
 def limpar_elemento(el: dict) -> dict:
-    limpo = {"id": el["id"], "tipo": el["tipo"], "conteudo": el["conteudo"]}
+    conteudo = _limpar_ilustracao(el["conteudo"]) if el["tipo"] == "ilustracao" else el["conteudo"]
+    limpo = {"id": el["id"], "tipo": el["tipo"], "conteudo": conteudo}
     if el.get("area"):
         limpo["area"] = el["area"]
     return limpo
+
+
+def partir(evento: dict) -> list[dict]:
+    """Divide desenhar ou estado_completo grande em pacotes que cabem no canal.
+
+    A foto continua sendo um estado_completo (com a primeira parte); o resto vai como desenhar
+    com a área já escolhida, então a folha refeita é a mesma e nenhuma folha nova abre.
+    """
+    folga = len(',"seq":') + 16
+    if evento.get("tipo") not in ("desenhar", "estado_completo") or tamanho(evento) + folga <= LIMITE_PACOTE:
+        return [evento]
+    partes: list[dict] = []
+    atual = {**evento, "elementos": []}
+    for el in evento.get("elementos", []):
+        maior = {**atual, "elementos": [*atual["elementos"], el]}
+        if atual["elementos"] and tamanho(maior) + folga > LIMITE_PACOTE:
+            partes.append(atual)
+            atual = {"tipo": "desenhar", "elementos": [el]}
+            if evento["tipo"] == "estado_completo" and evento.get("pagina"):
+                atual["pagina"] = evento["pagina"]
+        else:
+            atual = maior
+    partes.append(atual)
+    return partes
 
 
 class Canal:
@@ -121,7 +225,10 @@ class Canal:
         if sala is None or not sala.isconnected():
             log.debug("sem sala, %s não publicado: %s", topico, payload)
             return
-        dados = json.dumps(payload, ensure_ascii=False)
+        dados = _json(payload)
+        if len(dados.encode("utf-8")) > MAX_PACOTE_LIVEKIT:
+            log.warning("%s com %d bytes não publicado: derrubaria o canal de dados", topico, len(dados.encode("utf-8")))
+            return
         try:
             tarefa = asyncio.get_running_loop().create_task(self._enviar(topico, dados))
         except RuntimeError:
@@ -136,11 +243,15 @@ class Canal:
         except Exception as e:
             log.debug("publicar em %s falhou: %s", topico, e)
 
-    def quadro(self, evento: dict) -> dict:
-        payload = {**evento, "seq": self.proximo_seq()}
-        self.publicar("quadro", payload)
-        registrar({"evento": "quadro", "payload": payload})
-        return payload
+    def quadro(self, evento: dict) -> list[dict]:
+        """Publica e grava o evento, em mais de um pacote se não couber num só."""
+        payloads = []
+        for parte in partir(evento):
+            payload = {**parte, "seq": self.proximo_seq()}
+            self.publicar("quadro", payload)
+            registrar({"evento": "quadro", "payload": payload})
+            payloads.append(payload)
+        return payloads
 
     def mascote(self, estado: str) -> None:
         self.publicar("mascote", {"estado": estado})
@@ -163,11 +274,20 @@ class Tutor(Agent):
             self.canal.mascote(estado)
 
     def _no_quadro(self, evento: dict) -> str:
-        self.espelho.aplicar(self.canal.quadro(evento))
+        """Publica, aplica no espelho e, se a escrita mudou a folha em foco, avisa com
+        focar_pagina: o agente é a autoridade do foco e o Meet acompanha."""
+        antes = self.espelho.foco
+        for payload in self.canal.quadro(evento):
+            self.espelho.aplicar(payload)
+        if evento["tipo"] not in ("focar_pagina", "estado_completo") and self.espelho.foco != antes:
+            self.espelho.aplicar(self.canal.quadro({"tipo": "focar_pagina", "pagina": self.espelho.foco})[0])
         return self.espelho.resumo()
 
     def republicar_quadro(self) -> None:
-        self.canal.quadro(self.espelho.estado_completo())
+        """Foto da folha atual (estado_completo com pagina). Aplicada também no espelho, que
+        assim continua igual ao que a página do quadro reconstrói: nenhuma folha nova abre."""
+        for payload in self.canal.quadro(self.espelho.estado_completo()):
+            self.espelho.aplicar(payload)
 
     def quadro_entrou(self, participante: Any, mudou: dict | None = None) -> bool:
         """Agenda o estado_completo quando a página do quadro entra, reconecta ou ganha o papel."""
@@ -215,27 +335,45 @@ class Tutor(Agent):
 
     @function_tool
     async def desenhar(self, elementos: list[dict[str, Any]]) -> str:
-        """Desenha no quadro. Chame ANTES de falar a frase que o desenho acompanha.
+        """Desenha na folha atual do caderno. Chame ANTES da frase que o desenho acompanha, sem anunciar o desenho.
 
         Args:
-            elementos: lista de {id, tipo, conteudo, area?}, de preferência um só. tipo e conteudo: titulo {texto} · texto {itens: até 4 frases curtas} · formula {tex, legenda?} · grafico_funcao {expressao: "x^2 - 4", x?: [min,max], y?: [min,max], pontos?: [{x,y,rotulo?}]} · diagrama {forma: fluxo|ciclo|mapa, nos: [{id,texto}], ligacoes?: [{de,para,rotulo?}]} · figura {peca: celula|cromossomo|triangulo|atomo|fracao, rotulos?, legenda?, partes?, pintadas?} · seta {de: id, para: id, rotulo?} · destaque {alvo: id, estilo?: circulo|caixa|sublinhado}. area (opcional): topo, sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir, esquerda, centro, direita, superior, inferior. Mesmo id substitui o elemento.
+            elementos: lista de {id, tipo, conteudo, area?}, de preferência um só. tipo e conteudo: titulo {texto} · texto {itens: até 4 frases curtas} · formula {tex, legenda?} · grafico_funcao {expressao: "x^2 - 4", x?: [min,max], y?: [min,max], pontos?: [{x,y,rotulo?}]} · diagrama {forma: fluxo|ciclo|mapa, nos: [{id,texto}], ligacoes?: [{de,para,rotulo?}]} · figura {peca: celula|cromossomo|triangulo|atomo|fracao, rotulos?, legenda?, partes?, pintadas?} · ilustracao, só quando nenhuma figura serve {descricao: até 120 letras, formas: até 20 de {tipo: "linha", pontos: [[x,y],...] até 32, cor?: tinta|azul|verde|vermelho} ou {tipo: "rotulo", x, y, texto: até 40 letras}; x e y de 0 a 100, y para baixo} · seta {de: id, para: id, rotulo?} · destaque {alvo: id, estilo?: circulo|caixa|sublinhado}. area (opcional): topo, sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir, esquerda, centro, direita, superior, inferior. Mesmo id corrige o elemento no lugar; id novo que não cabe na folha abre uma folha nova, sem apagar nada.
         """
         if not isinstance(elementos, list) or not elementos:
             raise ToolError("desenhar precisa de pelo menos um elemento")
         for el in elementos:
             if erro := validar_elemento(el):
                 raise ToolError(f"desenho inválido: {erro}")
-        return "desenhado. " + self._no_quadro({"tipo": "desenhar", "elementos": [limpar_elemento(el) for el in elementos]})
+        limpos = [limpar_elemento(el) for el in elementos]
+        for el in limpos:
+            if tamanho(el) > LIMITE_ELEMENTO:
+                raise ToolError(f"desenho inválido: {el['id']} é grande demais; use menos texto, formas ou pontos")
+        return "desenhado. " + self._no_quadro({"tipo": "desenhar", "elementos": limpos})
 
     @function_tool
     async def limpar_quadro(self) -> str:
-        """Apaga tudo do quadro, ao mudar de assunto."""
-        return "quadro limpo. " + self._no_quadro({"tipo": "limpar_quadro"})
+        """Começa uma folha limpa no caderno, ao mudar de assunto. As folhas anteriores ficam guardadas."""
+        return "folha nova. " + self._no_quadro({"tipo": "limpar_quadro"})
 
     @function_tool
     async def ver_quadro(self) -> str:
-        """Mostra o que está no quadro agora: id, tipo, posição e conteúdo de cada elemento. Use quando o aluno apontar para algo do quadro."""
+        """Mostra o caderno: as folhas que existem e, da folha em foco, id, tipo, posição e conteúdo de cada elemento. Use quando o aluno apontar para algo do quadro."""
         return self.espelho.resumo()
+
+    @function_tool
+    async def focar_pagina(self, pagina: int) -> str:
+        """Mostra ao aluno uma folha do caderno, para voltar a algo de antes. O próximo desenho novo volta para a folha atual.
+
+        Args:
+            pagina: número da folha, começando em 1.
+        """
+        if isinstance(pagina, bool) or not isinstance(pagina, int) or not 1 <= pagina <= self.espelho.atual:
+            raise ToolError(f"pagina deve estar entre 1 e {self.espelho.atual}")
+        # A página do quadro pode ter reconectado sem as folhas antigas: a foto vai antes do foco.
+        if pagina != self.espelho.atual:
+            self._no_quadro(self.espelho.estado_completo(pagina))
+        return f"folha {pagina} em foco. " + self._no_quadro({"tipo": "focar_pagina", "pagina": pagina})
 
     @function_tool
     async def apagar(self, ids: list[str]) -> str:
@@ -341,7 +479,9 @@ class Tutor(Agent):
         if not disciplina or not tema:
             raise ToolError("informe a disciplina e o tema")
         registrar({"evento": "novo_tema", "disciplina": disciplina, "tema": tema, "instante_s": round(time.time() - self.inicio)})
-        self.espelho = Quadro()
+        # Folha nova e roteiro limpo; as folhas do tema anterior continuam no caderno.
+        self._no_quadro({"tipo": "limpar_quadro"})
+        self.espelho.roteiro = None
         self.republicar_quadro()
         self.plano = {
             "tema": tema, "disciplina": disciplina, "sem_material": True,
@@ -353,7 +493,7 @@ class Tutor(Agent):
         if "roteiro_visivel" in (prefs if prefs is not None else self.plano.get("preferencias") or []):
             roteiro = f" Chame mostrar_roteiro com passos {json.dumps(PASSOS_PADRAO, ensure_ascii=False)} e atual 1."
         return (
-            f"Tema agora: {tema}, de {disciplina}. Quadro e roteiro limpos."
+            f"Tema agora: {tema}, de {disciplina}. Folha nova no caderno e roteiro limpo; as folhas anteriores ficam guardadas."
             " Para este tema você não tem o material da escola: diga isso ao aluno em uma frase e não invente capítulo nem página."
             f" Recomece o método pela sondagem: pergunte o que ele já sabe de {tema} e parta da resposta, uma ideia por vez, com desenho e checagem."
             + roteiro

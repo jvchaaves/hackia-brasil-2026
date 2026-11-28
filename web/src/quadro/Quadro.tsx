@@ -21,12 +21,15 @@ import type {
   ConteudoDiagrama,
   ConteudoFigura,
   ConteudoGraficoFuncao,
+  ConteudoIlustracao,
+  CorIlustracao,
   Elemento,
   ElementoNoQuadro,
   EstadoQuadro,
   EstiloDestaque,
   LigacaoDiagrama,
 } from "./tipos";
+import { TrechoRedacao, type PropsTrechoRedacao } from "./TrechoRedacao";
 import "./quadro.css";
 
 // Classes de quadro.css (prefixo qd-). CSS global: a regra turbopack "*.css" do next.config desliga os CSS Modules.
@@ -126,6 +129,7 @@ function renderizar({ elemento: el }: ElementoNoQuadro, r: Retangulo, marcas: Se
         </h1>
       );
     case "texto": {
+      if ("grifo" in el.conteudo) return <TrechoRedacao {...(el.conteudo as unknown as PropsTrechoRedacao)} />;
       const itens = el.conteudo.itens ?? (el.conteudo.texto ? [el.conteudo.texto] : []);
       return (
         <ul className={s.texto}>
@@ -152,6 +156,8 @@ function renderizar({ elemento: el }: ElementoNoQuadro, r: Retangulo, marcas: Se
       return <Diagrama id={el.id} c={el.conteudo} w={r.w} h={r.h} />;
     case "figura":
       return <Figura id={el.id} c={el.conteudo} />;
+    case "ilustracao":
+      return <Ilustracao c={el.conteudo} />;
     default:
       return null;
   }
@@ -499,6 +505,48 @@ function peca(c: ConteudoFigura, r: Aleatorio): { aguas: ReactNode; tracos: Reac
     default:
       return { aguas: null, tracos: null, chamadas: null };
   }
+}
+
+// ---------- Ilustração contextual (formas simples, 0..100) ----------
+// Defesa em profundidade: o desenho-slide aplica elementos sem passar pelo validarEvento. Aqui só entram números
+// (cortados em 0..100) no atributo `d`, texto como filho do React (escapado) e cor por lista fechada.
+const CORES: Record<CorIlustracao, string> = { tinta: s.iluTinta, azul: s.iluAzul, verde: s.iluVerde, vermelho: s.iluVermelho };
+const num = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : null);
+
+function caminho(pontos: unknown): string {
+  if (!Array.isArray(pontos)) return "";
+  const ok = pontos.slice(0, 32).flatMap((p) => {
+    const x = Array.isArray(p) ? num(p[0]) : null, y = Array.isArray(p) ? num(p[1]) : null;
+    return x === null || y === null ? [] : [`${x.toFixed(1)},${y.toFixed(1)}`];
+  });
+  return ok.length < 2 ? "" : `M${ok.join(" L")}`;
+}
+
+function Ilustracao({ c }: { c: ConteudoIlustracao }) {
+  const formas = Array.isArray(c.formas) ? c.formas.slice(0, 20) : [];
+  const descricao = typeof c.descricao === "string" ? c.descricao.slice(0, 120) : "";
+  return (
+    <figure className={s.figura}>
+      <svg viewBox="0 0 100 100" className={s.desenhoIlustracao} role="img" aria-label={descricao || "ilustração"}>
+        <g className={s.traco}>
+          {formas.map((f, i) => {
+            if (f?.tipo !== "linha") return null;
+            const d = caminho(f.pontos);
+            return d ? <path key={i} d={d} pathLength={1} vectorEffect="non-scaling-stroke"
+              className={CORES[f.cor as CorIlustracao] ?? s.iluTinta} style={atraso(i * 0.12)} /> : null;
+          })}
+        </g>
+        {formas.map((f, i) => {
+          if (f?.tipo !== "rotulo" || typeof f.texto !== "string") return null;
+          const x = num(f.x), y = num(f.y);
+          if (x === null || y === null) return null;
+          return <text key={i} x={x} y={y} textAnchor="middle" className={cls(s.rotuloIlustracao, s.aparecer)}
+            style={atraso(0.6 + i * 0.08)}>{f.texto.slice(0, 40)}</text>;
+        })}
+      </svg>
+      {descricao && <figcaption className={cls(s.legenda, s.aparecer)} style={atraso(0.9)}>{descricao}</figcaption>}
+    </figure>
+  );
 }
 
 // ---------- Setas entre elementos (camada por cima de tudo) ----------
