@@ -4,10 +4,13 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 // t = <expira_em_segundos_unix>.<hmac base64url>, hmac = HMAC-SHA256(`${aula_id}.${papel}.${expira}`).
 // O segredo é derivado da CHAMADA_CHAVE (a chave crua não assina outra coisa).
 
-export type PapelPagina = "mascote" | "quadro";
+// `resumo` (D25): /aulas/<aula>/resumo-imagem aberto pelo worker do WhatsApp para a captura do cartão.
+export type PapelPagina = "mascote" | "quadro" | "resumo";
 
 /** Validade da assinatura: até join_at + 3 h, ou agora + 3 h se a aula não tiver join_at. */
 export const VALIDADE_PAGINA_S = 3 * 60 * 60;
+/** O worker assina na hora da captura: 30 min bastam e o link vazado morre logo. */
+export const VALIDADE_RESUMO_S = 30 * 60;
 
 const segredo = (chave: string) => createHmac("sha256", chave).update("pagina-sala").digest();
 
@@ -48,4 +51,9 @@ export function consultasDasPaginas(chave: string, aulaId: string, joinAt?: stri
   const expira = expiraDaPagina(joinAt, agoraMs);
   const q = (papel: PapelPagina) => `t=${encodeURIComponent(assinarPagina(chave, aulaId, papel, expira))}`;
   return { mascote: q("mascote"), quadro: q("quadro") };
+}
+
+/** `t` do cartão de resumo (papel `resumo`), válido por VALIDADE_RESUMO_S a partir de agora. */
+export function assinarResumo(chave: string, aulaId: string, agoraMs = Date.now()): string {
+  return assinarPagina(chave, aulaId, "resumo", Math.floor(agoraMs / 1000) + VALIDADE_RESUMO_S);
 }

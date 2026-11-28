@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ArrowLeft, NotebookPen } from "lucide-react";
 import { Aviso, Carregando, Erro, Vazio } from "@/src/components/estado";
 import { Nav } from "@/src/components/nav";
+import { BotaoBaixarResumo } from "@/src/components/aula/baixar-resumo";
 import { buscarDisciplina } from "@/src/components/aula/dados";
 import { MAX_PAGINAS, TAMANHO_PAGINA, type MotivoNegado } from "@/src/components/aula/caderno";
 import { lerCaderno } from "@/src/components/aula/caderno-banco";
@@ -102,6 +103,12 @@ async function Conteudo({ params }: { params: Params }) {
         <Vazio titulo="Modo demonstração sem banco: o quadro desta aula não foi gravado">
           <p>O caderno é montado com o que o tutor desenhou de verdade na chamada.</p>
         </Vazio>
+        <div className="flex flex-wrap items-center gap-3">
+          <BotaoBaixarResumo aulaId={id} nomeArquivo="resumo-da-aula.jpg" />
+          <Link href={`/aulas/${id}/resumo-imagem`} className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            Ver o cartão de resumo
+          </Link>
+        </div>
       </>,
     );
   }
@@ -127,7 +134,8 @@ async function Conteudo({ params }: { params: Params }) {
             <h1 className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">{titulo}</h1>
           </div>
         </div>
-        <div className="print:hidden">
+        <div className="flex flex-wrap items-start gap-2 print:hidden">
+          <BotaoBaixarResumo aulaId={aula.id} nomeArquivo="resumo-da-aula.jpg" />
           <BotaoImprimir />
         </div>
       </div>

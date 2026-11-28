@@ -1,0 +1,282 @@
+/* D25 · Cartão de resumo 1080×1350. Medidas em px: é imagem, não layout responsivo.
+   Tudo aqui também vai embutido no JPEG (capturar-imagem.ts copia as folhas de estilo). */
+
+.rs-cartao {
+  --rs-tinta: #0f151a;
+  --rs-suave: #597080;
+  --rs-azul: #476ee4;
+  --rs-teal: #77c7c1;
+  --rs-borda: #d5e1ed;
+  box-sizing: border-box;
+  position: relative;
+  flex: none;
+  width: 1080px;
+  height: 1350px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(170deg, #ffffff 0%, #f9fbff 55%, #fff9e7 100%);
+  color: var(--rs-tinta);
+  font-family: var(--font-quicksand), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+}
+.rs-cartao *,
+.rs-cartao *::before,
+.rs-cartao *::after {
+  box-sizing: border-box;
+}
+
+/* O único destaque do cartão: a faixa de marca em cima. */
+.rs-capa {
+  flex: none;
+  padding: 48px 64px 44px;
+  color: #ffffff;
+  background-image: linear-gradient(120deg, #3c60d1 0%, #5880f1 48%, #3fa9a2 100%);
+}
+.rs-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rs-marca {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.rs-marca::after {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: #ffe080;
+}
+.rs-selo {
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  border: 2px solid rgb(255 255 255 / 0.45);
+  font-size: 24px;
+  font-weight: 700;
+}
+.rs-meta {
+  margin: 34px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+.rs-titulo {
+  margin: 8px 0 0;
+  font-size: 76px;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rs-corpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 38px 64px 0;
+}
+.rs-rotulo {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rs-suave);
+}
+
+.rs-topicos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rs-topico {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.rs-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #e2faf8;
+  color: #008f87;
+  font-size: 24px;
+  font-weight: 700;
+}
+.rs-topico-titulo {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rs-topico-desc {
+  margin: 2px 0 0;
+  font-size: 24px;
+  color: var(--rs-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 870px;
+}
+.rs-sem-topicos {
+  margin: 0;
+  font-size: 28px;
+  color: var(--rs-suave);
+}
+
+.rs-folhas {
+  display: flex;
+  gap: 20px;
+  justify-content: flex-start;
+}
+.rs-folha {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rs-mini {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 2px solid var(--rs-borda);
+  background: #fbf6ea;
+}
+.rs-mini-escala {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+}
+/* O quadro tem max-width:100% para a chamada; aqui ele é sempre 1280×720 e a escala reduz. */
+.rs-mini [data-quadro] {
+  max-width: none;
+  max-height: none;
+}
+/* Foto, não aula ao vivo: cada traço já no estado final (mesma regra do caderno). */
+.rs-cartao [data-quadro],
+.rs-cartao [data-quadro] * {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  transition: none !important;
+}
+.rs-folha figcaption {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--rs-suave);
+}
+
+.rs-tarefa {
+  margin-top: auto;
+  padding: 26px 30px;
+  border-radius: 24px;
+  background: #fff3c4;
+  border: 2px solid #ffbd44;
+}
+.rs-tarefa .rs-rotulo {
+  margin-bottom: 8px;
+  color: #9a5b00;
+}
+.rs-tarefa-texto {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rs-rodape {
+  flex: none;
+  margin: 24px 64px 36px;
+  padding-top: 18px;
+  border-top: 2px solid var(--rs-borda);
+  font-size: 22px;
+  color: var(--rs-suave);
+}
+.rs-rodape strong {
+  display: block;
+  margin-top: 2px;
+  color: var(--rs-azul);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Estado (erro, negado) no modo do worker: mesmo tamanho, sem dado nenhum. */
+.rs-estado {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 64px;
+  gap: 16px;
+}
+.rs-estado h1 {
+  margin: 0;
+  font-size: 48px;
+}
+.rs-estado p {
+  margin: 0;
+  font-size: 28px;
+  color: var(--rs-suave);
+}
+
+/* Prévia na tela do aluno: o cartão reduzido para caber na largura. */
+.rs-previa {
+  zoom: var(--rs-zoom, 1);
+  width: max-content;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgb(28 39 53 / 0.14);
+}
+.rs-previa[data-medido="false"] {
+  visibility: hidden;
+}
+
+/* Reserva da imagem: imprimir só o cartão, numa página do tamanho dele. */
+@page resumo {
+  size: 1080px 1350px;
+  margin: 0;
+}
+@media print {
+  body:has([data-cartao-resumo]) [data-resumo-ferramentas],
+  body:has([data-cartao-resumo]) header,
+  body:has([data-cartao-resumo]) nav {
+    display: none !important;
+  }
+  [data-cartao-resumo] {
+    page: resumo;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .rs-previa {
+    zoom: 1 !important;
+    visibility: visible;
+    box-shadow: none;
+    border-radius: 0;
+  }
+}

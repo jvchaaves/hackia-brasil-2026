@@ -3,6 +3,13 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D25 · 28/11 · Bruno/Devin-frontend**: cartão de resumo da aula em imagem, para o WhatsApp.
+
+- Página `/aulas/<id>/resumo-imagem`, cartão fixo **1080×1350** no canto 0,0: tema, matéria e data, 3 a 5 tópicos, até 3 miniaturas das folhas mais densas do quadro, a próxima tarefa (enunciado do 1º exercício, sem gabarito; senão o 1º ponto de atenção) e o link do caderno. Sem nome, nota ou acerto.
+- Acesso: sessão do aluno (dono + `entregue`, igual ao caderno) **ou** `?t=<assinatura>` com o papel novo `resumo` da `web/src/chamada/assinatura.ts` e a `CHAMADA_CHAVE`. Fórmula: `segredo = HMAC-SHA256(CHAMADA_CHAVE, "pagina-sala")`, `t = <expira>.<base64url(HMAC-SHA256(segredo, "<aula_id>.resumo.<expira>"))>`; `expira` em segundos unix, no máximo agora + 30 min (`assinarResumo`). Com `t` na URL, o cookie não vale; sem `CHAMADA_CHAVE`, `t` nunca vale.
+- Worker do WhatsApp (Meireles, não implementado): depois de `aula.entregue`, abre `URL_PUBLICA/aulas/<id>/resumo-imagem?t=...` no Chrome do whatsapp-web.js com viewport 1080×1350, espera o load, confere que existe `[data-cartao-resumo]` (em erro ou recusa a página mostra `[data-cartao-estado]` e não deve ser enviada), tira o screenshot e envia como imagem ao aluno ou ao responsável, conforme o consentimento e a idade (spec 08).
+- O aluno baixa o mesmo cartão em JPEG no navegador, pelo botão "Baixar imagem do resumo" (no caderno e no cartão), sem dependência nova (SVG foreignObject → canvas). `?embutido=1` mostra só o cartão para a sessão do aluno, e o caderno usa esse modo num iframe. Sem banco, a página mostra a aula demo de meiose.
+
 **D24 · 28/11 · Meireles**: a triagem do WhatsApp aceita uma resposta como “Pode ser amanhã às 19h” para confirmar uma das opções oferecidas.
 
 - Hora e data são avaliadas no fuso da escola. A confirmação por texto precisa identificar um único horário oferecido. Se faltar precisão, o tutor pede para esclarecer. O número da opção continua disponível como atalho.

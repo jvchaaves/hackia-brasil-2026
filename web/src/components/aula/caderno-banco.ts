@@ -7,7 +7,7 @@ import { carregarCaderno, type Caderno, type LinhaQuadro } from "./caderno";
 
 export type CadernoDaAula = Caderno<Aula> | { tipo: "demo" };
 
-async function paginaQuadro(aulaId: string, de: number, ate: number): Promise<Resultado<LinhaQuadro[]>> {
+export async function paginaQuadro(aulaId: string, de: number, ate: number): Promise<Resultado<LinhaQuadro[]>> {
   try {
     const { data, error } = await supabaseServer()
       .from("quadro_eventos")
