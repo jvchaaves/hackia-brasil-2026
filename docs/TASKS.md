@@ -10,7 +10,7 @@
 | T02 | Esqueleto da stack rodando localmente + `.env` copiado | feito | Bruno/Devin-frontend | `web/package.json`, `web/tsconfig.json`, `web/next.config.*`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/src/lib/**`, `.env.example`, `web/tailwind*`, `web/components.json` | 9h50 |
 | T03 | Adaptador de IA (Claude → OpenAI → Ollama) com retry | feito | Bruno/Claude | `web/src/ia/**`, `web/src/prompts/**` | 10h20 |
 | T04 | Fluxo principal da demo, ponta a ponta (feio) — dividida em T12–T14 | dividida | Bruno | ver T12–T14 | 12h30 |
-| T05 | Dados fictícios realistas para a demo | livre | | _definir_ | 11h30 |
+| T05 | Dados fictícios realistas para a demo | em andamento | Meireles/Devin | `supabase/seed.sql` | 11h30 |
 | T06 | Interface da demo — dividida em T15–T18 | dividida | Bruno | ver T15–T18 | 14h30 |
 | T07 | Deploy (Vercel) ou túnel (ngrok) testado | livre | | _definir_ | 15h00 |
 | T08 | README para jurado (3 comandos) + declaração de ferramentas | livre | | `README.md` | 15h30 |
@@ -27,5 +27,8 @@
 | T17 | Chat "conversar com a aula" no front + mic com `gpt-4o-transcribe` | feito | Bruno/Devin-frontend | `web/src/components/conversa/**`, `web/app/api/transcricao/**` | 14h00 |
 | T18 | Redação: adaptador `CorretorRedacao` (TutorIA + Simulada) + rota e tela (D04, spec 07) | feito | Bruno/Devin-integracoes | `web/src/redacao/**`, `web/app/api/redacao/**`, `web/app/redacao/**` | 14h00 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | bloqueado | Bruno/Devin-frontend | `web/app/aulas/[id]/sala/**` | 15h00 |
+| T20 | Banco Supabase, estados, consentimento e agendamento compartilhado (spec 01) | em andamento | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts` | |
+| T21 | Triagem, agendamento via WhatsApp e avisos da aula (spec 02) | livre | Meireles | — | |
+| T22 | Consentimento, acesso e resumo semanal do responsável (spec 08) | livre | Meireles | — | |
 
 T04 e T06 divididas; T19 espera o mascote/quadro do Marcello; o contrato dos eventos já está fechado na D08.
