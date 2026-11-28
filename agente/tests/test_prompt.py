@@ -22,7 +22,7 @@ CHAVES_CONTEUDO = {
     "seta": {"de", "para", "rotulo"},
     "destaque": {"alvo", "estilo"},
 }
-FERRAMENTAS = ["desenhar", "limpar_quadro", "destacar", "apagar", "ver_quadro", "mostrar_roteiro", "registrar_checagem",
+FERRAMENTAS = ["desenhar", "limpar_quadro", "destacar", "ilustrar", "ver_quadro", "mostrar_roteiro", "registrar_checagem",
                "salvar_progresso", "mudar_modo", "novo_tema", "alertar_responsavel", "encerrar_aula"]
 PLANOS = ["meiose", "equacao-2-grau"]
 
@@ -86,7 +86,7 @@ def test_plano_e_mapa_nao_roteiro():
 def test_aluno_aponta_para_o_quadro():
     t = tutor_prompt.montar_instrucoes(preferencias.carregar_plano(), _aluno())
     assert "ver_quadro" in t and "destacar nele" in t and "esse aqui?" in t
-    assert "apagar com os ids" in t and "mesmo id" in t
+    assert "nada se apaga" in t and "mesmo id" in t
 
 
 def test_outro_tema_na_mesma_chamada():

@@ -187,17 +187,9 @@ def test_ver_quadro_e_resumo_por_posicao(aula):
     ]
 
 
-def test_apagar_publica_remover_d15(aula):
-    tutor, sala, _ = aula
-    rodar(lambda: tutor.desenhar([ELEMENTOS[1], ELEMENTOS[2], ELEMENTOS[6]]))
-    resultado = rodar(lambda: tutor.apagar(["cel", "nao_existe"]))
-    topico, _, payload = sala.enviados[-1]
-    assert topico == "quadro" and payload["tipo"] == "remover" and payload["ids"] == ["cel"]
-    assert resultado.startswith("apagado.") and "cel" not in resultado and "s1" not in resultado
-    assert tutor.espelho.ids() == ["fases"]
-    with pytest.raises(ToolError, match="nenhum desses ids"):
-        rodar(lambda: tutor.apagar(["nao_existe"]))
-
+def test_nao_ha_ferramenta_de_apagar(aula):
+    tutor, _, _ = aula
+    assert not hasattr(tutor, "apagar")
 
 def test_novo_tema_abre_folha_limpa_guarda_as_anteriores_e_registra(aula):
     tutor, sala, arquivo = aula

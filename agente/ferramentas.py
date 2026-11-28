@@ -459,18 +459,6 @@ class Tutor(Agent):
         return f"folha {pagina} em foco. " + self._no_quadro({"tipo": "focar_pagina", "pagina": pagina})
 
     @function_tool
-    async def apagar(self, ids: list[str]) -> str:
-        """Apaga do quadro só os elementos indicados.
-
-        Args:
-            ids: ids dos elementos a apagar.
-        """
-        existentes = [i for i in ids if isinstance(i, str) and i in self.espelho.ids()] if isinstance(ids, list) else []
-        if not existentes:
-            raise ToolError("nenhum desses ids está no quadro. " + self.espelho.resumo())
-        return "apagado. " + self._no_quadro({"tipo": "remover", "ids": existentes})
-
-    @function_tool
     async def destacar(self, id: str, estilo: str | None = None) -> str:
         """Destaca um elemento já desenhado, para apontar para ele enquanto fala.
 

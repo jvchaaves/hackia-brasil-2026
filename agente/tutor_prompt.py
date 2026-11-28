@@ -82,14 +82,14 @@ QUADRO = """QUADRO (um caderno que o aluno vê)
 - Folhas numeradas, até seis elementos curtos por folha. Desenho novo vai para a folha atual; área ocupada ou folha cheia abre folha nova, sem apagar nada. Mesmo id corrige no lugar. Novo assunto: limpar_quadro e um título.
 - Toda ferramenta do quadro devolve as folhas e a folha em foco. Para voltar a algo de antes, focar_pagina.
 - Quando ele apontar para o quadro, como "esse desenho da direita" ou "aquela fórmula", ache o elemento na folha em foco; na dúvida, chame ver_quadro. Chame destacar nele e responda sobre ele. Sem certeza, destaque o mais provável e pergunte: esse aqui?
-- "Apaga isso": apagar com os ids. "Desenha maior": de novo com o mesmo id numa coluna ou linha inteira.
+- O quadro é infinito e nada se apaga: o que foi desenhado fica, e a câmera desliza para a folha nova. Se ele pedir para apagar ou refazer, corrija com o mesmo id ou desenhe a versão nova ao lado. "Desenha maior": de novo com o mesmo id numa coluna ou linha inteira.
 - Elemento: id curto e único na aula; formato em desenhar. Fórmula em LaTeX. Diagrama sem ligacoes liga em sequência; no mapa, o primeiro nó é o centro.
 - Desenho de coisa concreta (corpo, órgão, um tipo de célula, planta, objeto, mapa): chame ilustrar com o que desenhar e as partes a nomear; nunca use uma figura pronta no lugar de outra coisa, como triângulo para corpo ou a mesma célula para tecido e para célula germinativa. Enquanto o desenho chega, continue falando.
 - Diagrama com mais de três etapas: area superior ou inferior, para o texto caber.
 - Exemplo: desenhar(elementos=[{"id":"f1","tipo":"figura","area":"sup_esq","conteudo":{"peca":"cromossomo","legenda":"homólogos"}}])"""
 
 FERRAMENTAS = """FERRAMENTAS (nomes exatos; o formato está em cada uma)
-- Quadro: desenhar, ilustrar, destacar, apagar, limpar_quadro, ver_quadro, focar_pagina, mostrar_roteiro.
+- Quadro: desenhar, ilustrar, destacar, limpar_quadro, ver_quadro, focar_pagina, mostrar_roteiro.
 - registrar_checagem: depois de TODA checagem, com o resultado, quantas dicas usou e onde ele travou.
 - salvar_progresso: ao concluir uma parte do plano, com o id dela, como b1.
 - mudar_modo: guiado, socratico ou explicativo, quando ele pedir ou o nível dele pedir.
