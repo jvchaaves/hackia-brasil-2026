@@ -81,7 +81,7 @@
 | N15 | Interpretar variações de maiúsculas e pontuação da conversa no WhatsApp | feito (API local) | Meireles/Devin | `web/src/whatsapp/{triagem,escolher-horario}.ts`, testes do WhatsApp | |
 | N16 | Cadastrar os três professores da demo no seed após as migrações | feito (banco limpo e seed reaplicado) | Meireles/Devin | `supabase/seed.sql` | |
 | N17 | Validar triagem, agendamento, lembrete e consentimento pela API local com Biologia, Matemática e Português | feito (API local e ensaio do notebook sem chip) | Meireles/Devin | ensaio isolado e registro em `docs/STATUS.md` | |
-| N18 | Testar no celular Matemática e Português, da primeira mensagem ao lembrete, e conferir horário ambíguo e destinatário | aguardando aceite | Marcello | ensaio restrito no aparelho e registro dos resultados | |
+| N18 | Testar no celular Matemática e Português, da primeira mensagem ao lembrete, e conferir horário ambíguo e destinatário | em andamento | Marcello | ensaio restrito no aparelho e registro dos resultados | |
 | N19 | Validar configuração do worker na demo e testar avisos, acesso do responsável e revisão espaçada | bloqueado: falta `WHATSAPP_WORKER_TOKEN` no deploy | Meireles/Devin | deploy da demo, `whatsapp/README.md` e registro dos resultados | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
