@@ -1,19 +1,19 @@
 import Link from "next/link";
-import { ArrowLeft, Flame, GraduationCap, KeyRound, Link2, School, Target, UserRound } from "lucide-react";
+import { ArrowLeft, Flame, GraduationCap, Link2, School, Target, UserRound } from "lucide-react";
 import { Suspense } from "react";
 import { IconeMateria, quandoRelativo } from "@/src/components/aula-item";
 import { Carregando, Erro, Vazio } from "@/src/components/estado";
 import { BannerDemo } from "@/src/components/nav";
 import { listarDisciplinas } from "@/src/lib/dados";
 import { corEstado, formatarDataHora, rotuloEstado } from "@/src/lib/tipos";
-import { codigoTurma, codigoValido, queryTurma } from "../codigo";
-import { listarTurmas } from "../dados";
-import { demoSemBanco } from "@/src/lib/demo";
+import { exigirProfessorId } from "@/src/lib/sessao-professor";
+import { buscarProfessor, listarTurmas } from "../dados";
 import { carregarPainel, type CartaoAluno, type Cruzamento, type TopicoQuente } from "./dados";
 
 // Painel da turma (T38): o que os alunos estão fazendo com o tutor, visto pelo professor.
-// Server component, navegação por ?turma=&c= (sem JS no navegador). T39: exige o código
-// da turma (../codigo.ts), porque o painel mostra nomes, dúvidas e acertos de menores.
+// Server component, navegação por ?turma= (sem JS no navegador). T41: exige a sessão do
+// professor (o painel mostra nomes, dúvidas e acertos de menores), só abre turmas da escola
+// dele e, por padrão, mostra só a disciplina dele (`&todas=1` mostra todas).
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
@@ -44,7 +44,25 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
   const sp = await searchParams;
   const turmaId = typeof sp.turma === "string" ? sp.turma : "";
 
-  const turmasRes = await listarTurmas();
+  const profRes = await buscarProfessor(await exigirProfessorId());
+  if (!profRes.ok || !profRes.dados) {
+    return (
+      <Moldura voltar="/professor">
+        {!profRes.ok ? (
+          <Erro titulo="Banco indisponível" detalhe={profRes.erro} />
+        ) : (
+          <Vazio titulo="Professor não encontrado">
+            <Link href="/professor/entrar" className="underline">
+              Entrar de novo
+            </Link>
+          </Vazio>
+        )}
+      </Moldura>
+    );
+  }
+  const professor = profRes.dados;
+
+  const turmasRes = await listarTurmas(professor.escola_id);
   if (!turmasRes.ok) {
     return (
       <Moldura voltar="/professor">
@@ -56,7 +74,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
   if (!turma) {
     return (
       <Moldura voltar="/professor">
-        <Vazio titulo="Escolha uma turma">
+        <Vazio titulo="Escolha uma turma da sua escola">
           <Link href="/professor" className="underline">
             Voltar e escolher a turma
           </Link>
@@ -65,32 +83,13 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     );
   }
 
-  const codigo = typeof sp.c === "string" ? sp.c : "";
-  if (!codigoValido(turma.id, codigo)) {
-    const demo = demoSemBanco() ? codigoTurma(turma.id) : null;
-    return (
-      <Moldura voltar="/professor">
-        <section className="cartao flex flex-col gap-3 p-5">
-          <KeyRound className="size-7 text-tutor-azul" aria-hidden />
-          <h2 className="text-lg font-bold">Peça o link da turma à coordenação</h2>
-          <p className="text-sm text-muted-foreground">
-            O painel mostra dados dos alunos e só abre com o link que traz o código da turma.
-          </p>
-          {demo ? (
-            <p className="rounded-xl bg-tutor-creme/60 p-3 text-sm">
-              Modo demo:{" "}
-              <Link href={`/professor/painel?${queryTurma(turma.id, demo)}`} className="font-semibold underline">
-                abrir o painel com o código ({demo})
-              </Link>
-            </p>
-          ) : null}
-        </section>
-      </Moldura>
-    );
-  }
-  const q = queryTurma(turma.id, codigo);
+  const todas = sp.todas === "1";
+  const q = `turma=${turma.id}`;
 
-  const [painelRes, discRes] = await Promise.all([carregarPainel(turma.id), listarDisciplinas()]);
+  const [painelRes, discRes] = await Promise.all([
+    carregarPainel(turma.id, todas ? undefined : professor.disciplina_id),
+    listarDisciplinas(),
+  ]);
   const nomeDisciplina = new Map((discRes.ok ? discRes.dados : []).map((d) => [d.id, d.nome]));
 
   return (
@@ -105,6 +104,22 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
           </span>
           <Link href={`/professor?${q}&registrar=1`} className="font-medium text-muted-foreground hover:text-foreground">
             registrar assunto de hoje
+          </Link>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Filtro por disciplina">
+          <Link
+            href={`/professor/painel?${q}`}
+            aria-current={!todas ? "page" : undefined}
+            className={`selo inline-flex items-center gap-1.5 ${!todas ? "bg-tutor-lilas-fundo text-tutor-azul-forte" : "bg-muted text-muted-foreground"}`}
+          >
+            <IconeMateria nome={professor.disciplina} /> Só {professor.disciplina}
+          </Link>
+          <Link
+            href={`/professor/painel?${q}&todas=1`}
+            aria-current={todas ? "page" : undefined}
+            className={`selo ${todas ? "bg-tutor-lilas-fundo text-tutor-azul-forte" : "bg-muted text-muted-foreground"}`}
+          >
+            Todas as disciplinas
           </Link>
         </div>
       </header>

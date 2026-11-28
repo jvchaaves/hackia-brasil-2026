@@ -64,19 +64,19 @@ export interface Painel {
 
 // ---- Leitura ----
 
-async function lerBanco(turmaId: string): Promise<Bruto> {
+async function lerBanco(turmaId: string, disciplinaId?: string): Promise<Bruto> {
   const db = supabaseServer();
   const erro = (tabela: string, e: { message: string }) => new Error(`${tabela}: ${e.message}`);
 
+  let portalQ = db
+    .from("cronograma_itens")
+    .select("id, data, topico, disciplina_id")
+    .eq("turma_id", turmaId)
+    .like("professor", `%${MARCA_PORTAL}`);
+  if (disciplinaId) portalQ = portalQ.eq("disciplina_id", disciplinaId);
   const [alunosR, portalR] = await Promise.all([
     db.from("alunos").select("id, nome").eq("turma_id", turmaId).order("nome").limit(60),
-    db
-      .from("cronograma_itens")
-      .select("id, data, topico, disciplina_id")
-      .eq("turma_id", turmaId)
-      .like("professor", `%${MARCA_PORTAL}`)
-      .order("data", { ascending: false })
-      .limit(LIMITE_PORTAL),
+    portalQ.order("data", { ascending: false }).limit(LIMITE_PORTAL),
   ]);
   if (alunosR.error) throw erro("alunos", alunosR.error);
   if (portalR.error) throw erro("cronograma_itens", portalR.error);
@@ -84,16 +84,16 @@ async function lerBanco(turmaId: string): Promise<Bruto> {
   const portal = (portalR.data ?? []) as Bruto["portal"];
   if (!alunos.length) return { alunos, aulas: [], duvidas: [], respostas: [], pontos: [], portal };
 
-  const aulasR = await db
+  let aulasQ = db
     .from("aulas")
     .select("id, aluno_id, disciplina_id, tema, estado, horario")
     .in(
       "aluno_id",
       alunos.map((a) => a.id),
     )
-    .neq("estado", "cancelada")
-    .order("horario", { ascending: false })
-    .limit(LIMITE_AULAS);
+    .neq("estado", "cancelada");
+  if (disciplinaId) aulasQ = aulasQ.eq("disciplina_id", disciplinaId);
+  const aulasR = await aulasQ.order("horario", { ascending: false }).limit(LIMITE_AULAS);
   if (aulasR.error) throw erro("aulas", aulasR.error);
   const aulas = (aulasR.data ?? []) as Bruto["aulas"];
   const ids = aulas.map((a) => a.id);
@@ -117,11 +117,13 @@ async function lerBanco(turmaId: string): Promise<Bruto> {
   };
 }
 
-function lerDemo(turmaId: string): Bruto {
+function lerDemo(turmaId: string, disciplinaId?: string): Bruto {
   const d = dataset();
   const alunos = ALUNOS.filter((a) => a.turma_id === turmaId).map((a) => ({ id: a.id, nome: a.nome }));
   const doAluno = new Set(alunos.map((a) => a.id));
-  const aulas = d.AULAS.filter((a) => doAluno.has(a.aluno_id) && a.estado !== "cancelada")
+  const aulas = d.AULAS.filter(
+    (a) => doAluno.has(a.aluno_id) && a.estado !== "cancelada" && (!disciplinaId || a.disciplina_id === disciplinaId),
+  )
     .sort((a, b) => b.horario.localeCompare(a.horario))
     .slice(0, LIMITE_AULAS)
     .map((a) => ({ id: a.id, aluno_id: a.aluno_id, disciplina_id: a.disciplina_id, tema: a.tema ?? "", estado: a.estado, horario: a.horario }));
@@ -136,20 +138,26 @@ function lerDemo(turmaId: string): Bruto {
       .flatMap(([aula_id, arts]) => arts.filter((x) => x.tipo === "pontos_de_atencao").map((x) => ({ aula_id, conteudo: x.conteudo }))),
     // Itens do portal só existem se alguém registrou neste processo (memória, ver ../dados.ts).
     portal: cronogramaDemo()
-      .filter((c) => c.turma_id === turmaId && (c.professor ?? "").endsWith(MARCA_PORTAL))
+      .filter(
+        (c) =>
+          c.turma_id === turmaId &&
+          (c.professor ?? "").endsWith(MARCA_PORTAL) &&
+          (!disciplinaId || c.disciplina_id === disciplinaId),
+      )
       .sort((a, b) => b.data.localeCompare(a.data))
       .slice(0, LIMITE_PORTAL)
       .map((c) => ({ id: c.id, data: c.data, topico: c.topico, disciplina_id: c.disciplina_id })),
   };
 }
 
-export async function carregarPainel(turmaId: string): Promise<Resultado<Painel>> {
+/** T41: com `disciplinaId`, aulas, dúvidas, acertos e itens do portal ficam só dessa disciplina. */
+export async function carregarPainel(turmaId: string, disciplinaId?: string): Promise<Resultado<Painel>> {
   try {
     if (demoSemBanco()) {
       await connection();
-      return ok(montarPainel(lerDemo(turmaId)));
+      return ok(montarPainel(lerDemo(turmaId, disciplinaId)));
     }
-    return ok(montarPainel(await lerBanco(turmaId)));
+    return ok(montarPainel(await lerBanco(turmaId, disciplinaId)));
   } catch (e) {
     return falha(e);
   }

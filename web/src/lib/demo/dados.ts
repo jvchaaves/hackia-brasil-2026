@@ -40,6 +40,13 @@ const BIO = "60000000-0000-4000-8000-000000000001";
 const MAT = "60000000-0000-4000-8000-000000000002";
 const POR = "60000000-0000-4000-8000-000000000003";
 
+// T41 · Professores da demo: mesmos ids da migração 20261128160000_professores.sql.
+export const PROFESSORES = [
+  { id: "a0000000-0000-4000-8000-000000000001", escola_id: ESCOLA.id, disciplina_id: "60000000-0000-4000-8000-000000000001", nome: "Prof. Rita", email: "rita@example.test" },
+  { id: "a0000000-0000-4000-8000-000000000002", escola_id: ESCOLA.id, disciplina_id: "60000000-0000-4000-8000-000000000002", nome: "Prof. André", email: "andre@example.test" },
+  { id: "a0000000-0000-4000-8000-000000000003", escola_id: ESCOLA.id, disciplina_id: "60000000-0000-4000-8000-000000000003", nome: "Prof. Lúcia", email: "lucia@example.test" },
+];
+
 export const DISCIPLINAS: Disciplina[] = [
   { id: BIO, nome: "Biologia" },
   { id: MAT, nome: "Matemática" },

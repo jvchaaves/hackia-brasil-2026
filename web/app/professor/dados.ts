@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/src/lib/supabase";
 import { demoSemBanco } from "@/src/lib/demo";
-import { DISCIPLINAS, ESCOLA, TURMAS, dataset } from "@/src/lib/demo/dados";
+import { DISCIPLINAS, ESCOLA, PROFESSORES, TURMAS, dataset } from "@/src/lib/demo/dados";
 import { falha, ok, type Resultado } from "@/src/lib/tipos";
 
 export interface TurmaProfessor {
@@ -78,13 +78,90 @@ export function linhaCronograma(e: EntradaCronograma) {
   };
 }
 
-export async function listarTurmas(): Promise<Resultado<TurmaProfessor[]>> {
+// ---- T41 · Contas de professor ----
+
+export interface Professor {
+  id: string;
+  nome: string;
+  escola_id: string;
+  escola: string;
+  disciplina_id: string;
+  disciplina: string;
+}
+
+type LinhaProfessor = {
+  id: string;
+  nome: string;
+  escola_id: string;
+  disciplina_id: string;
+  escolas?: { nome?: string } | { nome?: string }[] | null;
+  disciplinas?: { nome?: string } | { nome?: string }[] | null;
+};
+const nomeEmbed = (e: LinhaProfessor["escolas"]) => (Array.isArray(e) ? e[0]?.nome : e?.nome) ?? "";
+const deLinha = (p: LinhaProfessor): Professor => ({
+  id: p.id,
+  nome: p.nome,
+  escola_id: p.escola_id,
+  escola: nomeEmbed(p.escolas) || "Escola",
+  disciplina_id: p.disciplina_id,
+  disciplina: nomeEmbed(p.disciplinas) || "Disciplina",
+});
+const professorDemo = (p: (typeof PROFESSORES)[number]): Professor => ({
+  id: p.id,
+  nome: p.nome,
+  escola_id: p.escola_id,
+  escola: ESCOLA.nome,
+  disciplina_id: p.disciplina_id,
+  disciplina: DISCIPLINAS.find((d) => d.id === p.disciplina_id)?.nome ?? "Disciplina",
+});
+const CAMPOS_PROFESSOR = "id, nome, escola_id, disciplina_id, escolas(nome), disciplinas(nome)";
+
+/** Lista de /professor/entrar: nome, disciplina e escola (sem e-mail, como a lista de alunos). */
+export async function listarProfessores(): Promise<Resultado<Professor[]>> {
   if (demoSemBanco()) {
     await connection();
-    return ok(TURMAS.map((t) => ({ id: t.id, serie: t.serie, turno: t.turno, escola: ESCOLA.nome })));
+    return ok(PROFESSORES.map(professorDemo));
   }
   try {
-    const { data, error } = await supabaseServer().from("turmas").select("id, serie, turno, escolas(nome)").order("serie");
+    const { data, error } = await supabaseServer().from("professores").select(CAMPOS_PROFESSOR).order("nome").limit(200);
+    if (error) return falha(error.message);
+    return ok(((data ?? []) as LinhaProfessor[]).map(deLinha));
+  } catch (e) {
+    return falha(e);
+  }
+}
+
+/** Professor pelo id (o da sessão). `dados: null` se não existe. */
+export async function buscarProfessor(id: string): Promise<Resultado<Professor | null>> {
+  if (demoSemBanco()) {
+    await connection();
+    const p = PROFESSORES.find((x) => x.id === id);
+    return ok(p ? professorDemo(p) : null);
+  }
+  if (!UUID.test(id)) return ok(null);
+  try {
+    const { data, error } = await supabaseServer().from("professores").select(CAMPOS_PROFESSOR).eq("id", id).maybeSingle();
+    if (error) return falha(error.message);
+    return ok(data ? deLinha(data as LinhaProfessor) : null);
+  } catch (e) {
+    return falha(e);
+  }
+}
+
+/** Turmas da escola do professor (o professor só registra e vê as turmas da escola dele). */
+export async function listarTurmas(escolaId: string): Promise<Resultado<TurmaProfessor[]>> {
+  if (demoSemBanco()) {
+    await connection();
+    return ok(
+      TURMAS.filter((t) => t.escola_id === escolaId).map((t) => ({ id: t.id, serie: t.serie, turno: t.turno, escola: ESCOLA.nome })),
+    );
+  }
+  try {
+    const { data, error } = await supabaseServer()
+      .from("turmas")
+      .select("id, serie, turno, escolas(nome)")
+      .eq("escola_id", escolaId)
+      .order("serie");
     if (error) return falha(error.message);
     return ok(
       (data ?? []).map((t) => {
@@ -160,6 +237,15 @@ export class ErroCronograma extends Error {
   constructor(public readonly codigo: "turma" | "disciplina" | "banco", public readonly status: number) {
     super(codigo);
   }
+}
+
+/** A turma existe e é da escola informada? Erro de banco vira ErroCronograma("banco"). */
+export async function turmaDaEscola(turmaId: string, escolaId: string): Promise<boolean> {
+  if (demoSemBanco()) return TURMAS.some((t) => t.id === turmaId && t.escola_id === escolaId);
+  if (!UUID.test(turmaId)) return false;
+  const { data, error } = await supabaseServer().from("turmas").select("id").eq("id", turmaId).eq("escola_id", escolaId).maybeSingle();
+  if (error) throw new ErroCronograma("banco", 503);
+  return data !== null;
 }
 
 /** Grava o item. No modo demo, só em memória (`persistido: false`). */
