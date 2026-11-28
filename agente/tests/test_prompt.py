@@ -64,7 +64,7 @@ def test_instrucoes_tem_aluno_tema_ferramentas_e_cvv():
         assert f in t, f
     assert "CVV" in t and "188" in t
     assert "capítulo 4" in t
-    assert 1200 <= len(t.split()) <= 1900, len(t.split())
+    assert 1200 <= len(t.split()) <= 2000, len(t.split())
 
 
 def test_ferramentas_do_prompt_existem_no_agente():

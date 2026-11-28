@@ -46,15 +46,15 @@ def caminho_grande(n_curvas=60):
     return "M 10 10 " + " ".join(f"C {i % 90 + 5} {(i * 7) % 90 + 5} {(i * 3) % 90 + 5} {(i * 11) % 90 + 5} {(i * 5) % 90 + 5} {(i * 13) % 90 + 5}" for i in range(n_curvas))
 
 
-def test_ilustracao_grande_demais_encolhe_ate_caber_e_mantem_os_rotulos(aula, monkeypatch):
-    """Antes: cortava as formas uma vez só; o desenho de 49 KB virava 24 KB, o canal descartava o pacote
-    (limite de 15 KiB do LiveKit) e o espelho do tutor achava que o desenho estava no quadro."""
+def test_ilustracao_grande_demais_nao_vai_ao_canal_e_avisa_o_tutor(aula, monkeypatch):
+    """Um SVG que não cabe no pacote do LiveKit (15 KiB) não pode ser descartado em silêncio: o tutor é avisado."""
     tutor, sala = aula
+    avisos = []
+    tutor._avisar = avisos.append
+    caminhos = "".join(f'<path d="{caminho_grande()}" fill="#f88"/>' for _ in range(12))
 
     async def falso(pedido, contexto=""):
-        formas = [{"tipo": "caminho", "d": caminho_grande(), "preenchimento": "rosa"} for _ in range(30)]
-        formas.append({"tipo": "rotulo", "x": 80, "y": 20, "texto": "pulmão"})
-        return {"descricao": "tórax", "formas": formas}
+        return {"descricao": "tórax", "svg": f'<svg viewBox="0 0 400 300">{caminhos}</svg>'}
 
     monkeypatch.setattr(desenhista, "desenhar", falso)
 
@@ -63,12 +63,8 @@ def test_ilustracao_grande_demais_encolhe_ate_caber_e_mantem_os_rotulos(aula, mo
         await esperar()
 
     rodar(fluxo)
-    publicados = [p for t, _, p in sala.enviados if t == "quadro" and p["tipo"] == "desenhar"]
-    assert publicados, "o desenho foi descartado em silêncio"
-    (el,) = publicados[0]["elementos"]
-    assert ferramentas.tamanho(publicados[0]) <= ferramentas.MAX_PACOTE_LIVEKIT
-    assert any(f["tipo"] == "rotulo" for f in el["conteudo"]["formas"]), "os rótulos sumiram"
-    assert "torax" in tutor.espelho.ids()
+    assert not [p for t, _, p in sala.enviados if t == "quadro" and p["tipo"] == "desenhar"]
+    assert len(avisos) == 1 and "torax" not in tutor.espelho.ids()
 
 
 def test_ilustracao_que_falha_avisa_o_tutor_e_o_ver_quadro_conta(aula, monkeypatch):

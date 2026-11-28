@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createElement, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ALTURA, LARGURA, normalizarCaminho, retanguloDaArea, type Retangulo } from "./estado";
 import { compilarExpressao } from "./expressao";
 import {
@@ -32,6 +32,7 @@ import type {
   LigacaoDiagrama,
 } from "./tipos";
 import { TrechoRedacao, type PropsTrechoRedacao } from "./TrechoRedacao";
+import { prefixarIds, propReact, validarSvg, type NoSvg } from "./svg-seguro";
 import "./quadro.css";
 
 // Classes de quadro.css (prefixo qd-). CSS global: a regra turbopack "*.css" do next.config desliga os CSS Modules.
@@ -172,7 +173,7 @@ function renderizar({ elemento: el }: ElementoNoQuadro, r: Retangulo, marcas: Se
     case "figura":
       return <Figura id={el.id} c={el.conteudo} />;
     case "ilustracao":
-      return <Ilustracao c={el.conteudo} w={r.w} h={r.h} />;
+      return el.conteudo.svg ? <IlustracaoSvg c={el.conteudo} id={el.id} /> : <Ilustracao c={el.conteudo} w={r.w} h={r.h} />;
     default:
       return null;
   }
@@ -593,6 +594,29 @@ function circuloEmCurvas(x: number, y: number, r: number): string {
 const PREENCHER: Record<CorIlustracao, string> = {
   tinta: "#2b282322", azul: "#3d6fd644", verde: "#3a9a5b44", vermelho: "#d04a3a40", amarelo: "#e8b83a55", rosa: "#e37aa050",
 };
+
+/** Árvore segura → elementos React (texto como filho, escapado; atributos só da lista de svg-seguro). */
+function desenharNo(no: NoSvg, chave: string): ReactNode {
+  const [tag, atrs, ...filhos] = no;
+  const props: Record<string, string> = {};
+  for (const [k, v] of Object.entries(atrs)) props[propReact(k)] = v;
+  return createElement(tag, { key: chave, ...props }, ...filhos.map((f, i) => (typeof f === "string" ? f : desenharNo(f, `${chave}.${i}`))));
+}
+
+function IlustracaoSvg({ c, id }: { c: ConteudoIlustracao; id: string }) {
+  const svg = c.svg ? validarSvg(c.svg) : null;
+  if (!svg) return null;
+  const [, atrs, ...filhos] = prefixarIds(svg, `ilu-${id.replace(/[^\w-]/g, "")}`);
+  const descricao = typeof c.descricao === "string" ? c.descricao.slice(0, 120) : "";
+  return (
+    <figure className={cls(s.figura, s.aparecer)}>
+      <svg viewBox={atrs.viewBox ?? "0 0 400 300"} className={s.desenhoSvg} role="img" aria-label={descricao || "ilustração"}>
+        {filhos.map((f, i) => (typeof f === "string" ? null : desenharNo(f, String(i))))}
+      </svg>
+      {descricao && <figcaption className={cls(s.legenda, s.aparecer)} style={atraso(0.6)}>{descricao}</figcaption>}
+    </figure>
+  );
+}
 
 function Ilustracao({ c, w, h }: { c: ConteudoIlustracao; w: number; h: number }) {
   const formas = Array.isArray(c.formas) ? c.formas.slice(0, 40) : [];

@@ -1,9 +1,10 @@
+import "./carregar.mjs";
 // Testes da lógica pura do quadro. Rodar da raiz: node --test "web/tests/**/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aplicarEvento, estadoInicial, validarEvento, retanguloDaArea, MAX_ELEMENTOS } from "../../src/quadro/estado.ts";
-import { compilarExpressao } from "../../src/quadro/expressao.ts";
-import { texParaHtml } from "../../src/quadro/tex.ts";
+const { aplicarEvento, estadoInicial, validarEvento, retanguloDaArea, MAX_ELEMENTOS } = await import("../../src/quadro/estado.ts");
+const { compilarExpressao } = await import("../../src/quadro/expressao.ts");
+const { texParaHtml } = await import("../../src/quadro/tex.ts");
 
 const texto = (id, area) => ({ id, tipo: "texto", conteudo: { texto: id }, ...(area ? { area } : {}) });
 const desenhar = (...elementos) => ({ v: 1, tipo: "desenhar", elementos });

@@ -11,6 +11,7 @@ from typing import Any
 from livekit.agents import Agent, ToolError, function_tool
 
 import desenhista
+import svg_seguro
 from quadro_estado import Quadro
 from tutor_prompt import PASSOS_PADRAO, montar_instrucoes
 from voz import papel
@@ -31,7 +32,7 @@ OBRIGATORIOS = {
     "grafico_funcao": ("expressao",),
     "diagrama": ("forma", "nos"),
     "figura": ("peca",),
-    "ilustracao": ("descricao", "formas"),
+    "ilustracao": ("descricao",),
     "seta": ("de", "para"),
     "destaque": ("alvo",),
 }
@@ -228,6 +229,12 @@ def _texto_limpo(v: Any, limite: int) -> bool:
 def _validar_ilustracao(c: dict) -> str | None:
     if not _texto_limpo(c.get("descricao"), MAX_DESCRICAO):
         return f"descricao deve ser texto simples de até {MAX_DESCRICAO} caracteres, sem marcação nem link"
+    if "svg" in c:
+        try:
+            svg_seguro.arvore(c["svg"])
+        except svg_seguro.SvgInvalido as e:
+            return f"svg: {e}"
+        return None
     formas = c.get("formas")
     if not isinstance(formas, list) or not 1 <= len(formas) <= MAX_FORMAS:
         return f"formas deve ser lista de 1 a {MAX_FORMAS} formas"
@@ -266,6 +273,8 @@ def _num(v: float) -> int | float:
 
 def _limpar_ilustracao(c: dict) -> dict:
     """Só as chaves do contrato chegam à página: nada de estilo, markup ou campo extra do modelo."""
+    if "svg" in c:
+        return {"descricao": c["descricao"].strip(), "svg": svg_seguro.arvore(c["svg"])}
     formas = []
     for f in c["formas"]:
         if f["tipo"] == "linha":
@@ -566,14 +575,16 @@ class Tutor(Agent):
         async def fazer() -> None:
             try:
                 bruto = await desenhista.desenhar(pedido, contexto)
-                el = {"id": id_, "tipo": "ilustracao", "conteudo": bruto, **({"area": area} if area else {})}
-                bruto["formas"] = [f for f in bruto.get("formas", []) if isinstance(f, dict) and not _validar_ilustracao({"descricao": "x", "formas": [f]})][:MAX_FORMAS]
-                bruto["descricao"] = (str(bruto.get("descricao") or pedido)).strip()[:MAX_DESCRICAO] or pedido[:MAX_DESCRICAO]
+                descricao = re.sub(r"[<>]", "", str(bruto.get("descricao") or pedido)).strip()[:MAX_DESCRICAO] or pedido[:MAX_DESCRICAO]
+                conteudo = {"descricao": descricao, "svg": svg_seguro.de_texto(bruto.get("svg", ""))}
+                el = {"id": id_, "tipo": "ilustracao", "conteudo": conteudo, **({"area": area} if area else {})}
                 if erro := validar_elemento(el):
                     raise RuntimeError(erro)
-                limpo = _encolher(limpar_elemento(el))
+                limpo = limpar_elemento(el)
+                if tamanho(limpo) > LIMITE_ELEMENTO:
+                    raise RuntimeError(f"desenho com {tamanho(limpo)} bytes não cabe no canal")
                 self._no_quadro({"tipo": "desenhar", "elementos": [limpo]})
-                registrar({"evento": "ilustracao", "id": id_, "formas": len(limpo["conteudo"]["formas"])})
+                registrar({"evento": "ilustracao", "id": id_, "bytes": tamanho(limpo)})
             except Exception as e:
                 log.warning("ilustração %s não saiu: %s", id_, e)
                 self.ilustracoes_falhas[id_] = pedido

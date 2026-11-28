@@ -1,11 +1,10 @@
+import "./carregar.mjs";
 // Testes do refino M7: foco guiado, pincelada de espessura variável, tinta da seta e laço de destaque.
 // Rodar da raiz: node --test "web/tests/**/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aplicarEvento, estadoInicial } from "../../src/quadro/estado.ts";
-import {
-  aleatorio, idsEmFoco, lacoMao, pinceladaMao, setaMao, sublinhadoPincel,
-} from "../../src/quadro/rabisco.ts";
+const { aplicarEvento, estadoInicial } = await import("../../src/quadro/estado.ts");
+const {   aleatorio, idsEmFoco, lacoMao, pinceladaMao, setaMao, sublinhadoPincel, } = await import("../../src/quadro/rabisco.ts");
 
 const PATH_VALIDO = /^M[-\d.]+,[-\d.]+( [MQCLZ][-\d., ]*)*( Z)?$/;
 /** Todos os pares "x,y" do path (pontos e controles). */

@@ -51,7 +51,12 @@ export type FormaIlustracao =
   | ({ tipo: "caminho"; d: string } & TracoIlustracao)
   | ({ tipo: "circulo"; x: number; y: number; r: number } & TracoIlustracao)
   | { tipo: "rotulo"; x: number; y: number; texto: string };
-export interface ConteudoIlustracao { descricao: string; formas: FormaIlustracao[] }
+export interface ConteudoIlustracao {
+  descricao: string;
+  formas?: FormaIlustracao[];
+  /** SVG rico do desenhista, já como árvore segura (web/src/quadro/svg-seguro.ts). */
+  svg?: import("./svg-seguro").NoSvg;
+}
 export interface ConteudoSeta { de: string; para: string; rotulo?: string }
 export interface ConteudoDestaque { alvo: string; estilo?: EstiloDestaque }
 

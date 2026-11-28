@@ -536,7 +536,7 @@ def _com(**mudar):
         (_com(rotulo={"texto": "x" * 41}), "40"),
         (_com(rotulo={"texto": "<script>"}), "sem marcação"),
         (_com(rotulo={"x": 150}), "0 a 100"),
-        ({"id": "il", "tipo": "ilustracao", "conteudo": {"descricao": "x"}}, "precisa de formas"),
+        ({"id": "il", "tipo": "ilustracao", "conteudo": {"descricao": "x"}}, "formas deve ser lista"),
     ],
 )
 def test_ilustracao_fora_do_contrato_e_recusada(aula, elemento, trecho):
@@ -706,12 +706,11 @@ def test_ilustrar_encomenda_e_publica_sem_segurar_a_fala(aula, monkeypatch):
     async def falso(pedido, contexto=""):
         pedidos.append((pedido, contexto))
         await asyncio.sleep(0)
-        return {"descricao": "corpo humano", "formas": [
-            {"tipo": "caminho", "d": "M50 10 C 60 10 60 25 50 25 C 40 25 40 10 50 10 Z", "preenchimento": "rosa"},
-            {"tipo": "circulo", "x": 50, "y": 60, "r": 4, "cor": "vermelho"},
-            {"tipo": "estrela"},
-            {"tipo": "rotulo", "x": 70, "y": 60, "texto": "ovário"},
-        ]}
+        return {"descricao": "corpo humano", "svg": (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" onload="x()">'
+            '<defs><linearGradient id="pele"><stop offset="0" stop-color="#f4b"/></linearGradient></defs>'
+            '<path d="M50 10 C 60 10 60 25 50 25 Z" fill="url(#pele)" style="x"/><script>alert(1)</script>'
+            '<image href="https://x"/><text x="70" y="60">ovário</text></svg>')}
 
     monkeypatch.setattr(desenhista, "desenhar", falso)
 
@@ -725,7 +724,10 @@ def test_ilustrar_encomenda_e_publica_sem_segurar_a_fala(aula, monkeypatch):
     rodar(fluxo)
     (el,) = [e for _, _, p in sala.enviados if p["tipo"] == "desenhar" for e in p["elementos"]]
     assert el["id"] == "corpo" and el["area"] == "esquerda" and el["tipo"] == "ilustracao"
-    assert [f["tipo"] for f in el["conteudo"]["formas"]] == ["caminho", "circulo", "rotulo"]
+    svg = el["conteudo"]["svg"]
+    assert svg[0] == "svg" and svg[1] == {"viewBox": "0 0 400 300"}
+    assert [n[0] for n in svg[2:]] == ["defs", "path", "text"], "script e image ficam fora"
+    assert svg[3][1] == {"d": "M50 10 C 60 10 60 25 50 25 Z", "fill": "url(#pele)"} and svg[4][2] == "ovário"
     assert pedidos[0][0] == "corpo humano de frente, marcando os ovários"
     with pytest.raises(ToolError):
         rodar(lambda: tutor.ilustrar("x"))

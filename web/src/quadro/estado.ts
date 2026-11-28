@@ -1,3 +1,4 @@
+import { validarSvg } from "./svg-seguro";
 import type {
   Area,
   ConteudoIlustracao,
@@ -137,6 +138,10 @@ function validarForma(f: unknown): FormaIlustracao | null {
 
 /** Reconstrói a ilustração só com campos conhecidos; sem nenhuma forma válida, o desenho é descartado. */
 export function validarIlustracao(c: Record<string, unknown>): ConteudoIlustracao | null {
+  if (c.svg !== undefined) {
+    const svg = validarSvg(c.svg);
+    return svg ? { descricao: textoCurto(c.descricao, ILUSTRACAO.maxDescricao) ?? "", svg } : null;
+  }
   if (!Array.isArray(c.formas)) return null;
   const formas = c.formas.slice(0, ILUSTRACAO.maxFormas).map(validarForma).filter((f): f is FormaIlustracao => f !== null);
   if (!formas.length) return null;
