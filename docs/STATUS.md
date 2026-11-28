@@ -12,10 +12,11 @@
 - `/quadro/teste` (visual de caderno manuscrito) e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
 - `/quadro/<aula>` e `/tutor/<aula>` (aula ≠ `teste`) entram sozinhas na sala `aula_<aula>` do LiveKit (M3): o quadro assina o tópico `quadro`, o mascote publica o microfone e usa `estadoMascote`/`medirBoca` do `useSala`. Sem chaves ou sem rede, carregam sem erro na área 1280×720 e retentam em backoff. Ainda sem prova com sala real.
 - Schema e dados fictícios do núcleo validados em Postgres 17. O seed inclui a aula entregue de meiose da Ana, com plano D08, transcrição, cinco artefatos, dúvidas e respostas.
-- Supabase da demo com cinco migrações e seed aplicados pelo SQL Editor. As 20 tabelas têm RLS e a aula de meiose da Ana continua com 18 falas, cinco artefatos e duas dúvidas. O histórico da CLI segue vazio e precisa ser reconciliado antes de `supabase db push`.
+- Supabase da demo com cinco migrações e seed aplicados pelo SQL Editor. As 20 tabelas têm RLS e a aula de meiose da Ana continua com 18 falas, cinco artefatos e duas dúvidas. As cinco versões constam no histórico da CLI e `supabase db push --dry-run` confirmou que o banco está em dia.
 - `POST /api/agendar` usa o núcleo. Consentimento, conflito de horários, reenvio, cancelamento, remarcação e transições dos workers foram verificados com Postgres 17, PostgREST e Google Calendar simulado.
 - A triagem de WhatsApp usa o cronograma e o agendamento do núcleo. A conversa e a fila de avisos passaram pelo teste da API com Postgres e Calendar simulado.
 - O portal `/responsavel` usa convite de uso único e permite ver os filhos vinculados, progresso e materiais, dar consentimento e revogar. Os convites e resumos semanais foram verificados pela API do worker em Postgres e PostgREST locais.
+- O agente publica `aula.alerta_responsavel`. O teste local com PostgREST confirmou que a fila de WhatsApp seleciona o responsável vinculado e a escola, envia apenas categoria e horário com a identificação do aluno e retira o aviso da fila após confirmação.
 
 - **Site no ar: https://tutor-digital-hackia.vercel.app** (Vercel Hobby, projeto `tutor-digital-hackia`, banco e IA reais). Conferido em produção: login da Ana, aula de Meiose, conversa com a aula, token LiveKit; workers e `/api/chamada/*` devolvem 401 sem credencial.
 
@@ -32,7 +33,6 @@
 - Rive `.riv` do mascote pendente: só sai do editor do Rive (ferramenta visual), com o Marcello. As exportações SVG/PNG da M4 usam a reserva em SVG+CSS.
 - **Deploy (T07):** `CHAMADA_CHAVE` e `CRON_SECRET` agora existem em produção, então quem chama `/api/chamada/*` no site publicado precisa do cabeçalho `x-chamada-chave` (valor com o Bruno). Falta `RECALL_WEBHOOK_SECRET` na Vercel: sem ele o webhook do Recall recusa. O cron do Hobby roda uma vez por dia; preparador e pós-aula precisam de gatilho na hora (T30, livre) ou de POST manual com `CRON_SECRET`. Redeploy é manual: `vercel deploy --prod` em `web/`.
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
-- Alerta do tutor ao responsável e à escola: o consumidor do WhatsApp já reconhece `aula.alerta_responsavel`; a publicação pelo agente depende da V16.
 - Agendamento real da demo: configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite. `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo.
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
 - (Resolvido 28/11) Meet: alguém admite o tutor na reunião.
@@ -42,6 +42,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Meireles/Devin · Schema da demo comparado com Postgres 17 limpo. As cinco migrações já aplicadas foram registradas com `supabase migration repair --status applied`. Alerta da V16 verificado do agente até a fila local do WhatsApp.
 - 28/11 · Marcello/Devin-frontend · M3 feita: `/quadro/<aula>` e `/tutor/<aula>` entram sozinhas em `aula_<aula>` pelo `useSala` (quadro só assina; mascote publica o mic, estado por `estadoMascote`, boca por `medirBoca`). Reentrada com backoff 1→30 s que só zera após 15 s estável (anti-ping-pong de identidade duplicada, achado do revisor). Teste novo da ponte LiveKit→redutor; 45 testes, build e lint verdes; sem prova com sala real nesta máquina. Pendente no agente: republicar `estado_completo` (D15).
 - 28/11 · Marcello/Devin-frontend · M4 feita: seção "Mascote e quadro" no `web/DESIGN.md` (paleta com hex, tipografia, tabela dos 6 estados com gatilhos D08, legibilidade no Meet, faça/não faça) + `web/scripts/exportar-mascote.mjs` gerando 6 SVG (CSS embutido) e 3 PNG em `web/public/mascote/` sem pacote novo, offline e determinístico. Rive `.riv` pendente: Marcello no editor. Reexportar depois do M6 (`node web/scripts/exportar-mascote.mjs`) e conferir os hex do DESIGN.md.
 - 28/11 · Meireles/Devin · N03 aplicada no Supabase da demo. Testes locais confirmaram isolamento por vínculo, aceite pelo site, revogação via WhatsApp com cancelamento de aulas futuras e remoção de materiais, e deduplicação do resumo de domingo.
