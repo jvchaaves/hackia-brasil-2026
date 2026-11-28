@@ -53,6 +53,7 @@
 | N04 | Reconciliar o histórico da CLI no Supabase da demo | feito | Meireles/Devin | histórico remoto de migrações do Supabase | |
 | N05 | Validar agendamento pelo site com Google Calendar, link do Meet e cancelamento | feito | Meireles/Devin | ambiente da demo, sem reserva de código | |
 | N06 | Enfileirar duas perguntas de revisão dois dias após a aula (spec 10) | feito | Meireles/Devin | `web/src/whatsapp/{contatos,envios,revisao-espacada}.ts`, `web/tests/whatsapp/**`, `whatsapp/README.md` | |
+| N07 | Ensaiar uma aula nova do agendamento até os materiais do aluno e do responsável | em andamento | Meireles/Devin | ambiente local de teste e registro no status | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
 | M3 | Ligar quadro e mascote à sala do LiveKit via `useSala` (D08/D15/D16). Briefing: `docs/frentes/marcello-devin-M3.md` | feito | Marcello/Devin-frontend | `web/src/quadro/TelaQuadro.tsx`, `web/src/quadro/useQuadro.ts`, `web/src/quadro/canal-livekit*`, `web/src/mascote/TelaTutor.tsx` (só origem do estado/boca), `web/src/mascote/sala*`, `web/tests/quadro/**`, `web/tests/mascote/**` | 13h30 |
