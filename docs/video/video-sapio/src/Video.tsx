@@ -149,6 +149,38 @@ const ShotPlano: React.FC<{ duracao: number }> = ({ duracao }) => {
   );
 };
 
+// Durante a aula: as duas páginas reais que o bot transmite na chamada — a tela compartilhada
+// (/quadro, desenhando sozinho) e a câmera (/tutor, a coruja falando). Sem imitar a interface do Meet.
+const ShotMeet: React.FC = () => {
+  const frame = useCurrentFrame();
+  const t = frame / FPS;
+  const zoom = interpolate(t, [0, 10], [1, 1.05], { easing: suave });
+  const rotulo = (txt: string) => (
+    <div style={{ fontFamily, fontWeight: 700, fontSize: 26, color: CREME, marginTop: 14, display: "flex", alignItems: "center", gap: 10 }}>
+      <span style={{ width: 10, height: 10, borderRadius: 5, background: URUCUM }} />{txt}
+    </div>
+  );
+  return (
+    <AbsoluteFill style={{ background: TINTA, alignItems: "center", justifyContent: "center" }}>
+      <div style={{ position: "absolute", top: 44, fontFamily, fontWeight: 700, fontSize: 40, color: CREME }}>O que o Sapio transmite na chamada do Meet</div>
+      <div style={{ display: "flex", gap: 36, alignItems: "flex-start", marginTop: -90, transform: `scale(${zoom})` }}>
+        <div>
+          <div style={{ width: 1280, height: 720, borderRadius: 20, overflow: "hidden", boxShadow: "0 20px 60px rgba(0,0,0,.4)" }}>
+            <OffthreadVideo src={staticFile("clips/06-quadro.mp4")} startFrom={quadros(1.4)} playbackRate={0.6} muted style={{ width: 1280, height: 720 }} />
+          </div>
+          {rotulo("Tela compartilhada: o quadro, desenhado no ritmo da fala")}
+        </div>
+        <div>
+          <div style={{ width: 440, height: 248, borderRadius: 20, overflow: "hidden", boxShadow: "0 20px 60px rgba(0,0,0,.4)" }}>
+            <OffthreadVideo src={staticFile("clips/15-tutor.mp4")} startFrom={quadros(3)} muted style={{ width: 440, height: 248 }} />
+          </div>
+          {rotulo("Câmera: a coruja falando")}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 const Final: React.FC = () => {
   const frame = useCurrentFrame();
   const entra = interpolate(frame, [0, 18], [0, 1], { easing: suave, extrapolateRight: "clamp" });
@@ -246,7 +278,7 @@ export const DemoSapio: React.FC = () => {
         return (
           <Sequence key={i} from={INICIOS[i]} durationInFrames={Math.min(dur, durationInFrames - INICIOS[i])} name={`shot ${i + 1}`}>
             <Fade duracao={dur} primeiro={i === 0}>
-              {s.tipo === "clip" ? <ShotClip s={s} /> : s.tipo === "tela" ? <ShotTela s={s} /> : s.tipo === "plano" ? <ShotPlano duracao={s.duracao} /> : <Final />}
+              {s.tipo === "clip" ? <ShotClip s={s} /> : s.tipo === "tela" ? <ShotTela s={s} /> : s.tipo === "plano" ? <ShotPlano duracao={s.duracao} /> : s.tipo === "meet" ? <ShotMeet /> : <Final />}
               {s.fase ? <SeloFase fase={s.fase} /> : null}
               <Legenda i={i} duracao={s.duracao} />
             </Fade>

@@ -37,7 +37,7 @@ function acharChrome() {
   return undefined; // deixa o playwright-core achar
 }
 
-const browser = await chromium.launch({ executablePath: acharChrome(), args: ["--hide-scrollbars"] });
+const browser = await chromium.launch({ executablePath: acharChrome(), args: ["--hide-scrollbars", "--autoplay-policy=no-user-gesture-required"] });
 let ctx = await browser.newContext({ viewport: { width: 1536, height: 864 }, deviceScaleFactor: ESCALA, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
 let page = await ctx.newPage();
 const esperar = (ms) => page.waitForTimeout(ms);
@@ -207,6 +207,16 @@ try {
       await page.goto(BASE + "/quadro/teste?limpo=1&exemplo=0");
       await esperar(15000);
     });
+    // Câmera do bot no Meet: /tutor/teste com o áudio de sílabas do painel mexendo a boca da coruja.
+    await gravar("15-tutor", async () => {
+      await page.goto(BASE + "/tutor/teste");
+      await esperar(2500);
+      await page.evaluate(() => {
+        [...document.querySelectorAll("button")].find((b) => /sílabas/.test(b.textContent ?? ""))?.click();
+        scrollTo(0, 0);
+      });
+      await esperar(12000);
+    });
     await ctx.close();
     [ctx, page, ESCALA] = [ctxA, pageA, escalaA];
   }
@@ -256,6 +266,22 @@ try {
     await esperar(1500);
   });
   await foto("09-conversa-final");
+
+  // Shots extras · Meu progresso (métricas da Ana) e Redação (correção ENEM).
+  await ir("/progresso", 1200);
+  await foto("13-progresso");
+  await gravar("13-progresso", async () => {
+    await esperar(1500);
+    await rolar(420, 2200);
+    await esperar(1800);
+  });
+  await ir("/redacao", 1200);
+  await foto("14-redacao");
+  await gravar("14-redacao", async () => {
+    await esperar(1500);
+    await rolar(380, 2000);
+    await esperar(1800);
+  });
 
   // Shot 10 · Painel da Prof. Rita (o cookie dela já está no contexto).
   await ir(`/professor/painel?turma=${TURMA}`, 1200);

@@ -1,14 +1,16 @@
 # Vídeo demo do Sapio (T49)
 
-Remotion + ffmpeg, fiel a `docs/VIDEO-ROTEIRO.md`. Toda tela vem do produto real em
-`https://sapio-edu.vercel.app`; a narração é ElevenLabs (mesma voz feminina do agente) e as
-legendas são sincronizadas pelos tempos por caractere que a ElevenLabs devolve.
+Remotion + ffmpeg, fiel a `docs/VIDEO-ROTEIRO.md` (mais 3 trechos pedidos: Meet, progresso/redação e WhatsApp).
+Toda tela vem do produto real em `https://sapio-edu.vercel.app`; as
+legendas são sincronizadas pelos tempos de cada palavra (whisper-1). A voz atual é a `coral` do
+`gpt-4o-mini-tts` em português do Brasil, 25% mais rápida que a 1ª versão (ElevenLabs "Alice", britânica).
 
 ```bash
 cd docs/video/video-sapio
 npm install
 npm run capturar                                   # clipes e telas do site (public/clips, public/telas)
-set -a; . ~/.hackathon.env; set +a; npm run narracao   # public/narracao/NN.mp3 + .json (REFAZER=1 regrava)
+set -a; . ~/.hackathon.env; set +a; node scripts/narracao-openai.mjs   # voz atual (OpenAI, pt-BR); SO=10,11 refaz só algumas
+# npm run narracao  → ElevenLabs (voz brasileira exige plano Creator; a chave atual é free e esgotou a cota)
 npm run render                                     # out/demo-sapio.mp4 → ../demo-sapio.mp4
 npm run studio                                     # pré-visualizar e ajustar
 ```
