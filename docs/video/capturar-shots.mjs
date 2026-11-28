@@ -20,6 +20,10 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
 // em ambiente sem segredo configurado).
 const ANA = process.env.ALUNO_COOKIE ?? "30000000-0000-4000-8000-000000000001";
 const AULA = "90000000-0000-4000-8000-000000000001";
+// Portal do professor (T41): cookie `professor_id` também assinado. Sem PROFESSOR_COOKIE,
+// as telas 08 a 10 saem como a tela de login do professor.
+const PROFESSOR = process.env.PROFESSOR_COOKIE ?? "";
+const TURMA = "20000000-0000-4000-8000-000000000001";
 const SAIDA = join(import.meta.dirname, "shots");
 
 function acharChrome() {
@@ -49,6 +53,9 @@ const SHOTS = [
   ["05-minhas-aulas", "/minhas-aulas", 3000],
   ["06-quadro-meiose", "/quadro/teste?limpo=1&exemplo=0", 8000],
   ["07-progresso", "/progresso", 3000],
+  ["08-professor", "/professor", 3000],
+  ["09-professor-registrar", `/professor?turma=${TURMA}&registrar=1`, 3000],
+  ["10-professor-painel", `/professor/painel?turma=${TURMA}`, 4000],
 ];
 
 const chrome = spawn(
@@ -76,6 +83,7 @@ try {
 
   await cmd("Network.enable");
   await cmd("Network.setCookie", { name: "aluno_id", value: ANA, url: BASE });
+  if (PROFESSOR) await cmd("Network.setCookie", { name: "professor_id", value: PROFESSOR, url: BASE });
   await cmd("Page.enable");
   // 1536×864 a 1,25 = 1920×1080 com zoom de 125% (o mesmo da gravação).
   await cmd("Emulation.setDeviceMetricsOverride", { width: 1536, height: 864, deviceScaleFactor: 1.25, mobile: false });
