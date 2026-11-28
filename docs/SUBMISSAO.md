@@ -44,7 +44,7 @@ Cada etapa do produto é feita por IA. Sem ela, sobra uma agenda.
 
 1. **A chamada funcionando de verdade.**
    - O tutor entra no Google Meet pelo Recall.ai, com câmera (o mascote) e compartilhamento de tela (o quadro) ao mesmo tempo. Isso foi testado num Meet real em 28/11.
-   - Se o Meet ou o Recall falharem, a aula segue numa sala própria no site, com o mesmo agente. [PENDENTE: sala própria, tarefa T19]
+   - Se o Meet ou o Recall falharem, a aula segue numa sala própria no site, com o mesmo agente. A sala fica em `/aulas/<id>/sala`.
    - A aula no Meet de ponta a ponta é a etapa V8 da frente da voz. [PENDENTE: confirmar no ensaio]
 2. **Forma de ensino com base em evidência (spec 10).**
    - Tutoria guiada em 6 passos.
@@ -121,7 +121,7 @@ A pesquisa é de 27/11 e não é parecer jurídico.
 
 **Rodar localmente:** 3 comandos no `README.md`. O modo demo (`DEMO_SEM_BANCO=1`) roda sem banco e sem chaves, com a aula de meiose já entregue.
 
-**Link público (Vercel):** [PENDENTE]
+**Link público (Vercel):** https://tutor-digital-hackia.vercel.app
 
 **Vídeo de reserva:** [PENDENTE]
 

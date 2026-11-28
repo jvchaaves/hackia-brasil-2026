@@ -16,6 +16,8 @@
 - A triagem de WhatsApp usa o cronograma e o agendamento do núcleo. A conversa e a fila de avisos passaram pelo teste da API com Postgres e Calendar simulado.
 - O portal `/responsavel` usa convite de uso único e permite ver os filhos vinculados, progresso e materiais, dar consentimento e revogar. Os convites e resumos semanais foram verificados pela API do worker em Postgres e PostgREST locais.
 
+- **Site no ar: https://tutor-digital-hackia.vercel.app** (Vercel Hobby, projeto `tutor-digital-hackia`, banco e IA reais). Conferido em produção: login da Ana, aula de Meiose, conversa com a aula, token LiveKit; workers e `/api/chamada/*` devolvem 401 sem credencial.
+
 ## Em andamento
 - T12+T13 workers preparador/pós-aula (Bruno/Claude)  · banco/seed do Meireles é pré-requisito das telas mostrarem dados
 
@@ -25,6 +27,7 @@
 
 ## Bloqueios / precisa de alguém
 - Rive `.riv` do mascote pendente: só sai do editor do Rive (ferramenta visual), com o Marcello. As exportações SVG/PNG da M4 usam a reserva em SVG+CSS.
+- **Deploy (T07):** `CHAMADA_CHAVE` e `CRON_SECRET` agora existem em produção, então quem chama `/api/chamada/*` no site publicado precisa do cabeçalho `x-chamada-chave` (valor com o Bruno). Falta `RECALL_WEBHOOK_SECRET` na Vercel: sem ele o webhook do Recall recusa. O cron do Hobby roda uma vez por dia; preparador e pós-aula precisam de gatilho na hora (T30, livre) ou de POST manual com `CRON_SECRET`. Redeploy é manual: `vercel deploy --prod` em `web/`.
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
 - Alerta do tutor ao responsável e à escola: o consumidor do WhatsApp já reconhece `aula.alerta_responsavel`; a publicação pelo agente depende da V16.
 - Agendamento real da demo: configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite. `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo.
