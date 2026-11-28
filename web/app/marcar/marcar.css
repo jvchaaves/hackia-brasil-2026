@@ -87,51 +87,6 @@
   background: currentColor;
 }
 
-.mc-chip {
-  height: 2.25rem;
-  border-radius: 9999px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    color 0.15s,
-    transform 0.15s,
-    box-shadow 0.15s;
-}
-.mc-chip:hover:not(:disabled),
-.mc-chip:focus-visible {
-  border-color: rgb(71 110 228 / 0.45);
-  color: var(--tutor-azul-forte);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px -6px rgb(71 110 228 / 0.5);
-}
-.mc-chip:focus-visible {
-  outline: 2px solid var(--tutor-azul);
-  outline-offset: 2px;
-}
-.mc-chip:active:not(:disabled) {
-  transform: scale(0.95);
-}
-.mc-chip:disabled {
-  opacity: 0.35;
-  text-decoration: line-through;
-  cursor: not-allowed;
-}
-.mc-chip-ocupado {
-  border-style: dashed;
-  border-color: var(--tutor-teal);
-}
-.mc-chip-ativo,
-.mc-chip-ativo:hover:not(:disabled) {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
 /* Roda estilo iPhone: scroll nativo com snap, faixa no meio e esmaecimento. */
 .mc-roda {
   --item: 40px;
@@ -241,7 +196,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mc-dia,
-  .mc-chip,
   .mc-seta,
   .mc-item {
     transition: none;

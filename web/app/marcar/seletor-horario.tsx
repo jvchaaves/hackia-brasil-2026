@@ -17,14 +17,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Moon,
-  Sun,
-  Sunrise,
 } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import "./marcar.css";
 
-// Passo 3 do Marcar (T45): calendário + horário. Envia os mesmos campos de antes
+// Passo 3 do Marcar (T45, T50): calendário ao lado da roda de horário. Envia os mesmos campos de antes
 // para /api/agendar: `dia` (dd/mm/aaaa) e `hora` (hh:mm, 24h), horário de Brasília.
 
 export type AulaMarcada = { dia: string; hora: string; tema: string };
@@ -44,11 +41,6 @@ const SEMANA_LONGA = [
 ];
 const HORAS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTOS = Array.from({ length: 60 }, (_, i) => i); // a API aceita qualquer minuto
-const GRUPOS_CHIPS = [
-  { rotulo: "Manhã", icone: Sunrise, de: 7, ate: 12 },
-  { rotulo: "Tarde", icone: Sun, de: 12, ate: 18 },
-  { rotulo: "Noite", icone: Moon, de: 18, ate: 23 },
-] as const;
 
 const fmtMes = new Intl.DateTimeFormat("pt-BR", {
   month: "long",
@@ -131,7 +123,6 @@ export function SeletorHorario({
   const [enviando, setEnviando] = useState(false);
   const calendario = useRef<HTMLDivElement>(null);
   const idErro = useId();
-  const idOutro = useId();
 
   const porDia = useMemo(() => {
     const m = new Map<string, AulaMarcada[]>();
@@ -146,12 +137,6 @@ export function SeletorHorario({
         .get(dia)
         ?.find((a) => a.hora === `${doisDig(hora)}:${doisDig(minuto)}`)
     : undefined;
-
-  const escolherHora = (h: number, m: number) => {
-    setHora(h);
-    setMinuto(m);
-    setErro(null);
-  };
 
   return (
     <form
@@ -222,8 +207,8 @@ export function SeletorHorario({
             </span>
           </div>
 
-          {/* Celular: roda estilo iPhone. Desktop: chips de horário. */}
-          <div className="md:hidden">
+          {/* Roda estilo iPhone em qualquer tela (T50): dedo, trackpad, roda do mouse ou setas. */}
+          <div className="flex flex-1 flex-col justify-center">
             <div className="mc-roda" role="group" aria-label="Horário da aula">
               <Roda
                 rotulo="Hora"
@@ -249,77 +234,8 @@ export function SeletorHorario({
               <span className="mc-faixa" aria-hidden />
             </div>
             <p className="mt-2 text-center text-xs text-muted-foreground">
-              Gire para escolher hora e minuto
+              Role para cima ou para baixo para escolher hora e minuto
             </p>
-          </div>
-
-          <div className="hidden flex-col gap-3 md:flex">
-            {GRUPOS_CHIPS.map((g) => (
-              <fieldset key={g.rotulo} className="flex flex-col gap-1.5">
-                <legend className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-                  <g.icone className="size-3.5" aria-hidden /> {g.rotulo}
-                </legend>
-                <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-5">
-                  {Array.from({ length: (g.ate - g.de) * 2 }, (_, i) => {
-                    const h = g.de + Math.floor(i / 2);
-                    const m = i % 2 ? 30 : 0;
-                    const rotulo = `${doisDig(h)}:${doisDig(m)}`;
-                    const ativo = h === hora && m === minuto;
-                    const off = dia ? passou(dia, h, m) : false;
-                    const ocupado = dia
-                      ? porDia.get(dia)?.some((a) => a.hora === rotulo)
-                      : false;
-                    return (
-                      <button
-                        key={rotulo}
-                        type="button"
-                        aria-pressed={ativo}
-                        disabled={off}
-                        title={
-                          ocupado ? "Você já tem aula nesse horário" : undefined
-                        }
-                        onClick={() => escolherHora(h, m)}
-                        className={`mc-chip ${ativo ? "mc-chip-ativo" : ""} ${ocupado ? "mc-chip-ocupado" : ""}`}
-                      >
-                        {rotulo}
-                        {ocupado ? (
-                          <span className="sr-only"> (já tem aula)</span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            ))}
-            <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              Outro horário
-              <input
-                key={`${hora}:${minuto}`}
-                type="text"
-                inputMode="numeric"
-                placeholder="hh:mm"
-                defaultValue={`${doisDig(hora)}:${doisDig(minuto)}`}
-                aria-describedby={idOutro}
-                onBlur={(e) => {
-                  const m = /^([01]?\d|2[0-3]):?([0-5]\d)$/.exec(
-                    e.currentTarget.value.trim(),
-                  );
-                  if (m) escolherHora(Number(m[1]), Number(m[2]));
-                  else
-                    e.currentTarget.value = `${doisDig(hora)}:${doisDig(minuto)}`;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.currentTarget.blur();
-                  }
-                }}
-                className="campo h-9 w-24 text-center text-sm tabular-nums"
-              />
-              <span id={idOutro} className="font-normal">
-                24h, qualquer minuto
-              </span>
-            </label>
           </div>
         </div>
       </div>

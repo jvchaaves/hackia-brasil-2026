@@ -19,9 +19,6 @@ export const LIMITES = {
   professorCronograma: { max: 20, janelaMs: DIA },
 } as const;
 
-/** Teto de aulas futuras (agendada/preparada/aguardando_aluno) por aluno. */
-export const MAX_AULAS_FUTURAS = 4;
-
 const baldes = new Map<string, { count: number; reset: number }>();
 /** Teto de chaves guardadas: acima disso, limpa as vencidas (evita crescer sem fim). */
 const MAX_CHAVES = 10_000;
