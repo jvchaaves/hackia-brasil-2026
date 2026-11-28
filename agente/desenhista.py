@@ -26,6 +26,9 @@ O SVG deve ser uma ilustração rica e caprichada, como as que um bom livro did�
 - formas orgânicas com path (curvas C e Q), elipses, círculos, retângulos arredondados, polígonos;
 - cores vivas e harmônicas, preenchimentos com linearGradient ou radialGradient definidos em <defs>, contorno escuro #1c2735 de 1.5 a 2.5;
 - 3 a 8 rótulos em português com <text> (font-size 11 a 15, fill #1c2735), na margem, cada um ligado à sua parte por uma <line> fina, sem cobrir o desenho nem outro rótulo;
+- gráficos (barras, linhas, funções): eixos com marcações e números, barras retangulares simples sem enfeites, escala correta para os valores pedidos;
+- esquemas técnicos (circuito, máquina, mapa): símbolos convencionais e ligações completas (circuito fechado, setas no sentido certo);
+- todo texto e rótulo dentro do viewBox, com folga de 10 nas bordas;
 - ocupe o quadro todo com margem de 10; fundo transparente (sem retângulo de fundo cobrindo tudo); nada de título dentro do desenho.
 Só use os elementos svg, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan, defs, linearGradient, radialGradient e stop.
 Sem style, class, script, image, foreignObject, href, filter, mask, animação ou fontes externas. Até 12000 caracteres.
