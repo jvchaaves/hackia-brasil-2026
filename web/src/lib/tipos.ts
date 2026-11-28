@@ -113,8 +113,9 @@ export function formatarDataCurta(dia: string | null | undefined): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : dia;
 }
 
-// Próxima aula: a primeira futura ainda válida. Tolerância de 15 min: uma aula
-// que começou agorinha ainda aparece como "próxima".
+// Próxima aula: a primeira futura ainda válida. Tolerância de 15 min para aula
+// só marcada (solicitada/agendada); 90 min quando ela está pronta para entrar
+// ou ao vivo — se a aula atrasar, o "Entrar no Meet" não pode sumir da capa.
 export const ESTADOS_AULA_FUTURA = new Set([
   "solicitada",
   "agendada",
@@ -123,14 +124,22 @@ export const ESTADOS_AULA_FUTURA = new Set([
   "em_andamento",
 ]);
 
+const ESTADOS_AULA_AO_VIVO = new Set([
+  "preparada",
+  "aguardando_aluno",
+  "em_andamento",
+]);
+
 export function escolherProximaAula(aulas: Aula[]): Aula | null {
   const limite = Date.now() - 15 * 60 * 1000;
+  const limiteAoVivo = Date.now() - 90 * 60 * 1000;
   return (
     aulas
       .filter(
         (a) =>
           ESTADOS_AULA_FUTURA.has(a.estado) &&
-          new Date(a.horario).getTime() > limite,
+          new Date(a.horario).getTime() >
+            (ESTADOS_AULA_AO_VIVO.has(a.estado) ? limiteAoVivo : limite),
       )
       .sort(
         (x, y) => new Date(x.horario).getTime() - new Date(y.horario).getTime(),
