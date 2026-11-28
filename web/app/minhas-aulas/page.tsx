@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarPlus, CircleCheck } from "lucide-react";
 import { Suspense } from "react";
 import { Button } from "@/src/components/ui/button";
 import { Carregando, Erro, Vazio } from "@/src/components/estado";
@@ -10,13 +11,8 @@ import {
   listarDisciplinas,
 } from "@/src/lib/dados";
 import { exigirAlunoId } from "@/src/lib/sessao";
-import {
-  corEstado,
-  formatarDataHora,
-  formatarDia,
-  rotuloEstado,
-  type Aula,
-} from "@/src/lib/tipos";
+import { formatarDia, type Aula } from "@/src/lib/tipos";
+import { CartaoAula } from "@/src/components/aula-item";
 
 // Minhas aulas (spec 07): lista por data com estado, matéria e tema.
 // Nota: ficou em /minhas-aulas porque web/app/aulas/** está reservado
@@ -45,7 +41,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     return (
       <>
         <Nav />
-        <main className="mx-auto w-full max-w-3xl flex-1 p-6">
+        <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
           <Erro titulo="Banco indisponível" detalhe={alunoRes.erro} />
         </main>
       </>
@@ -55,7 +51,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     return (
       <>
         <Nav />
-        <main className="mx-auto w-full max-w-3xl flex-1 p-6">
+        <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
           <Vazio titulo="Aluno não encontrado">
             <form action={sairAluno} className="mt-3">
               <Button type="submit" variant="outline" size="sm">
@@ -96,18 +92,36 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
   return (
     <>
       <Nav alunoNome={aluno.nome} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold tracking-tight">Minhas aulas</h1>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/marcar">Marcar aula</Link>
+      <main
+        id="conteudo"
+        className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8"
+      >
+        <div className="surgir flex items-end justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Minhas aulas</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {aulasRes.ok && aulasRes.dados.length > 0
+                ? `${aulasRes.dados.length} aula${aulasRes.dados.length === 1 ? "" : "s"} · toque numa aula para ver o material`
+                : "Suas aulas com o tutor, da mais recente à mais antiga."}
+            </p>
+          </div>
+          <Button asChild size="sm" className="shrink-0">
+            <Link href="/marcar">
+              <CalendarPlus aria-hidden /> Marcar
+            </Link>
           </Button>
         </div>
 
         {agendada ? (
-          <div className="rounded-2xl border border-tutor-teal-forte/30 bg-tutor-teal-fundo p-4 text-sm font-medium text-tutor-teal-forte">
-            Aula agendada! O tutor vai preparar o material e o link do Meet
-            chega pelo e-mail.
+          <div
+            className="surgir flex items-start gap-3 rounded-2xl border border-tutor-teal-forte/30 bg-tutor-teal-fundo p-4 text-sm font-medium text-tutor-teal-forte"
+            role="status"
+          >
+            <CircleCheck className="size-5 shrink-0" aria-hidden />
+            <p>
+              <span className="font-bold">Aula agendada!</span> O tutor vai
+              preparar o material e o link do Meet chega pelo e-mail.
+            </p>
           </div>
         ) : null}
 
@@ -130,33 +144,18 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
               <ul className="flex flex-col gap-2">
                 {g.itens.map((a) => (
                   <li key={a.id}>
-                    <Link
-                      href={`/aulas/${a.id}`}
-                      className="cartao flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:border-tutor-azul/50 hover:bg-tutor-lilas-fundo/40"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">
-                          {(a.disciplina_id && nomes.get(a.disciplina_id)) ||
-                            "—"}
-                          {a.tema ? ` — ${a.tema}` : ""}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {formatarDataHora(a.horario)}
-                          {a.link ? (
-                            <>
-                              {" "}
-                              ·{" "}
-                              <span className="font-semibold text-tutor-azul-forte">
-                                link do Meet
-                              </span>
-                            </>
-                          ) : null}
-                        </p>
-                      </div>
-                      <span className={`selo ${corEstado(a.estado)}`}>
-                        {rotuloEstado(a.estado)}
-                      </span>
-                    </Link>
+                    <CartaoAula
+                      aula={a}
+                      materia={(a.disciplina_id && nomes.get(a.disciplina_id)) || null}
+                      extra={
+                        a.link ? (
+                          <span className="font-semibold text-tutor-azul-forte">
+                            {" "}
+                            · link do Meet
+                          </span>
+                        ) : null
+                      }
+                    />
                   </li>
                 ))}
               </ul>
