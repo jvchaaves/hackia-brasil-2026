@@ -17,6 +17,7 @@
 | T06 | Interface da demo — dividida em T15–T18 | dividida | Bruno | ver T15–T18 | 14h30 |
 | T07 | Deploy (Vercel) ou túnel (ngrok) testado | feito | Bruno/Devin | `web/vercel.json` | 15h00 |
 | T08 | README para jurado (3 comandos) + declaração de ferramentas | feito | Bruno/Claude | `README.md` | 15h30 |
+| T36 | Portal do professor `/professor`: posta assunto/material da aula → `cronograma_itens` → contexto do preparador | em andamento | Bruno/Claude | `web/app/professor/**`, `web/app/api/professor/**`, `web/src/ia/preparador.ts`, `web/src/prompts/preparador.ts`, `web/app/entrar/page.tsx` (link) | 15h30 |
 | T09 | Vídeo da demo (plano B) — roteiro pronto, falta gravar (humano) | em andamento | Bruno/Claude | `docs/VIDEO-ROTEIRO.md`, `docs/video/**` | 15h30 |
 | T10 | Documento de submissão | feito | Bruno/Claude | `docs/SUBMISSAO.md` | 15h45 |
 | T11 | Pitch: roteiro + ensaio com cronômetro | em andamento | Bruno/Claude | `docs/PITCH.md`, `docs/SUBMISSAO.md` | 16h15 |
