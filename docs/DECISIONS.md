@@ -3,6 +3,9 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D19 · 28/11 · Meireles**: a revisão espaçada da spec 10 começa 48 horas após o evento `aula.concluida`. O WhatsApp prepara duas perguntas com a aula disponível, deduplicadas por aula e telefone, com prazo de envio de 24 horas.
+_Consequência:_ o envio usa o consentimento vigente e o roteamento por idade da spec 08. O worker reaproveita perguntas do plano e do pós-aula, sem incluir respostas, e usa perguntas abertas sobre o tema quando faltam perguntas específicas.
+
 **D18 · 28/11 · Devin (gerente) via revisor**: comportamento das páginas do bot `/quadro/<aula>` e `/tutor/<aula>` na sala do LiveKit (M3).
 _Por quê:_ o agente e o time precisam saber como essas páginas se comportam sem instrução manual.
 _Consequência:_
