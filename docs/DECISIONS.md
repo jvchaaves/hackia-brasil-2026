@@ -3,6 +3,14 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D18 · 28/11 · Devin (gerente) via revisor**: comportamento das páginas do bot `/quadro/<aula>` e `/tutor/<aula>` na sala do LiveKit (M3).
+_Por quê:_ o agente e o time precisam saber como essas páginas se comportam sem instrução manual.
+_Consequência:_
+
+- Só a aula `teste` fica fora do LiveKit (`usaSala` em `web/src/quadro/canal-livekit.ts`); qualquer outra entra sozinha em `aula_<aula>` pelo `useSala`, pedindo o próprio token (D16).
+- Depois de erro ou queda, as páginas tentam entrar de novo para sempre: espera de 1 s, 2 s, 4 s… até 30 s (mais até 20% de jitter). O contador só zera após 15 s conectado, então duas abas com a mesma identidade (`quadro-<aula>`/`mascote-<aula>`) desaceleram o ping-pong em vez de girar a ~1 Hz — mas ninguém deve abrir essas páginas fora do bot na demo.
+- A cada entrada do participante `quadro` na sala, cabe ao agente republicar o `estado_completo` (D15). **Pendente no agente** — a M3 já aplica o evento quando ele chegar.
+
 **D17 · 28/11 · Meireles**: o contato do responsável cadastrado pela escola recebe um link de uso único pelo WhatsApp para entrar em `/responsavel`. A sessão usa um token aleatório em cookie HttpOnly próprio, com validade de sete dias e somente o hash guardado no Supabase. O servidor confere `responsaveis_alunos` em todas as leituras e alterações.
 _Consequência:_ o site registra aceite e revogação no núcleo. A palavra `cancelar` enviada sozinha pelo responsável inicia a confirmação da revogação. O worker de WhatsApp usa `WHATSAPP_SITE_URL` nos links e entrega o resumo de domingo uma vez por vínculo e semana de Brasília.
 
