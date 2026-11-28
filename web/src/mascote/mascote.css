@@ -1,0 +1,67 @@
+/* Cores provisórias até o DESIGN.msc-md (M4). */
+.msc-mascote {
+  --mascote-cor: #3d7bf7;
+  --mascote-claro: #8fb6ff;
+  --mascote-traco: #0f1d3a;
+  --mascote-marca: #ffd166;
+  --mascote-bochecha: #ff9bb0;
+  overflow: visible;
+}
+
+.msc-corpo, .msc-cabeca, .msc-olhos, .msc-sobrancelhas, .msc-sobrancelhas path, .msc-marca, .msc-brilhos, .msc-bocaAberta, .msc-sorriso {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.msc-rosto { stroke: var(--mascote-traco); stroke-width: 6; }
+.msc-sombra { fill: #000; opacity: 0.18; }
+.msc-marca { fill: var(--mascote-marca); stroke: var(--mascote-traco); stroke-width: 4; stroke-linejoin: round; }
+.msc-bochecha { fill: var(--mascote-bochecha); opacity: 0.55; }
+.msc-olhos ellipse { fill: var(--mascote-traco); }
+.msc-reflexo { fill: #fff; }
+.msc-sobrancelhas path { fill: none; stroke: var(--mascote-traco); stroke-width: 7; stroke-linecap: round; opacity: 0; transition: opacity 0.2s, transform 0.25s; }
+.msc-sorriso { fill: none; stroke: var(--mascote-traco); stroke-width: 7; stroke-linecap: round; transition: opacity 0.12s; }
+.msc-bocaAberta { fill: var(--mascote-traco); transform: scaleY(0.08); opacity: 0; transition: opacity 0.12s; }
+.msc-brilhos path { fill: var(--mascote-marca); opacity: 0; }
+
+/* parado: respira e pisca */
+.msc-mascote[data-estado="parado"] .msc-cabeca { animation: respirar 3.6s ease-in-out infinite; }
+.msc-olhos { animation: piscar 4.2s infinite; }
+
+/* ouvindo: atento, aceno leve, sobrancelhas levantadas */
+.msc-mascote[data-estado="ouvindo"] .msc-cabeca { animation: acenar 1.8s ease-in-out infinite; }
+.msc-mascote[data-estado="ouvindo"] .msc-sobrancelhas path { opacity: 1; transform: translateY(-6px); }
+
+/* pensando: olhos para cima, cabeça inclinada, faísca pulsando */
+.msc-mascote[data-estado="pensando"] .msc-cabeca { transform: rotate(-5deg); transition: transform 0.3s; }
+.msc-mascote[data-estado="pensando"] .msc-olhos { animation: none; transform: translate(10px, -14px) scaleY(0.9); transition: transform 0.25s; }
+.msc-mascote[data-estado="pensando"] .msc-marca { animation: pulsar 0.9s ease-in-out infinite; }
+.msc-mascote[data-estado="pensando"] .msc-sorriso { transform: scaleX(0.5); }
+
+/* falando: a boca segue o volume (escala aplicada pelo componente) */
+.msc-mascote[data-estado="falando"] .msc-sorriso { opacity: 0; }
+.msc-mascote[data-estado="falando"] .msc-bocaAberta { opacity: 1; transition: opacity 0.08s; }
+.msc-mascote[data-estado="falando"] .msc-cabeca { animation: respirar 2.4s ease-in-out infinite; }
+
+/* comemorando: pulo + brilho curtos (máx. 1 s, uma vez) */
+.msc-mascote[data-estado="comemorando"] .msc-corpo { animation: pular 0.9s cubic-bezier(.3,1.6,.5,1) 1; }
+.msc-mascote[data-estado="comemorando"] .msc-brilhos path { animation: brilhar 0.9s ease-out 1; }
+.msc-mascote[data-estado="comemorando"] .msc-sorriso { transform: scale(1.3, 1.5); }
+.msc-mascote[data-estado="comemorando"] .msc-olhos { animation: none; transform: scaleY(0.55); }
+
+/* cuidado: calmo e acolhedor, nada chamativo */
+.msc-mascote[data-estado="cuidado"] .msc-cabeca { animation: respirar 5.5s ease-in-out infinite; }
+.msc-mascote[data-estado="cuidado"] .msc-sobrancelhas path { opacity: 1; }
+.msc-mascote[data-estado="cuidado"] .msc-sobrancelhas path:first-child { transform: rotate(-12deg) translateY(4px); }
+.msc-mascote[data-estado="cuidado"] .msc-sobrancelhas path:last-child { transform: rotate(12deg) translateY(4px); }
+.msc-mascote[data-estado="cuidado"] .msc-sorriso { transform: scaleX(0.7); }
+.msc-mascote[data-estado="cuidado"] .msc-marca { opacity: 0.4; }
+
+/* preferência menos_estimulo (spec 10): sem pulo nem brilho */
+.msc-calmo[data-estado="comemorando"] .msc-corpo, .msc-calmo[data-estado="comemorando"] .msc-brilhos path { animation: none; }
+
+@keyframes respirar { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.012); } }
+@keyframes piscar { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes acenar { 0%, 100% { transform: rotate(0) translateY(0); } 30% { transform: rotate(1.5deg) translateY(3px); } 60% { transform: rotate(-1deg) translateY(0); } }
+@keyframes pulsar { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+@keyframes pular { 0% { transform: translateY(0); } 35% { transform: translateY(-46px) scale(1.03); } 70% { transform: translateY(0) scale(1.04, 0.96); } 100% { transform: translateY(0); } }
+@keyframes brilhar { 0% { opacity: 0; transform: scale(0.3); } 40% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(1); } }
