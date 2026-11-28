@@ -4,6 +4,7 @@ import { contextoDaSemana, contextoRecente, horariosLivres } from "@/src/nucleo/
 import { cancelarCalendarioDaRevogacao } from "@/src/responsavel/dados";
 import { contatosDaAula, telefoneE164, type AlunoWhatsApp } from "./contatos";
 import { prepararConvites, prepararResumos } from "./responsaveis";
+import { duracaoRevisao, intervaloRevisao, perguntasDeRevisao } from "./revisao-espacada";
 import { dataEscola, horarioEscola } from "./triagem";
 
 const eventosWhatsApp = ["aula.agendada", "aula.entregue", "aula.falhou", "aula.ausente", "aula.alerta_responsavel", "aula.cancelada"];
@@ -34,7 +35,7 @@ export async function enfileirar(
   if (error) throw error;
 }
 
-async function alunoDaAula(aula: Aula) {
+async function alunoDaAula(aula: Pick<Aula, "aluno_id">) {
   const { data, error } = await supabaseServer().from("whatsapp_alunos")
     .select("*").eq("id", aula.aluno_id).single<AlunoWhatsApp>();
   if (error) throw error;
@@ -211,12 +212,74 @@ async function prepararRevisao(agora: Date) {
   }
 }
 
+type Conclusao = {
+  id: string;
+  criado_em: string;
+  aulas: { id: string; aluno_id: string; tema: string; plano: unknown };
+};
+
+async function prepararPerguntasDaAula({ id, criado_em, aulas: aula }: Conclusao, agora: Date) {
+  const db = supabaseServer();
+  const consentimento = await db.rpc("consentimento_valido", { aluno_id: aula.aluno_id });
+  if (consentimento.error) throw consentimento.error;
+  if (!consentimento.data) return;
+
+  const { telefoneAluno, vinculos } = await contatosDaAula(await alunoDaAula(aula));
+  const destinatarios: { telefone: string; responsavelId?: string }[] = telefoneAluno ? [{ telefone: telefoneAluno }] : [];
+  if (!telefoneAluno) {
+    for (const vinculo of vinculos) {
+      const aceite = await db.rpc("consentimento_do_responsavel", {
+        p_aluno_id: aula.aluno_id,
+        p_responsavel_id: vinculo.responsavelId,
+      });
+      if (aceite.error) throw aceite.error;
+      if (aceite.data) destinatarios.push(vinculo);
+    }
+  }
+  if (!destinatarios.length) return;
+
+  const exercicios = await db.from("aula_artefatos").select("conteudo")
+    .eq("aula_id", aula.id).eq("tipo", "exercicios").maybeSingle();
+  if (exercicios.error) throw exercicios.error;
+  const perguntas = perguntasDeRevisao(aula.tema, aula.plano, exercicios.data?.conteudo);
+  const corpo = "Hora de relembrar a última aula! Tente responder com suas palavras:\n"
+    + perguntas.map((pergunta, i) => `${i + 1}. ${pergunta}`).join("\n");
+  const chave = `revisao-espacada:${aula.id}`;
+  const expiraEm = new Date(Date.parse(criado_em) + intervaloRevisao + duracaoRevisao).toISOString();
+  for (const { telefone, responsavelId } of destinatarios) {
+    await enfileirar(chave, [telefone], corpo, aula.aluno_id, { aulaId: aula.id, expiraEm, responsavelId });
+  }
+  const atualizado = await db.from("eventos").update({ whatsapp_processado_em: agora.toISOString() })
+    .eq("id", id).is("whatsapp_processado_em", null);
+  if (atualizado.error) throw atualizado.error;
+}
+
+async function prepararRevisaoEspacada(agora: Date) {
+  const limite = agora.getTime() - intervaloRevisao;
+  const { data, error } = await supabaseServer().from("eventos")
+    .select("id, criado_em, aulas!inner(id, aluno_id, tema, plano)")
+    .eq("tipo", "aula.concluida").is("whatsapp_processado_em", null)
+    .in("aulas.estado", ["concluida", "entregue"])
+    .gt("criado_em", new Date(limite - duracaoRevisao).toISOString())
+    .lte("criado_em", new Date(limite).toISOString())
+    .order("criado_em").overrideTypes<Conclusao[], { merge: false }>();
+  if (error) throw error;
+  for (const evento of data) {
+    try {
+      await prepararPerguntasDaAula(evento, agora);
+    } catch {
+      console.error("[whatsapp] falha ao preparar revisão espaçada", evento.id);
+    }
+  }
+}
+
 export async function buscarEnvios() {
   const agora = new Date();
   await Promise.all(Object.entries({
     eventos: prepararEventos(),
     lembretes: prepararLembretes(agora),
     revisao: prepararRevisao(agora),
+    revisaoEspacada: prepararRevisaoEspacada(agora),
     convites: prepararConvites(agora, enfileirar),
     resumos: prepararResumos(agora, enfileirar),
   }).map(async ([rotina, tarefa]) => {
@@ -233,11 +296,10 @@ export async function buscarEnvios() {
 }
 
 export async function confirmarEnvio(chave: string) {
-  const dados = chave.startsWith("consentimento:")
-    ? { enviado_em: new Date().toISOString(), corpo: "Convite de consentimento enviado." }
-    : chave.startsWith("resumo:")
-      ? { enviado_em: new Date().toISOString(), corpo: "Resumo semanal enviado." }
-      : { enviado_em: new Date().toISOString() };
+  const dados: { enviado_em: string; corpo?: string } = { enviado_em: new Date().toISOString() };
+  if (chave.startsWith("consentimento:")) dados.corpo = "Convite de consentimento enviado.";
+  if (chave.startsWith("resumo:")) dados.corpo = "Resumo semanal enviado.";
+  if (chave.startsWith("revisao-espacada:")) dados.corpo = "Revisão espaçada enviada.";
   const { error } = await supabaseServer().from("whatsapp_envios")
     .update(dados).eq("chave", chave).is("enviado_em", null);
   if (error) throw error;

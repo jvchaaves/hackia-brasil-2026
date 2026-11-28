@@ -44,14 +44,16 @@ export async function identificarContato(telefone: string) {
 export async function contatosDaAula(aluno: AlunoWhatsApp) {
   const db = supabaseServer();
   const { data, error } = await db.from("responsaveis_alunos")
-    .select("responsaveis(telefone_whatsapp)").eq("aluno_id", aluno.id);
+    .select("responsavel_id, responsaveis(telefone_whatsapp)").eq("aluno_id", aluno.id)
+    .overrideTypes<{ responsavel_id: string; responsaveis: { telefone_whatsapp: string | null } | null }[], { merge: false }>();
   if (error) throw error;
-  const responsaveis = data.flatMap(vinculo => {
-    const pessoa = vinculo.responsaveis as unknown as { telefone_whatsapp: string };
-    const numero = telefoneE164(pessoa?.telefone_whatsapp);
-    return numero ? [numero] : [];
+  const vinculos = data.flatMap(vinculo => {
+    const telefone = telefoneE164(vinculo.responsaveis?.telefone_whatsapp ?? null);
+    return telefone ? [{ telefone, responsavelId: vinculo.responsavel_id }] : [];
   });
+  const responsaveis = vinculos.map(vinculo => vinculo.telefone);
   const telefone = telefoneE164(aluno.telefone_whatsapp);
-  const destinatarios = aluno.pelo_responsavel || !telefone ? responsaveis : [telefone];
-  return { destinatarios, responsaveis };
+  const telefoneAluno = aluno.pelo_responsavel ? null : telefone;
+  const destinatarios = telefoneAluno ? [telefoneAluno] : responsaveis;
+  return { destinatarios, responsaveis, vinculos, telefoneAluno };
 }

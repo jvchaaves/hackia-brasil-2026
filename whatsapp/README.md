@@ -16,4 +16,6 @@ O número do responsável cadastrado pela escola recebe o convite de consentimen
 
 No domingo, a partir das 18h de Brasília, o worker enfileira um resumo por responsável e filho com consentimento válido e atividade registrada na semana. O resumo usa o adaptador de IA já configurado no Next.js e recorre às observações disponíveis no banco se o provedor estiver indisponível.
 
+Quarenta e oito horas após concluir uma aula, o worker enfileira duas perguntas de revisão. Usa as checagens do plano, exercícios abertos ou perguntas sobre o tema. Para menores de 12 anos, as perguntas vão ao responsável com consentimento vigente. A revisão expira após 24 horas na janela de envio e só entra uma vez na fila por aula e telefone.
+
 As confirmações do site e os avisos usam a fila `whatsapp_envios`. Um aviso volta à fila se o processo sair antes de registrar a confirmação de envio. Uma queda após a aceitação pelo WhatsApp pode gerar uma nova tentativa do mesmo aviso. Mantenha um processo por chip. O diretório local de autenticação fica fora do Git.

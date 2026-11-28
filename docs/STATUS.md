@@ -15,6 +15,7 @@
 - Supabase da demo com cinco migrações e seed aplicados pelo SQL Editor. As 20 tabelas têm RLS e a aula de meiose da Ana continua com 18 falas, cinco artefatos e duas dúvidas. As cinco versões constam no histórico da CLI e `supabase db push --dry-run` confirmou que o banco está em dia.
 - `POST /api/agendar` usa o núcleo. Consentimento, conflito de horários, reenvio, cancelamento, remarcação e transições dos workers foram verificados com Postgres 17, PostgREST e Google Calendar simulado.
 - A triagem de WhatsApp usa o cronograma e o agendamento do núcleo. A conversa e a fila de avisos passaram pelo teste da API com Postgres e Calendar simulado.
+- A fila do WhatsApp prepara duas perguntas de revisão 48 horas após a aula. A API foi verificada com Postgres e PostgREST locais, incluindo deduplicação por aula e telefone, destinatário por idade e revogação de consentimento.
 - O portal `/responsavel` usa convite de uso único e permite ver os filhos vinculados, progresso e materiais, dar consentimento e revogar. Os convites e resumos semanais foram verificados pela API do worker em Postgres e PostgREST locais.
 - O agente publica `aula.alerta_responsavel`. O teste local com PostgREST confirmou que a fila de WhatsApp seleciona o responsável vinculado e a escola, envia apenas categoria e horário com a identificação do aluno e retira o aviso da fila após confirmação.
 
@@ -33,7 +34,7 @@
 - Rive `.riv` do mascote pendente: só sai do editor do Rive (ferramenta visual), com o Marcello. As exportações SVG/PNG da M4 usam a reserva em SVG+CSS.
 - **Deploy (T07):** `CHAMADA_CHAVE` e `CRON_SECRET` agora existem em produção, então quem chama `/api/chamada/*` no site publicado precisa do cabeçalho `x-chamada-chave` (valor com o Bruno). Falta `RECALL_WEBHOOK_SECRET` na Vercel: sem ele o webhook do Recall recusa. O cron do Hobby roda uma vez por dia; preparador e pós-aula precisam de gatilho na hora (T30, livre) ou de POST manual com `CRON_SECRET`. Redeploy é manual: `vercel deploy --prod` em `web/`.
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
-- Agendamento real da demo (N05): o OAuth do Calendar já foi validado fora do site. Falta confirmar as variáveis `GOOGLE_CALENDAR_*` no deploy da Vercel e obter um e-mail de teste do time para receber o convite. Os e-mails do seed são fictícios.
+- Agendamento real da demo (N05): o OAuth do Calendar já foi validado fora do site e o e-mail de teste do time foi indicado. Falta confirmar as variáveis `GOOGLE_CALENDAR_*` no deploy da Vercel.
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
 - (Resolvido 28/11) Meet: alguém admite o tutor na reunião.
 
@@ -42,6 +43,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Meireles/Devin · N06 feita: duas perguntas de revisão por WhatsApp, com janela de 48 a 72 horas após a conclusão. Testes locais cobriram a fila da API, consultas simultâneas, o vínculo do responsável e a revogação. Recebimento no aparelho aguarda a validação do chip.
 - 28/11 · Bruno/Devin-ui · T32 feita: site do aluno com abas fixas embaixo no celular (topo com item ativo no desktop), estados com esqueleto/ícone e detalhe técnico recolhido, capa com mascote na home, cartões de aula por matéria, passos visuais no marcar, tela da aula com capa em gradiente, índice fixo que segue a rolagem e chat ao lado no desktop (botão "Perguntar" flutuante no celular), progresso com números e barra de acerto, redação com nav e histórico com nota. Horários formatados em America/Sao_Paulo (no servidor UTC a aula das 15h aparecia 18:00). Conferido no Playwright em 390 e 1440 px; build, lint e 63 testes verdes.
 - 28/11 · Meireles · N03-UI integrada ao portal: aceite, confirmação com escola pendente, resumo da semana e revogação. Build e ensaio HTTP com PostgREST simulado passaram. A validação no chip segue pendente.
 - 28/11 · Meireles/Devin · N05: o site publicado respondeu e apresentou os alunos da demo. A validação do agendamento aguarda acesso à configuração da Vercel e um destinatário de teste.
