@@ -11,7 +11,6 @@ import {
   logger,
   processarFila,
   str,
-  transicionarProvisorio,
   type Evento,
   type Resultado,
 } from "@/src/ia/workers";
@@ -184,10 +183,13 @@ export async function processarAulaConcluida(db: SupabaseClient, ev: Evento): Pr
   if (!aula) return { resultado: "ignorado", detalhe: "aula não encontrada" };
   if (aula.estado !== "concluida") return { resultado: "ignorado", detalhe: `estado atual "${str(aula.estado)}"` };
 
+  const consentimento = await db.rpc("consentimento_valido", { aluno_id: aula.aluno_id });
+  if (consentimento.error) throw new ErroWorker(descreverErro("consentimento_valido", consentimento.error));
+  if (!consentimento.data) return { resultado: "ignorado", detalhe: "sem consentimento" };
+
   const ctx = await carregarContexto(db, aula);
   if (!ctx.falas.length) {
-    log.aviso(`aula ${ev.aula_id} sem transcrição; fica concluida, artefatos em preparo`);
-    return { resultado: "falhou_ia", detalhe: "sem transcrição" };
+    return { resultado: "ignorado", detalhe: "transcrição finalizada sem falas" };
   }
 
   let artefatos: Awaited<ReturnType<typeof gerarArtefatos>>;
@@ -199,17 +201,18 @@ export async function processarAulaConcluida(db: SupabaseClient, ev: Evento): Pr
     return { resultado: "falhou_ia", detalhe: msg };
   }
 
-  // Idempotente: troca os artefatos da aula, se houver de uma tentativa anterior.
-  const del = await db.from("aula_artefatos").delete().eq("aula_id", ev.aula_id);
-  if (del.error) throw new ErroWorker(descreverErro("aula_artefatos", del.error));
-  const linhas = Object.entries(artefatos).map(([tipo, conteudo]) => ({ aula_id: ev.aula_id, tipo, conteudo }));
-  const ins = await db.from("aula_artefatos").insert(linhas);
-  if (ins.error) throw new ErroWorker(descreverErro("aula_artefatos", ins.error));
+  const entrega = await db.rpc("entregar_pos_aula", { p_aula_id: ev.aula_id, p_artefatos: artefatos });
+  if (entrega.error) throw new ErroWorker(descreverErro("entregar_pos_aula", entrega.error));
+  if (!entrega.data) return { resultado: "ignorado", detalhe: "aula deixou de estar apta para entrega" };
 
-  await transicionarProvisorio(db, ROTULO, ev.aula_id, "concluida", "entregue");
   return { resultado: "feito", detalhe: `5 artefatos (${artefatos.slides.slides.length} slides) via ${artefatos.resumo.provedor}` };
 }
 
 export function processarFilaPosAula() {
-  return processarFila({ tipo: "aula.concluida", rotulo: ROTULO, tratar: processarAulaConcluida });
+  return processarFila({
+    tipo: "aula.concluida",
+    rotulo: ROTULO,
+    exigirTranscricaoFinalizada: true,
+    tratar: processarAulaConcluida,
+  });
 }

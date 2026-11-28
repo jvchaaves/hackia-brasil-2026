@@ -129,7 +129,8 @@ async function registrarFalha(db: SupabaseClient, rotulo: string, ev: Evento, mo
   const { error } = await db
     .from("eventos")
     .update({ dados: novo, ...(desistiu ? { processado_em: new Date().toISOString() } : {}) })
-    .eq("id", ev.id);
+    .eq("id", ev.id)
+    .is("processado_em", null);
   if (error) log.erro(`evento ${ev.id}: não gravei a tentativa: ${descreverErro("eventos", error)}`);
   if (desistiu) {
     log.erro(`evento ${ev.id} (aula ${ev.aula_id}) DESCARTADO após ${tentativas} tentativas: ${motivo}`);
@@ -149,6 +150,7 @@ export async function processarFila(opts: {
   tipo: string;
   rotulo: string;
   limite?: number;
+  exigirTranscricaoFinalizada?: boolean;
   tratar: (db: SupabaseClient, evento: Evento) => Promise<{ resultado: Resultado; detalhe?: string }>;
 }): Promise<RespostaFila> {
   const { tipo, rotulo, limite = 3, tratar } = opts;
@@ -163,16 +165,18 @@ export async function processarFila(opts: {
       throw new ErroWorker((e as Error).message, 503);
     }
 
-    const { data, error } = await db
+    const consulta = db
       .from("eventos")
-      .select("*")
+      .select(opts.exigirTranscricaoFinalizada ? "*, aulas!inner(transcricao_finalizada_em)" : "*")
       .eq("tipo", tipo)
       .is("processado_em", null)
       .order("criado_em", { ascending: true })
       .limit(limite);
+    if (opts.exigirTranscricaoFinalizada) consulta.not("aulas.transcricao_finalizada_em", "is", null);
+    const { data, error } = await consulta.overrideTypes<Evento[], { merge: false }>();
     if (error) throw new ErroWorker(descreverErro("eventos", error), tabelaAusente(error) ? 503 : 500);
 
-    const eventos = (data ?? []) as Evento[];
+    const eventos = data ?? [];
     if (!eventos.length) log.info(`fila ${tipo} vazia`);
 
     const processados: ItemFila[] = [];
@@ -186,7 +190,8 @@ export async function processarFila(opts: {
           const desistiu = await registrarFalha(db, rotulo, ev, detalhe ?? "falhou_ia");
           item = { evento_id: ev.id, aula_id: ev.aula_id, resultado, detalhe: `${detalhe ?? ""}${desistiu ? " · descartado" : " · fica pendente"}` };
         } else {
-          const marca = await db.from("eventos").update({ processado_em: new Date().toISOString() }).eq("id", ev.id);
+          const marca = await db.from("eventos").update({ processado_em: new Date().toISOString() })
+            .eq("id", ev.id).is("processado_em", null);
           if (marca.error) log.erro(`evento ${ev.id}: não marquei processado_em: ${descreverErro("eventos", marca.error)}`);
           item = { evento_id: ev.id, aula_id: ev.aula_id, resultado, detalhe };
         }

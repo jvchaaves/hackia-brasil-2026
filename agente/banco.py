@@ -43,7 +43,8 @@ def _agora() -> str:
 
 class Banco:
     def __init__(self, url: str, chave: str, aula_id: str, transporte: Transporte | None = None,
-                 tentativas: int = TENTATIVAS, backoff_s: float = BACKOFF_S, timeout_s: float = TIMEOUT_S):
+                 tentativas: int = TENTATIVAS, backoff_s: float = BACKOFF_S, timeout_s: float = TIMEOUT_S,
+                 *, finalizar_ao_fechar: bool = False):
         self.base = url.rstrip("/") + "/rest/v1"
         self.aula_id = aula_id
         self._cabecalhos = {
@@ -58,6 +59,9 @@ class Banco:
         self._trabalhador: asyncio.Task | None = None
         self._sessao: Any = None
         self._contador = itertools.count()
+        self._fechado = False
+        self._perdeu_fala = False
+        self._finalizar_ao_fechar = finalizar_ao_fechar
 
     def __repr__(self) -> str:
         return f"Banco(aula_id={self.aula_id!r})"
@@ -76,7 +80,7 @@ class Banco:
                 _avisado = True
                 log.info("aula fica só nos logs locais: %s", motivo)
             return None
-        return cls(url, chave, aula_id.lower())
+        return cls(url, chave, aula_id.lower(), finalizar_ao_fechar=True)
 
     # ---- entrada (não bloqueia) ----
 
@@ -95,25 +99,52 @@ class Banco:
     def fala(self, quem: str, texto: str, instante_ms: int) -> None:
         if quem not in ("aluno", "tutor") or not texto:
             return
-        self._enfileirar(PRIORIDADE_COMUM, ("POST", "aula_transcricao", {
+        entrou = self._enfileirar(PRIORIDADE_COMUM, ("POST", "aula_transcricao", {
             "id": str(uuid.uuid4()), "aula_id": self.aula_id, "quem": quem,
             "texto": texto, "instante_ms": max(0, int(instante_ms)),
         }))
+        if not entrou:
+            self._perdeu_fala = True
 
     async def fechar(self, limite_s: float = 8.0) -> None:
-        if self._fila is not None and self._trabalhador is not None:
-            try:
-                await asyncio.wait_for(self._fila.join(), limite_s)
-            except asyncio.TimeoutError:
-                log.warning("banco: %d itens não gravados no fim da aula", self._fila.qsize())
-            self._trabalhador.cancel()
-            try:
-                await self._trabalhador
-            except (asyncio.CancelledError, Exception):
-                pass
-        if self._sessao is not None:
-            await self._sessao.close()
-            self._sessao = None
+        if self._fechado:
+            return
+        self._fechado = True
+        try:
+            if self._fila is not None and self._trabalhador is not None:
+                try:
+                    await asyncio.wait_for(self._fila.join(), limite_s)
+                except asyncio.TimeoutError:
+                    self._perdeu_fala = True
+                    log.warning("banco: gravação não terminou antes do fim da aula %s", self.aula_id)
+                finally:
+                    self._trabalhador.cancel()
+                    await asyncio.gather(self._trabalhador, return_exceptions=True)
+            if self._finalizar_ao_fechar and not self._perdeu_fala:
+                ok = await self._gravar(PRIORIDADE_COMUM, "POST", "rpc/finalizar_transcricao", {
+                    "p_aula_id": self.aula_id,
+                })
+                if ok:
+                    await self._disparar_pos_aula()
+        finally:
+            if self._sessao is not None:
+                await self._sessao.close()
+                self._sessao = None
+
+    async def _disparar_pos_aula(self) -> None:
+        site, segredo = os.getenv("URL_PUBLICA"), os.getenv("CRON_SECRET")
+        if not site or not segredo:
+            log.info("pós-aula %s aguarda cron: URL_PUBLICA ou CRON_SECRET ausente", self.aula_id)
+            return
+        url = site.rstrip("/") + "/api/workers/pos-aula"
+        cabecalhos = {"Authorization": f"Bearer {segredo}", "Prefer": "respond-async"}
+        try:
+            status = await asyncio.wait_for(self._transporte("POST", url, cabecalhos, None), self.timeout_s)
+            if status == 202:
+                return
+            log.warning("pós-aula %s aguarda cron: gatilho retornou HTTP %d", self.aula_id, status)
+        except Exception as e:
+            log.warning("pós-aula %s aguarda cron: %s", self.aula_id, type(e).__name__)
 
     # ---- mapeamento evento -> tabela ----
 
@@ -162,30 +193,36 @@ class Banco:
 
     # ---- fila e trabalhador ----
 
-    def _enfileirar(self, prioridade: int, pedido: tuple[str, str, dict]) -> None:
+    def _enfileirar(self, prioridade: int, pedido: tuple[str, str, dict]) -> bool:
+        if self._fechado:
+            return False
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
             log.debug("sem loop, %s não enviado ao banco", pedido[1])
-            return
+            return False
         if self._fila is None:
             self._fila = asyncio.PriorityQueue()
         if prioridade != PRIORIDADE_ALERTA and self._fila.qsize() >= LIMITE_FILA:
             log.warning("fila do banco cheia, %s descartado", pedido[1])
-            return
+            return False
         self._fila.put_nowait((prioridade, next(self._contador), pedido))
         if self._trabalhador is None or self._trabalhador.done():
             self._trabalhador = loop.create_task(self._trabalhar())
+        return True
 
     async def _trabalhar(self) -> None:
         assert self._fila is not None
         while True:
             prioridade, _, pedido = await self._fila.get()
+            ok = False
             try:
-                await self._gravar(prioridade, *pedido)
+                ok = await self._gravar(prioridade, *pedido)
             except Exception as e:  # nunca derruba o trabalhador
                 log.warning("banco: erro inesperado em %s: %s", pedido[1], type(e).__name__)
             finally:
+                if not ok and pedido[1] == "aula_transcricao":
+                    self._perdeu_fala = True
                 self._fila.task_done()
 
     async def _gravar(self, prioridade: int, metodo: str, caminho: str, corpo: dict) -> bool:
@@ -199,7 +236,7 @@ class Banco:
             try:
                 status = await asyncio.wait_for(self._transporte(metodo, url, cabecalhos, corpo), self.timeout_s)
                 # 409: o id já existe, ou seja, uma tentativa anterior chegou.
-                if 200 <= status < 300 or status == 409:
+                if 200 <= status < 300 or (status == 409 and not caminho.startswith("rpc/")):
                     return True
                 motivo = f"HTTP {status}"
                 if status != 429 and status < 500:
@@ -224,7 +261,7 @@ class Banco:
 
         if self._sessao is None or self._sessao.closed:
             self._sessao = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=self.timeout_s))
-        async with self._sessao.request(metodo, url, headers=cabecalhos, json=corpo) as resp:
+        async with self._sessao.request(metodo, url, headers=cabecalhos, json=corpo, allow_redirects=False) as resp:
             if resp.status >= 400:
                 corpo_erro = (await resp.text())[:200]
                 log.debug("banco %s %s -> %s %s", metodo, url.split("/rest/v1/", 1)[-1], resp.status, corpo_erro)
