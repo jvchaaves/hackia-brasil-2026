@@ -7,6 +7,7 @@
 **Ideia em uma frase:** tutor digital de reforço que marca a aula, se prepara com o material da escola e entra no Google Meet para ensinar por voz, desenhando no quadro.
 
 ## Funciona agora
+- Agente de voz no console (`cd agente && uv run agent.py console`): ouve pelo microfone e responde em português com a voz da ElevenLabs (V1).
 - `web/` sobe com `npm run dev`; build e lint verdes
 - `/quadro/teste` e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
 - Schema e dados fictícios do núcleo validados em Postgres 17. A migração e o seed estão prontos para o Supabase da demo.
@@ -23,6 +24,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · João/Devin · V1 feita: no console, o tutor cumprimentou e respondeu em voz a uma fala do João (10:02). Ainda sem medição de demora (V2) e sem teste de interrupção (V3).
 - 28/11 · João/Devin · método da spec 10 virou tutoria guiada com base científica (escada de dicas, "eu faço, fazemos, você faz", revisão espaçada, modo guiado como padrão); plano ganhou campos opcionais na D08. Pendente com o time: revisão espaçada no WhatsApp (Meireles) e campos opcionais no preparador (Bruno).
 - 28/11 · Meireles/Devin · T05 feito: seed com escola, duas turmas, consentimentos e cronograma. N01: migração com checagem de consentimento, janelas sem conflito e transição com publicação atômica em `eventos`; agendamento via Calendar em andamento.
 - 28/11 · Marcello/Claude · M1 e M2: `/quadro/teste` (7 tipos, grade, máx. 6, roteiro, preferências; `?exemplo=0..2`) e `/tutor/teste` (mascote provisório em SVG, 6 estados, boca por `AnalyserNode`; `?estado=`). Ainda sem LiveKit (M3). Proposta de contrato D15 para o João. Aviso ao Bruno: a regra `turbopack.rules["*.css"]` do `next.config.ts` desliga os CSS Modules (as classes saem vazias); usei CSS global com prefixo.
