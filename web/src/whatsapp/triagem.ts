@@ -6,6 +6,7 @@ import { contextoRecente, horariosLivres, listarDisciplinas } from "@/src/nucleo
 import { criarLinkResponsavel } from "@/src/responsavel/acesso";
 import { alterarConsentimento } from "@/src/responsavel/dados";
 import { identificarContato } from "./contatos";
+import { escolha, escolherHorario, mencionouDia, normalizar } from "./escolher-horario";
 
 export const dataEscola = new Intl.DateTimeFormat("sv-SE", {
   timeZone: FUSO_ESCOLA, year: "numeric", month: "2-digit", day: "2-digit",
@@ -32,15 +33,6 @@ const respostaIA = z.object({
   tema: z.string().nullable(),
   data: z.string().nullable(),
 });
-
-function normalizar(texto: string) {
-  return texto.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-}
-
-function escolha(texto: string): number {
-  const numero = /^(?:(?:opcao|horario|aula)\s+)?([1-9][0-9]*)[.!]?$/.exec(normalizar(texto));
-  return numero ? Number(numero[1]) - 1 : -1;
-}
 
 async function interpretar(mensagem: string, disciplinas: string[], hoje: string, passo: "materia" | "tema" | "data") {
   try {
@@ -89,7 +81,7 @@ async function sugerirHorarios(alunoId: string, mensagem = "") {
 
 function textoHorarios(horarios: string[]) {
   return horarios.length
-    ? `Qual destes horários você confirma? Responda com o número da opção.\n${lista(horarios.map(h => horarioEscola.format(new Date(h))))}`
+    ? `Qual destes horários funciona para você? Pode responder com o horário, como “Pode ser às 19h?”.\n${lista(horarios.map(h => horarioEscola.format(new Date(h))))}`
     : "Não encontrei horário nessa data. Qual outro dia funciona para você?";
 }
 
@@ -196,10 +188,13 @@ export async function tratarMensagem(telefone: string, mensagem: string): Promis
       return registrar(inicio, "Aula cancelada.");
     }
     if (estado.tema || (estado.acao === "remarcar" && estado.aulaId)) {
-      const horario = estado.horarios?.[escolha(mensagem)];
+      const oferecidos = estado.horarios ?? [];
+      const horario = escolherHorario(mensagem, oferecidos, FUSO_ESCOLA, new Date());
       if (!horario) {
-        const horarios = await sugerirHorarios(aluno.id, mensagem);
-        return registrar({ ...estado, horarios }, textoHorarios(horarios));
+        const horarios = !oferecidos.length || mencionouDia(mensagem)
+          ? await sugerirHorarios(aluno.id, mensagem)
+          : oferecidos;
+        return registrar({ ...estado, horarios }, `Ainda não confirmei a aula. ${textoHorarios(horarios)}`);
       }
       if (estado.aulaId) {
         await remarcar(estado.aulaId, aluno.id, new Date(horario));
@@ -218,11 +213,11 @@ export async function tratarMensagem(telefone: string, mensagem: string): Promis
       const horarios = await sugerirHorarios(aluno.id);
       return registrar({ ...estado, horarios }, `Esse horário não está mais disponível. ${textoHorarios(horarios)}`);
     }
-    return registrar(estado, "Ainda não consegui confirmar com o calendário. Tente responder com a mesma opção daqui a pouco.");
+    return registrar(estado, "Ainda não consegui confirmar com o calendário. Tente responder com o mesmo horário daqui a pouco.");
   }
 
   if (estado.disciplinaId) {
-    const aceitou = /^(sim|isso|pode ser|esse|essa)[.!]?$/.test(texto);
+    const aceitou = /^(?:(?:sim,? )?pode ser(?: (?:esse|essa|esse assunto))?|sim|isso(?: mesmo)?|esse|essa)[.!]?$/.test(texto);
     if (aceitou && !estado.temaSugerido) return registrar(estado, "Qual assunto você quer revisar nessa matéria?");
     const interpretado = aceitou ? null : await interpretar(mensagem, [], dataEscola.format(new Date()), "tema");
     const tema = (aceitou ? estado.temaSugerido : interpretado?.tema ?? mensagem)?.trim().slice(0, 200);

@@ -10,7 +10,7 @@ O processo Node usa `whatsapp-web.js` com autenticação local por QR Code. Ele 
 
 `WHATSAPP_HORA_ESCOLA` define a hora local da oferta de revisão em dias úteis (padrão `18:00`). Aos domingos, a oferta começa às 15h. São usados apenas os vínculos e as idades cadastrados pela escola.
 
-Exemplo de conversa: “Quero reforço de biologia” → “sim” para aceitar o assunto do cronograma ou digite outro → número do horário. Use “cancelar aula”, “remarcar aula”, “trocar aluno” ou “reiniciar” conforme o fluxo.
+Exemplo de conversa: “Quero reforço de biologia” → “Pode ser esse assunto” → “Pode ser amanhã às 19h?” para confirmar um horário oferecido. O número da opção também funciona. Use “cancelar aula”, “remarcar aula”, “trocar aluno” ou “reiniciar” conforme o fluxo.
 
 O número do responsável cadastrado pela escola recebe o convite de consentimento quando a escola já autorizou um aluno menor de 18 anos. O comando “acesso” gera outro link de uso único, válido por 24 horas. No portal, o responsável pode autorizar e revogar. No WhatsApp, “cancelar” por si só pede confirmação para revogar o consentimento. Para alterar só o horário de uma aula, use “remarcar aula”. Para menores de 12 anos, o responsável conversa com o tutor pelo seu próprio número.
 
