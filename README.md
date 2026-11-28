@@ -111,7 +111,8 @@ Declaração obrigatória pelo regulamento. A lista sai de `docs/DECISIONS.md`.
 - **Vercel**: hospeda o site e as APIs, e roda o Vercel Cron dos workers (D06, D12).
 - **TutorIA**: API externa de correção de redação, `POST $TUTORIA_URL/redacao/correcao`. Nenhum código dela foi copiado, e há um corretor simulado como reserva (D04).
 - **whatsapp-web.js**: canal do WhatsApp para agendar e mandar avisos, num processo Node à parte (D05, D16).
-- **Rive**: animação do mascote. A versão atual é um mascote provisório em SVG com a mesma interface (D07).
+- **Google Gemini / Imagen**: gerou a ilustração base do mascote — a coruja tutora em feltro de `web/public/mascote/tutor-base.png`, sobre a qual a mandíbula articulada em SVG e os 6 estados foram montados (D07).
+- **Rive**: previsto para a animação do mascote (D07). A versão atual usa a ilustração acima com bico articulado em SVG+CSS, mesma interface.
 
 **Bibliotecas principais:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, zod e os SDKs oficiais `@anthropic-ai/sdk`, `openai`, `@supabase/supabase-js`, `livekit-client`, `livekit-server-sdk` e `livekit-agents` (Python).
 
