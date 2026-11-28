@@ -14,17 +14,17 @@ Não é um chatbot. É um funcionário digital que trabalha antes, durante e dep
 
 ## Como rodar (para jurados)
 
-O **modo demo** usa dados locais e dispensa banco e chaves. Com as dependências já instaladas, as telas e os exercícios de múltipla escolha funcionam offline.
+Use **Node.js 24 LTS**. O **modo demo** usa dados locais e abre automaticamente quando as credenciais do Supabase estão ausentes.
 
 ```bash
 git clone https://github.com/jvchaaves/hackia-brasil-2026 && cd hackia-brasil-2026/web
 npm ci
-DEMO_SEM_BANCO=1 npm run dev
+npm run dev
 ```
 
 Depois, abra **http://localhost:3000**. O site já entra como a aluna de teste **Ana Lima**, e o aviso "Modo demo" aparece no topo.
 
-Requisito do site: Node.js 20.9 ou mais novo.
+Para apresentar sem internet, execute `npm ci` e `npm run build` enquanto estiver conectado. O build baixa as fontes do site. No dia, rode `npm start` na pasta `web` e abra **http://localhost:3000**. A aula de Meiose, o progresso e os exercícios de múltipla escolha funcionam com os dados locais.
 
 ### Rodando com as chaves (banco e IA de verdade)
 
