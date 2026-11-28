@@ -1,17 +1,30 @@
 import type { ReactNode } from "react";
+import { CircleAlert, Sparkles, TriangleAlert } from "lucide-react";
 
-// Blocos de estado padrão (carregando / vazio / erro) usados em toda tela.
-// T23: visual inspirado no Teachy — pontos de cor, cantos bem arredondados,
-// tom caloroso (web/DESIGN.md).
+// Blocos de estado padrão (carregando / vazio / erro / aviso) usados em toda
+// tela. Visual em web/DESIGN.md: tintas pastel, cantos arredondados, tom
+// caloroso. Detalhe técnico fica recolhido para não assustar o aluno.
 
 export function Carregando({ texto = "Carregando…" }: { texto?: string }) {
   return (
-    <div className="mx-auto flex max-w-3xl flex-1 items-center justify-center gap-3 p-8">
-      <span
-        className="size-4 animate-spin rounded-full border-2 border-tutor-lilas border-t-tutor-azul-forte"
-        aria-hidden
-      />
-      <p className="text-sm font-medium text-muted-foreground">{texto}</p>
+    <div
+      className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-6"
+      role="status"
+      aria-live="polite"
+    >
+      <span className="sr-only">{texto}</span>
+      <div className="esqueleto h-9 w-2/3" />
+      <div className="esqueleto h-4 w-1/2" />
+      <div className="esqueleto mt-2 h-40 w-full rounded-3xl" />
+      <div className="esqueleto h-16 w-full" />
+      <div className="esqueleto h-16 w-full" />
+      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <span
+          className="size-4 animate-spin rounded-full border-2 border-tutor-lilas border-t-tutor-azul-forte"
+          aria-hidden
+        />
+        {texto}
+      </p>
     </div>
   );
 }
@@ -26,14 +39,27 @@ export function Vazio({
   return (
     <div className="rounded-2xl border border-dashed border-tutor-teal/60 bg-tutor-teal-fundo/40 p-6 text-center">
       <span
-        className="mx-auto mb-2 block size-2.5 rounded-full bg-tutor-teal"
+        className="ladrilho mx-auto mb-2 size-9 bg-tutor-teal-fundo text-tutor-teal-forte"
         aria-hidden
-      />
+      >
+        <Sparkles className="size-4" />
+      </span>
       <p className="font-semibold">{titulo}</p>
       {children ? (
         <div className="mt-2 text-sm text-muted-foreground">{children}</div>
       ) : null}
     </div>
+  );
+}
+
+function Detalhe({ texto, cor }: { texto: string; cor: string }) {
+  return (
+    <details className={`mt-1 text-xs ${cor}`}>
+      <summary className="cursor-pointer select-none font-semibold">
+        Detalhes técnicos
+      </summary>
+      <p className="mt-1 break-words">{texto}</p>
+    </details>
   );
 }
 
@@ -45,11 +71,34 @@ export function Erro({
   detalhe?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-destructive/30 bg-tutor-rosa/25 p-6">
-      <p className="font-semibold text-destructive">{titulo}</p>
-      {detalhe ? (
-        <p className="mt-1 break-words text-sm text-destructive/80">{detalhe}</p>
-      ) : null}
+    <div
+      className="flex gap-3 rounded-2xl border border-destructive/30 bg-tutor-rosa/25 p-4"
+      role="alert"
+    >
+      <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />
+      <div className="min-w-0">
+        <p className="font-semibold text-destructive">{titulo}</p>
+        {detalhe ? <Detalhe texto={detalhe} cor="text-destructive/80" /> : null}
+      </div>
+    </div>
+  );
+}
+
+// Falha parcial: a tela funciona, só falta um pedaço.
+export function Aviso({
+  titulo,
+  detalhe,
+}: {
+  titulo: string;
+  detalhe?: string;
+}) {
+  return (
+    <div className="flex gap-3 rounded-2xl border border-tutor-ambar/50 bg-tutor-creme px-4 py-3">
+      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden />
+      <div className="min-w-0 text-sm">
+        <p className="font-semibold text-amber-900">{titulo}</p>
+        {detalhe ? <Detalhe texto={detalhe} cor="text-amber-800" /> : null}
+      </div>
     </div>
   );
 }

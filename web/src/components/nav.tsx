@@ -1,50 +1,93 @@
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { Button } from "@/src/components/ui/button";
+import { LogOut } from "lucide-react";
+import { NavLinks } from "@/src/components/nav-links";
 import { sairAluno } from "@/src/lib/acoes";
 import { demoSemBanco } from "@/src/lib/demo";
 
 // Navegação do site do aluno. `alunoNome` vem da página (que já buscou o aluno).
-export function Nav({ alunoNome }: { alunoNome?: string }) {
-  const link = "text-sm text-muted-foreground hover:text-foreground";
+// Desktop: barra no topo. Celular: topo enxuto + abas fixas embaixo.
+// `largura` acompanha o container da página (a tela da aula é mais larga).
+export function Nav({
+  alunoNome,
+  largura = "max-w-5xl",
+}: {
+  alunoNome?: string;
+  largura?: string;
+}) {
+  const inicial = alunoNome?.trim().charAt(0).toUpperCase();
   return (
-    <header className="border-b border-border">
-      <BannerDemo />
-      <div className="mx-auto flex w-full max-w-3xl items-center gap-4 px-4 py-3">
-        <Link href="/" className="font-semibold tracking-tight">
-          Tutor digital
-        </Link>
-        <nav className="flex flex-1 items-center gap-4">
-          <Link className={link} href="/marcar">
-            Marcar aula
+    <>
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:text-primary-foreground"
+      >
+        Pular para o conteúdo
+      </a>
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-md">
+        <BannerDemo />
+        <div
+          className={`mx-auto flex w-full ${largura} items-center gap-3 px-4 py-2.5 sm:px-6`}
+        >
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-2 rounded-full font-bold tracking-tight"
+          >
+            <Image
+              src="/mascote/mascote-64.png"
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 rounded-full bg-tutor-creme ring-1 ring-tutor-ambar/40"
+              priority
+            />
+            <span>Tutor digital</span>
           </Link>
-          <Link className={link} href="/minhas-aulas">
-            Minhas aulas
-          </Link>
-          <Link className={link} href="/redacao">
-            Treinar redação
-          </Link>
-          <Link className={link} href="/progresso">
-            Meu progresso
-          </Link>
-        </nav>
-        {alunoNome ? (
-          <form action={sairAluno} className="flex items-center gap-2">
-            <span className="hidden text-sm text-muted-foreground sm:inline">
-              {alunoNome}
-            </span>
-            <Button variant="outline" size="sm" type="submit">
-              Sair
-            </Button>
-          </form>
-        ) : (
-          <Link className={link} href="/entrar">
-            Entrar
-          </Link>
-        )}
-      </div>
-    </header>
+          <nav aria-label="Principal" className="hidden flex-1 justify-center md:flex">
+            <NavLinks variante="topo" />
+          </nav>
+          <div className="ml-auto flex items-center gap-2 md:ml-0">
+            {alunoNome ? (
+              <form action={sairAluno} className="flex items-center gap-2">
+                <span className="hidden text-sm font-semibold text-muted-foreground lg:inline">
+                  {alunoNome}
+                </span>
+                <span
+                  className="grad-tutor flex size-8 items-center justify-center rounded-full text-sm font-bold text-white"
+                  aria-hidden
+                >
+                  {inicial}
+                </span>
+                <button
+                  type="submit"
+                  className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  aria-label="Sair"
+                  title="Sair"
+                >
+                  <LogOut className="size-4" aria-hidden />
+                </button>
+              </form>
+            ) : (
+              <Link
+                className="rounded-full px-3 py-1.5 text-sm font-semibold text-tutor-azul-forte hover:bg-tutor-lilas-fundo"
+                href="/entrar"
+              >
+                Entrar
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+      <nav
+        aria-label="Principal"
+        data-nav-inferior
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      >
+        <NavLinks variante="inferior" />
+      </nav>
+    </>
   );
 }
 
@@ -54,8 +97,8 @@ async function FaixaDemo() {
   await connection();
   if (!demoSemBanco()) return null;
   return (
-    <div className="bg-amber-500/10 px-4 py-1 text-center text-xs text-amber-800 dark:text-amber-200">
-      Modo demo: dados de exemplo locais (sem banco). Nada é gravado.
+    <div data-faixa-demo className="bg-tutor-creme px-4 py-1 text-center text-[0.7rem] font-semibold text-amber-800">
+      Modo demo · dados de exemplo, nada é gravado
     </div>
   );
 }

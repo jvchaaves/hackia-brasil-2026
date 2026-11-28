@@ -72,13 +72,13 @@ export function corEstado(estado: string | null | undefined): string {
     case "agendada":
     case "preparada":
     case "solicitada":
-      return "bg-blue-500/10 text-blue-700 dark:text-blue-300";
+      return "bg-tutor-lilas-fundo text-tutor-azul-forte";
     case "aguardando_aluno":
     case "em_andamento":
-      return "bg-green-500/10 text-green-700 dark:text-green-300";
+      return "bg-tutor-creme text-amber-800";
     case "concluida":
     case "entregue":
-      return "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300";
+      return "bg-tutor-teal-fundo text-tutor-teal-forte";
     case "ausente":
     case "cancelada":
     case "falhou":
@@ -89,11 +89,15 @@ export function corEstado(estado: string | null | undefined): string {
   }
 }
 
+// Horários do aluno sempre em Brasília: o servidor (Vercel) roda em UTC.
+export const FUSO = "America/Sao_Paulo";
+
 export function formatarDataHora(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString("pt-BR", {
+    timeZone: FUSO,
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
@@ -131,6 +135,7 @@ export function formatarDia(iso: string | null | undefined): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("pt-BR", {
+    timeZone: FUSO,
     weekday: "long",
     day: "2-digit",
     month: "long",
