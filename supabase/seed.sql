@@ -38,6 +38,12 @@ insert into public.disciplinas (id, nome) values
   ('60000000-0000-4000-8000-000000000003', 'Português')
 on conflict (id) do nothing;
 
+insert into public.professores (id, escola_id, disciplina_id, nome, email) values
+  ('a0000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000001', 'Prof. Rita', 'rita@example.test'),
+  ('a0000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000002', 'Prof. André', 'andre@example.test'),
+  ('a0000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000003', 'Prof. Lúcia', 'lucia@example.test')
+on conflict (id) do nothing;
+
 insert into public.livros (id, escola_id, disciplina_id, titulo, editora, sumario)
 select
   dados.id::uuid, '10000000-0000-4000-8000-000000000001', dados.disciplina_id::uuid,
