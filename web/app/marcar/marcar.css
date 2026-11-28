@@ -1,0 +1,253 @@
+/* Calendário e roda de horário do Marcar (T45). */
+
+.mc-seta {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.15s;
+  touch-action: manipulation;
+}
+.mc-seta:hover:not(:disabled),
+.mc-seta:focus-visible {
+  background: var(--tutor-lilas-fundo);
+  color: var(--tutor-azul-forte);
+}
+.mc-seta:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.mc-seta:disabled {
+  opacity: 0.35;
+}
+
+.mc-dia {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 2.75rem;
+  margin-inline: auto;
+  border-radius: 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
+  touch-action: manipulation;
+}
+.mc-dia:hover:not([aria-disabled]),
+.mc-dia:focus-visible {
+  background: var(--tutor-lilas-fundo);
+  color: var(--tutor-azul-forte);
+  transform: translateY(-1px);
+}
+.mc-dia:focus-visible {
+  outline: 2px solid var(--tutor-azul);
+  outline-offset: 2px;
+}
+.mc-dia:active:not([aria-disabled]) {
+  transform: scale(0.94);
+}
+.mc-dia[aria-disabled] {
+  color: var(--muted-foreground);
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.mc-dia-hoje {
+  box-shadow: inset 0 0 0 2px var(--tutor-azul);
+  color: var(--tutor-azul-forte);
+}
+.mc-dia-escolhido,
+.mc-dia-escolhido:hover:not([aria-disabled]),
+.mc-dia-escolhido:focus-visible {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 6px 16px -6px rgb(71 110 228 / 0.7);
+  animation: mc-estalo 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mc-ponto {
+  position: absolute;
+  bottom: 0.3rem;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 9999px;
+  background: var(--tutor-teal);
+}
+.mc-dia-escolhido .mc-ponto {
+  background: currentColor;
+}
+
+.mc-chip {
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.mc-chip:hover:not(:disabled),
+.mc-chip:focus-visible {
+  border-color: rgb(71 110 228 / 0.45);
+  color: var(--tutor-azul-forte);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -6px rgb(71 110 228 / 0.5);
+}
+.mc-chip:focus-visible {
+  outline: 2px solid var(--tutor-azul);
+  outline-offset: 2px;
+}
+.mc-chip:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.mc-chip:disabled {
+  opacity: 0.35;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.mc-chip-ocupado {
+  border-style: dashed;
+  border-color: var(--tutor-teal);
+}
+.mc-chip-ativo,
+.mc-chip-ativo:hover:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Roda estilo iPhone: scroll nativo com snap, faixa no meio e esmaecimento. */
+.mc-roda {
+  --item: 40px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  height: calc(var(--item) * 5);
+  border-radius: 1rem;
+  background: linear-gradient(
+    180deg,
+    var(--muted),
+    var(--card) 30%,
+    var(--card) 70%,
+    var(--muted)
+  );
+  overflow: hidden;
+}
+.mc-faixa {
+  position: absolute;
+  inset-inline: 0.75rem;
+  top: calc(50% - var(--item) / 2);
+  height: var(--item);
+  border-radius: 0.75rem;
+  background: rgb(71 110 228 / 0.1);
+  border: 1px solid rgb(71 110 228 / 0.25);
+  pointer-events: none;
+}
+.mc-dois-pontos {
+  position: relative;
+  z-index: 1;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--tutor-azul-forte);
+}
+.mc-coluna {
+  position: relative;
+  z-index: 1;
+  width: 5rem;
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-block: calc(var(--item) * 2);
+  border-radius: 0.75rem;
+  mask-image: linear-gradient(
+    180deg,
+    transparent,
+    #000 35%,
+    #000 65%,
+    transparent
+  );
+  touch-action: pan-y;
+}
+.mc-coluna::-webkit-scrollbar {
+  display: none;
+}
+.mc-coluna:focus-visible {
+  outline: 2px solid var(--tutor-azul);
+  outline-offset: -2px;
+}
+.mc-item {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--item);
+  scroll-snap-align: center;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  transition:
+    color 0.15s,
+    transform 0.15s;
+}
+.mc-item-central {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+/* Curvatura de tambor onde o navegador tem scroll-driven animations. */
+@supports (animation-timeline: view()) {
+  .mc-item {
+    animation: mc-tambor linear both;
+    animation-timeline: view();
+  }
+}
+
+@keyframes mc-tambor {
+  0%,
+  100% {
+    transform: perspective(300px) rotateX(55deg) scale(0.85);
+    opacity: 0.3;
+  }
+  50% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes mc-estalo {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-dia,
+  .mc-chip,
+  .mc-seta,
+  .mc-item {
+    transition: none;
+    animation: none;
+  }
+  .mc-dia-escolhido {
+    animation: none;
+  }
+}
