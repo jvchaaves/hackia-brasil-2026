@@ -3,62 +3,136 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { ALTURA, LARGURA, retanguloDaArea, type Retangulo } from "./estado";
 import { compilarExpressao } from "./expressao";
+import {
+  aleatorio,
+  caixaMao,
+  elipseMao,
+  linhaMao,
+  manchaMao,
+  poligonoMao,
+  rotacaoNatural,
+  setaMao,
+  sublinhadoMao,
+  type Aleatorio,
+  type Ponto,
+} from "./rabisco";
 import { texParaHtml } from "./tex";
 import type {
   ConteudoDiagrama,
   ConteudoFigura,
   ConteudoGraficoFuncao,
-  LigacaoDiagrama,
+  Elemento,
   ElementoNoQuadro,
   EstadoQuadro,
+  EstiloDestaque,
+  LigacaoDiagrama,
 } from "./tipos";
 import "./quadro.css";
 
 // Classes de quadro.css (prefixo qd-). CSS global: a regra turbopack "*.css" do next.config desliga os CSS Modules.
 const s = new Proxy({} as Record<string, string>, { get: (_, k) => `qd-${String(k)}` });
+const cls = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+const atraso = (seg: number) => ({ "--atraso": `${seg}s` }) as CSSProperties;
+
+/** Tipos cujo destaque "caixa"/"sublinhado" vai por trás das linhas escritas (marca-texto), não em volta. */
+const TIPOS_ESCRITOS = new Set<Elemento["tipo"]>(["titulo", "texto", "formula"]);
+
+/** Cores de aquarela, em rodízio pelos nós e peças. */
+const AGUAS = ["azul", "amarelo", "verde", "rosa", "lilas", "laranja"] as const;
+const agua = (nome: (typeof AGUAS)[number] | string): CSSProperties => ({ fill: `var(--agua-${nome})` });
 
 /** O quadro em 1280×720. Só desenha o estado; quem aplica eventos é a página. */
 export function Quadro({ estado }: { estado: EstadoQuadro }) {
   const { preferencias, roteiro } = estado;
   const principais = estado.elementos.filter((e) => e.area !== null);
-  const classes = [s.quadro, preferencias.menos_estimulo && s.menosEstimulo, preferencias.texto_ampliado && s.ampliado, roteiro && s.comRoteiro]
-    .filter(Boolean)
-    .join(" ");
+
+  // destaques agrupados pelo alvo: o desenho do destaque mora junto do elemento destacado
+  const destaques = new Map<string, { chave: string; estilo: EstiloDestaque }[]>();
+  for (const { elemento: el, ordem } of estado.elementos) {
+    if (el.tipo !== "destaque") continue;
+    const lista = destaques.get(el.conteudo.alvo) ?? [];
+    lista.push({ chave: `${el.id}-${ordem}`, estilo: el.conteudo.estilo ?? "caixa" });
+    destaques.set(el.conteudo.alvo, lista);
+  }
+
+  const classes = cls(
+    s.quadro,
+    preferencias.menos_estimulo && s.menosEstimulo,
+    preferencias.texto_ampliado && s.ampliado,
+    roteiro && s.comRoteiro,
+  );
 
   return (
     <div className={classes} style={{ width: LARGURA, height: ALTURA }} data-quadro>
+      <Tintas />
       {principais.map((e) => {
+        const el = e.elemento;
         const r = retanguloDaArea(e.area!);
+        const meus = destaques.get(el.id) ?? [];
+        const escrito = TIPOS_ESCRITOS.has(el.tipo);
+        const marcas = new Set(escrito ? meus.map((d) => d.estilo).filter((x) => x !== "circulo") : []);
+        const contornos = meus.filter((d) => !escrito || d.estilo === "circulo");
+        const rot = rotacaoNatural(el.id, el.tipo === "titulo" ? 0.4 : 0.9);
         return (
-          <div key={`${e.elemento.id}-${e.ordem}`} className={s.celula} style={posicionar(r)} data-id={e.elemento.id}>
-            {renderizar(e, r)}
+          <div key={`${el.id}-${e.ordem}`} className={s.celula} style={posicionar(r)} data-id={el.id} data-tipo={el.tipo}>
+            <div className={s.conteudo} style={{ "--rot": `${rot}deg` } as CSSProperties}>
+              {renderizar(e, r, marcas)}
+              {contornos.map((d) => <Contorno key={d.chave} semente={d.chave} estilo={d.estilo} />)}
+            </div>
           </div>
         );
       })}
       {roteiro && (
         <ol className={s.roteiro}>
           {roteiro.passos.map((p, i) => (
-            <li key={p} className={i === roteiro.atual ? s.passoAtual : i < roteiro.atual ? s.passoFeito : ""}>{p}</li>
+            <li key={p} className={i === roteiro.atual ? s.passoAtual : i < roteiro.atual ? s.passoFeito : ""}
+              style={{ "--rot": `${rotacaoNatural(`passo-${p}`, 2)}deg` } as CSSProperties}>
+              {p}
+            </li>
           ))}
         </ol>
       )}
-      <Sobreposicao estado={estado} />
+      <Setas estado={estado} />
     </div>
   );
 }
 
 const posicionar = (r: Retangulo): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
-function renderizar({ elemento: el }: ElementoNoQuadro, r: Retangulo): ReactNode {
+/** Filtro de aquarela (borda irregular) usado pelas manchas de cor. Um por quadro. */
+function Tintas() {
+  return (
+    <svg className={s.defs} width={0} height={0} aria-hidden>
+      <defs>
+        <filter id="qd-aquarela" x="-15%" y="-15%" width="130%" height="130%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves={2} seed={7} result="ruido" />
+          <feDisplacementMap in="SourceGraphic" in2="ruido" scale={7} xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+  );
+}
+
+/** Classes de marca-texto/sublinhado aplicadas às linhas escritas do elemento destacado. */
+const classeMarca = (marcas: Set<EstiloDestaque>) =>
+  cls(s.linha, marcas.has("caixa") && s.marcado, marcas.has("sublinhado") && s.sublinhado);
+
+function renderizar({ elemento: el }: ElementoNoQuadro, r: Retangulo, marcas: Set<EstiloDestaque>): ReactNode {
   switch (el.tipo) {
     case "titulo":
-      return <h1 className={`${s.titulo} ${s.escrever}`}>{el.conteudo.texto}</h1>;
+      return (
+        <h1 className={cls(s.titulo, s.escrever)}>
+          <span className={cls(s.sublinhaTitulo, classeMarca(marcas))}>{el.conteudo.texto}</span>
+        </h1>
+      );
     case "texto": {
       const itens = el.conteudo.itens ?? (el.conteudo.texto ? [el.conteudo.texto] : []);
       return (
         <ul className={s.texto}>
           {itens.map((t, i) => (
-            <li key={i} className={s.escrever} style={{ "--atraso": `${i * 0.45}s` } as CSSProperties}>{t}</li>
+            <li key={i} className={s.escrever} style={atraso(i * 0.55)}>
+              <span className={classeMarca(marcas)}>{t}</span>
+            </li>
           ))}
         </ul>
       );
@@ -66,28 +140,46 @@ function renderizar({ elemento: el }: ElementoNoQuadro, r: Retangulo): ReactNode
     case "formula":
       return (
         <div className={s.formulaCaixa}>
-          <div className={`${s.formula} ${s.escrever}`} dangerouslySetInnerHTML={{ __html: texParaHtml(el.conteudo.tex) }} />
-          {el.conteudo.legenda && <p className={`${s.legenda} ${s.aparecer}`}>{el.conteudo.legenda}</p>}
+          <div className={cls(s.formula, s.escrever)}>
+            <span className={classeMarca(marcas)} dangerouslySetInnerHTML={{ __html: texParaHtml(el.conteudo.tex) }} />
+          </div>
+          {el.conteudo.legenda && <p className={cls(s.legenda, s.aparecer)} style={atraso(0.9)}>{el.conteudo.legenda}</p>}
         </div>
       );
     case "grafico_funcao":
-      return <Grafico c={el.conteudo} w={r.w} h={r.h} />;
+      return <Grafico id={el.id} c={el.conteudo} w={r.w} h={r.h} />;
     case "diagrama":
-      return <Diagrama c={el.conteudo} w={r.w} h={r.h} />;
+      return <Diagrama id={el.id} c={el.conteudo} w={r.w} h={r.h} />;
     case "figura":
-      return <Figura c={el.conteudo} />;
+      return <Figura id={el.id} c={el.conteudo} />;
     default:
       return null;
   }
 }
 
+// ---------- Destaques em volta do elemento (círculo de caneta, caixa esboçada, sublinhado) ----------
+function Contorno({ semente: sem, estilo }: { semente: string; estilo: EstiloDestaque }) {
+  const r = aleatorio(sem);
+  // viewBox 0..100 esticado sobre o elemento; o traço não estica (non-scaling-stroke)
+  const d =
+    estilo === "circulo" ? elipseMao(50, 50, 50, 50, r, 1.12)
+    : estilo === "sublinhado" ? sublinhadoMao(1, 99, 50, r)
+    : poligonoMao([[0, 0], [100, 0], [100, 100], [0, 100]], r, true, 2.5);
+  return (
+    <svg className={cls(s.contorno, s[`contorno_${estilo}`])} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+      <path d={d} pathLength={1} vectorEffect="non-scaling-stroke" className={s.traco} />
+    </svg>
+  );
+}
+
 // ---------- Gráfico de função ----------
-function Grafico({ c, w, h }: { c: ConteudoGraficoFuncao; w: number; h: number }) {
+function Grafico({ id, c, w, h }: { id: string; c: ConteudoGraficoFuncao; w: number; h: number }) {
   const idClip = `clip${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const P = 36;
+  const P = 44;
   const [x0, x1] = c.x ?? [-5, 5];
   let f: (x: number) => number;
   try { f = compilarExpressao(c.expressao); } catch { return <p className={s.erro}>{c.expressao}</p>; }
+  const r = aleatorio(`graf:${id}`);
 
   const N = 300;
   const amostras = Array.from({ length: N + 1 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / N; return [x, f(x)] as const; });
@@ -95,7 +187,7 @@ function Grafico({ c, w, h }: { c: ConteudoGraficoFuncao; w: number; h: number }
   if (y0 === y1) { y0 -= 1; y1 += 1; }
 
   const px = (x: number) => P + ((x - x0) / (x1 - x0)) * (w - 2 * P);
-  const topo = P + 12; // espaço para o rótulo da curva
+  const topo = P + 4; // espaço para o rótulo da curva
   const py = (y: number) => h - P - ((y - y0) / (y1 - y0)) * (h - P - topo);
 
   let d = "";
@@ -111,30 +203,38 @@ function Grafico({ c, w, h }: { c: ConteudoGraficoFuncao; w: number; h: number }
   const eixoY = x0 <= 0 && x1 >= 0 ? px(0) : P;
   const marcasX = marcas(x0, x1);
   const marcasY = marcas(y0, y1);
+  const fimX = w - P + 14, fimY = topo - 14;
 
   return (
     <svg width={w} height={h} className={s.grafico}>
       <defs>
         <clipPath id={idClip}><rect x={P} y={topo} width={w - 2 * P} height={h - P - topo} /></clipPath>
       </defs>
-      <g className={s.eixos}>
-        <line x1={P} x2={w - P} y1={eixoX} y2={eixoX} />
-        <line x1={eixoY} x2={eixoY} y1={topo} y2={h - P} />
+      <g className={cls(s.eixos, s.traco)}>
+        <path d={linhaMao(P - 10, eixoX, fimX, eixoX, r, 0.4)} pathLength={1} />
+        <path d={linhaMao(eixoY, h - P + 10, eixoY, fimY, r, 0.4)} pathLength={1} />
+        <path d={`M${fimX - 12},${eixoX - 7} L${fimX},${eixoX} L${fimX - 12},${eixoX + 7}`} pathLength={1} />
+        <path d={`M${eixoY - 7},${fimY + 12} L${eixoY},${fimY} L${eixoY + 7},${fimY + 12}`} pathLength={1} />
+      </g>
+      <g className={cls(s.marcasEixo, s.aparecer)} style={atraso(0.6)}>
         {marcasX.map((m) => m !== 0 && (
-          <g key={`x${m}`}><line x1={px(m)} x2={px(m)} y1={eixoX - 4} y2={eixoX + 4} /><text x={px(m)} y={eixoX + 20} textAnchor="middle">{fmt(m)}</text></g>
+          <g key={`x${m}`}><line x1={px(m)} x2={px(m)} y1={eixoX - 5} y2={eixoX + 5} /><text x={px(m)} y={eixoX + 26} textAnchor="middle">{fmt(m)}</text></g>
         ))}
         {marcasY.map((m) => m !== 0 && (
-          <g key={`y${m}`}><line x1={eixoY - 4} x2={eixoY + 4} y1={py(m)} y2={py(m)} /><text x={eixoY - 8} y={py(m) + 5} textAnchor="end">{fmt(m)}</text></g>
+          <g key={`y${m}`}><line x1={eixoY - 5} x2={eixoY + 5} y1={py(m)} y2={py(m)} /><text x={eixoY - 11} y={py(m) + 7} textAnchor="end">{fmt(m)}</text></g>
         ))}
       </g>
-      <path d={d} pathLength={1} className={`${s.curva} ${s.traco}`} clipPath={`url(#${idClip})`} />
-      {(c.pontos ?? []).map((p, i) => (
-        <g key={i} className={s.aparecer} style={{ "--atraso": `${1 + i * 0.25}s` } as CSSProperties}>
-          <circle cx={px(p.x)} cy={py(p.y)} r={7} className={s.ponto} />
-          {p.rotulo && <text x={px(p.x)} y={py(p.y) - 14} textAnchor="middle" className={s.rotuloPonto}>{p.rotulo}</text>}
-        </g>
-      ))}
-      <text x={w - P} y={16} textAnchor="end" className={`${s.rotuloCurva} ${s.aparecer}`}>{c.rotulo ?? bonita(c.expressao)}</text>
+      <path d={d} pathLength={1} className={cls(s.curva, s.traco)} style={atraso(0.4)} clipPath={`url(#${idClip})`} />
+      {(c.pontos ?? []).map((p, i) => {
+        const cx = px(p.x), cy = py(p.y);
+        return (
+          <g key={i} className={s.aparecer} style={atraso(1.4 + i * 0.3)}>
+            <path d={manchaMao(cx, cy, 9, 9, aleatorio(`pt:${id}:${i}`))} className={s.ponto} />
+            {p.rotulo && <text x={cx} y={cy - 18} textAnchor="middle" className={s.rotuloPonto}>{p.rotulo}</text>}
+          </g>
+        );
+      })}
+      <text x={w - P} y={topo + 8} textAnchor="end" className={cls(s.rotuloCurva, s.aparecer)} style={atraso(1.2)}>{c.rotulo ?? bonita(c.expressao)}</text>
     </svg>
   );
 }
@@ -149,7 +249,7 @@ function faixaY(ys: number[]): [number, number] {
 }
 
 function marcas(a: number, b: number): number[] {
-  const bruto = (b - a) / 8;
+  const bruto = (b - a) / 6;
   const p = Math.pow(10, Math.floor(Math.log10(bruto)));
   const passo = [1, 2, 5, 10].map((k) => k * p).find((k) => k >= bruto) ?? p * 10;
   const out: number[] = [];
@@ -163,16 +263,16 @@ const bonita = (e: string) =>
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1)).replace("-", "−").replace(".", ",");
 
 // ---------- Diagrama (fluxo, ciclo, mapa) ----------
-function Diagrama({ c, w, h }: { c: ConteudoDiagrama; w: number; h: number }) {
+function Diagrama({ id, c, w, h }: { id: string; c: ConteudoDiagrama; w: number; h: number }) {
   const n = c.nos.length;
   if (!n) return null;
   const horizontal = w >= h * 1.3;
   const filhos = Math.max(1, n - 1);
   const bw =
-    c.forma === "fluxo" ? Math.min(200, horizontal ? (w - 40 * (n - 1)) / n : w - 40)
-    : c.forma === "mapa" ? Math.min(190, (w - 16 * (filhos - 1)) / filhos)
-    : Math.min(170, w / 2.6);
-  const bh = c.forma === "fluxo" && !horizontal ? Math.min(64, (h - 24 * (n - 1)) / n) : 64;
+    c.forma === "fluxo" ? Math.min(230, horizontal ? (w - 56 * (n - 1)) / n : w - 40)
+    : c.forma === "mapa" ? Math.min(200, (w - 18 * (filhos - 1)) / filhos)
+    : Math.min(150, w / 2.9);
+  const bh = c.forma === "fluxo" && !horizontal ? Math.min(74, (h - 28 * (n - 1)) / n) : c.forma === "ciclo" ? 54 : 70;
 
   const pos: Record<string, { x: number; y: number }> = {};
   c.nos.forEach((no, i) => {
@@ -183,8 +283,8 @@ function Diagrama({ c, w, h }: { c: ConteudoDiagrama; w: number; h: number }) {
     } else if (c.forma === "mapa") {
       // árvore: conceito central em cima, ramos numa linha embaixo (cabe em qualquer célula)
       pos[no.id] = i === 0
-        ? { x: w / 2, y: bh / 2 + 12 }
-        : { x: filhos === 1 ? w / 2 : bw / 2 + (i - 1) * ((w - bw) / (filhos - 1)), y: h - bh / 2 - 12 };
+        ? { x: w / 2, y: bh / 2 + 10 }
+        : { x: filhos === 1 ? w / 2 : bw / 2 + (i - 1) * ((w - bw) / (filhos - 1)), y: h - bh / 2 - 10 };
     } else {
       const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
       const rx = w / 2 - bw / 2 - 4, ry = h / 2 - bh / 2 - 4;
@@ -198,143 +298,235 @@ function Diagrama({ c, w, h }: { c: ConteudoDiagrama; w: number; h: number }) {
         c.forma === "ciclo" ? { de: no.id, para: c.nos[(i + 1) % n].id } : { de: c.nos[i].id, para: no.id }));
 
   const caixa = (p: { x: number; y: number }): Retangulo => ({ x: p.x - bw / 2, y: p.y - bh / 2, w: bw, h: bh });
+  const centro: Ponto = [w / 2, h / 2];
 
   return (
     <div className={s.diagrama} style={{ width: w, height: h }}>
       <svg width={w} height={h} className={s.camada}>
-        <Ponta id="ponta-diag" />
+        {/* nós: mancha de aquarela + contorno esboçado */}
+        {c.nos.map((no, i) => {
+          const p = pos[no.id];
+          const r = aleatorio(`no:${id}:${no.id}`);
+          const central = c.forma === "mapa" && i === 0;
+          const cor = central ? "amarelo" : AGUAS[i % AGUAS.length];
+          return (
+            <g key={no.id}>
+              <path d={manchaMao(p.x + 3, p.y + 3, bw / 2 - 2, bh / 2 - 3, r)} className={cls(s.agua, s.aparecer)} style={{ ...agua(cor), ...atraso(0.2 + i * 0.3) }} />
+              <path d={caixaMao(p.x - bw / 2, p.y - bh / 2, bw, bh, r)} pathLength={1}
+                className={cls(s.contornoNo, central && s.contornoCentral, s.traco)} style={atraso(i * 0.3)} />
+            </g>
+          );
+        })}
         {ligacoes.map((l, i) => {
           const a = pos[l.de], b = pos[l.para];
           if (!a || !b) return null;
-          const [p1, p2] = ligarRetangulos(caixa(a), caixa(b), 6);
+          const [p1, p2] = ligarRetangulos(caixa(a), caixa(b), 8);
+          const r = aleatorio(`lig:${id}:${i}`);
+          const meio: Ponto = [(p1.x + p2.x) / 2, (p1.y + p2.y) / 2];
+          const espera = atraso(0.5 + n * 0.3 + i * 0.3);
+          if (c.forma === "mapa") {
+            return (
+              <g key={i} className={s.traco} style={espera}>
+                <path d={linhaMao(p1.x, p1.y, p2.x, p2.y, r, 2)} pathLength={1} className={s.ligacao} />
+                {l.rotulo && <text x={meio[0]} y={meio[1] - 10} textAnchor="middle" className={s.rotuloSeta}>{l.rotulo}</text>}
+              </g>
+            );
+          }
+          // no ciclo a curva abre para fora do centro; no fluxo, quase reta
+          const dx = p2.x - p1.x, dy = p2.y - p1.y;
+          const lado = c.forma === "ciclo" ? (Math.sign(-dy * (meio[0] - centro[0]) + dx * (meio[1] - centro[1])) || 1) : undefined;
+          const seta = setaMao([p1.x, p1.y], [p2.x, p2.y], r, c.forma === "ciclo" ? 0.22 : 0.08, lado);
           return (
-            <g key={i} className={s.aparecer} style={{ "--atraso": `${0.3 + i * 0.25}s` } as CSSProperties}>
-              <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} className={s.ligacao} markerEnd={c.forma === "mapa" ? undefined : "url(#ponta-diag)"} />
-              {l.rotulo && <text x={(p1.x + p2.x) / 2} y={(p1.y + p2.y) / 2 - 8} textAnchor="middle" className={s.rotuloSeta}>{l.rotulo}</text>}
+            <g key={i}>
+              <g className={s.traco} style={espera}>
+                <path d={seta.corpo} pathLength={1} className={s.ligacao} />
+                <path d={seta.ponta} pathLength={1} className={s.ligacao} />
+              </g>
+              {l.rotulo && <text x={seta.meio[0]} y={seta.meio[1] - 10} textAnchor="middle" className={cls(s.rotuloSeta, s.aparecer)} style={espera}>{l.rotulo}</text>}
             </g>
           );
         })}
       </svg>
-      {c.nos.map((no, i) => {
-        const r = caixa(pos[no.id]);
-        return (
-          <div key={no.id} className={`${s.no} ${s.aparecer} ${c.forma === "mapa" && i === 0 ? s.noCentral : ""}`}
-            style={{ ...posicionar(r), "--atraso": `${i * 0.25}s` } as CSSProperties}>
-            {no.texto}
-          </div>
-        );
-      })}
+      {c.nos.map((no, i) => (
+        <div key={no.id} className={cls(s.no, s.aparecer, c.forma === "mapa" && i === 0 && s.noCentral)}
+          style={{ ...posicionar(caixa(pos[no.id])), ...atraso(0.15 + i * 0.3) }}>
+          {no.texto}
+        </div>
+      ))}
     </div>
   );
 }
 
-// ---------- Figuras (biblioteca de peças) ----------
-function Figura({ c }: { c: ConteudoFigura }) {
+// ---------- Figuras (biblioteca de peças em esboço com aquarela) ----------
+function Figura({ id, c }: { id: string; c: ConteudoFigura }) {
+  const r = aleatorio(`fig:${id}:${c.peca}`);
+  const { aguas, tracos, chamadas } = peca(c, r);
   return (
     <figure className={s.figura}>
-      <svg viewBox="0 0 200 160" className={s.traco}>{peca(c)}</svg>
-      {c.legenda && <figcaption className={`${s.legenda} ${s.aparecer}`} style={{ "--atraso": "1s" } as CSSProperties}>{c.legenda}</figcaption>}
+      <svg viewBox="0 0 260 170" className={s.desenhoFigura}>
+        <g className={s.aparecer} style={atraso(0.7)}>{aguas}</g>
+        <g className={s.traco}>{tracos}</g>
+        <g className={s.aparecer} style={atraso(1.3)}>{chamadas}</g>
+      </svg>
+      {c.legenda && <figcaption className={cls(s.legenda, s.aparecer)} style={atraso(1.1)}>{c.legenda}</figcaption>}
     </figure>
   );
 }
 
-function peca(c: ConteudoFigura): ReactNode {
-  const r = c.rotulos ?? {};
-  switch (c.peca) {
-    case "celula":
-      return (<>
-        <ellipse cx={100} cy={80} rx={90} ry={70} pathLength={1} />
-        <circle cx={92} cy={76} r={28} pathLength={1} className={s.acento} />
-        <circle cx={88} cy={72} r={7} pathLength={1} />
-        <ellipse cx={150} cy={60} rx={16} ry={8} pathLength={1} />
-        <ellipse cx={140} cy={110} rx={14} ry={7} pathLength={1} />
-        <path d="M40 110 q10 -10 20 0 t20 0" pathLength={1} />
-        {r.nucleo && <text x={92} y={124} textAnchor="middle">{r.nucleo}</text>}
-      </>);
-    case "cromossomo":
-      return (<>
-        <path d="M70 20 Q100 80 70 140" pathLength={1} className={s.acento} />
-        <path d="M86 20 Q100 80 86 140" pathLength={1} className={s.acento} />
-        <path d="M130 20 Q100 80 130 140" pathLength={1} className={s.acento2} />
-        <path d="M114 20 Q100 80 114 140" pathLength={1} className={s.acento2} />
-        <circle cx={100} cy={80} r={7} pathLength={1} />
-        {r.centromero && <text x={150} y={84}>{r.centromero}</text>}
-      </>);
-    case "triangulo":
-      return (<>
-        <path d="M30 140 L170 140 L30 30 Z" pathLength={1} />
-        <path d="M30 124 L46 124 L46 140" pathLength={1} />
-        <text x={14} y={90} textAnchor="middle">{r.a ?? "a"}</text>
-        <text x={100} y={158} textAnchor="middle">{r.b ?? "b"}</text>
-        <text x={112} y={78} textAnchor="middle">{r.c ?? "c"}</text>
-      </>);
-    case "atomo":
-      return (<>
-        <circle cx={100} cy={80} r={12} pathLength={1} className={s.acento2} />
-        <ellipse cx={100} cy={80} rx={80} ry={28} pathLength={1} />
-        <ellipse cx={100} cy={80} rx={80} ry={28} pathLength={1} transform="rotate(60 100 80)" />
-        <ellipse cx={100} cy={80} rx={80} ry={28} pathLength={1} transform="rotate(-60 100 80)" />
-        <circle cx={180} cy={80} r={5} pathLength={1} className={s.acento} />
-        <circle cx={60} cy={11} r={5} pathLength={1} className={s.acento} />
-      </>);
-    case "fracao": {
-      const n = Math.max(1, Math.min(12, c.partes ?? 4));
-      const k = Math.max(0, Math.min(n, c.pintadas ?? 1));
-      return (<>
-        {Array.from({ length: n }, (_, i) => {
-          const a0 = -Math.PI / 2 + (2 * Math.PI * i) / n, a1 = a0 + (2 * Math.PI) / n;
-          const p = (a: number) => `${100 + 70 * Math.cos(a)} ${80 + 70 * Math.sin(a)}`;
-          return <path key={i} d={`M100 80 L${p(a0)} A70 70 0 0 1 ${p(a1)} Z`} pathLength={1} className={i < k ? s.pintado : ""} />;
-        })}
-      </>);
-    }
-    default:
-      return null;
-  }
-}
-
-// ---------- Setas e destaques (camada por cima de tudo) ----------
-function Sobreposicao({ estado }: { estado: EstadoQuadro }) {
-  const rect = new Map(estado.elementos.filter((e) => e.area).map((e) => [e.elemento.id, retanguloDaArea(e.area!)]));
+/** Rótulo manuscrito ligado à parte por uma linha de chamada. */
+function chamada(chave: string, rotulo: string | undefined, alvo: Ponto, texto: Ponto, r: Aleatorio): ReactNode {
+  if (!rotulo) return null;
+  const esquerda = texto[0] < alvo[0];
+  const inicio: Ponto = [texto[0] + (esquerda ? 4 : -4), texto[1] - 5];
   return (
-    <svg width={LARGURA} height={ALTURA} className={s.camada}>
-      <Ponta id="ponta-seta" />
-      {estado.elementos.map(({ elemento: el, ordem }) => {
-        if (el.tipo === "seta") {
-          const a = rect.get(el.conteudo.de), b = rect.get(el.conteudo.para);
-          if (!a || !b) return null;
-          const [p1, p2] = ligarRetangulos(encolher(a, 30), encolher(b, 30), 0);
-          return (
-            <g key={`${el.id}-${ordem}`}>
-              <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} pathLength={1} className={`${s.seta} ${s.traco}`} markerEnd="url(#ponta-seta)" />
-              {el.conteudo.rotulo && <text x={(p1.x + p2.x) / 2} y={(p1.y + p2.y) / 2 - 12} textAnchor="middle" className={`${s.rotuloSeta} ${s.aparecer}`}>{el.conteudo.rotulo}</text>}
-            </g>
-          );
-        }
-        if (el.tipo === "destaque") {
-          const r = rect.get(el.conteudo.alvo);
-          if (!r) return null;
-          const estilo = el.conteudo.estilo ?? "caixa";
-          const k = `${el.id}-${ordem}`;
-          if (estilo === "circulo")
-            return <ellipse key={k} cx={r.x + r.w / 2} cy={r.y + r.h / 2} rx={r.w / 2 + 6} ry={r.h / 2 + 6} pathLength={1} className={`${s.destaque} ${s.traco}`} />;
-          if (estilo === "sublinhado")
-            return <line key={k} x1={r.x + 10} x2={r.x + r.w - 10} y1={r.y + r.h - 4} y2={r.y + r.h - 4} pathLength={1} className={`${s.destaque} ${s.traco}`} />;
-          return <rect key={k} x={r.x - 4} y={r.y - 4} width={r.w + 8} height={r.h + 8} rx={14} pathLength={1} className={`${s.destaque} ${s.traco}`} />;
-        }
-        return null;
-      })}
-    </svg>
+    <g key={chave} className={s.chamada}>
+      <path d={linhaMao(inicio[0], inicio[1], alvo[0], alvo[1], r, 1.5)} />
+      <circle cx={alvo[0]} cy={alvo[1]} r={2.6} />
+      <text x={texto[0]} y={texto[1]} textAnchor={esquerda ? "end" : "start"}>{rotulo}</text>
+    </g>
   );
 }
 
-function Ponta({ id }: { id: string }) {
+function peca(c: ConteudoFigura, r: Aleatorio): { aguas: ReactNode; tracos: ReactNode; chamadas: ReactNode } {
+  const rot = c.rotulos ?? {};
+  const t = (d: string, k: string | number, classe?: string) => <path key={k} d={d} pathLength={1} className={classe} />;
+  switch (c.peca) {
+    case "celula":
+      return {
+        aguas: (<>
+          <path d={manchaMao(132, 88, 76, 60, r)} className={s.agua} style={agua("verde")} />
+          <path d={manchaMao(120, 79, 23, 22, r)} className={s.agua} style={agua("lilas")} />
+          <path d={manchaMao(176, 60, 15, 8, r)} className={s.agua} style={agua("laranja")} />
+          <path d={manchaMao(166, 114, 13, 7, r)} className={s.agua} style={agua("laranja")} />
+        </>),
+        tracos: (<>
+          {t(elipseMao(130, 85, 78, 62, r, 1.04), "m")}
+          {t(elipseMao(118, 77, 25, 23, r, 1.06), "n", s.tintaAzul)}
+          {t(elipseMao(114, 73, 6, 6, r, 1.1), "nl")}
+          {t(elipseMao(176, 58, 16, 8, r, 1.05), "mt1")}
+          {t("M164 58 q4 -5 8 0 t8 0 t8 0", "mt1i")}
+          {t(elipseMao(166, 112, 14, 7, r, 1.05), "mt2")}
+          {t("M78 112 q8 -10 16 0 t16 0 t16 0", "re")}
+        </>),
+        chamadas: (<>
+          {chamada("nucleo", rot.nucleo, [112, 70], [44, 34], r)}
+          {chamada("membrana", rot.membrana, [64, 116], [44, 154], r)}
+          {chamada("mitocondria", rot.mitocondria, [186, 56], [218, 34], r)}
+          {chamada("citoplasma", rot.citoplasma, [150, 128], [218, 156], r)}
+        </>),
+      };
+    case "cromossomo":
+      return {
+        aguas: (<>
+          <path d="M104 24 Q132 85 104 146" className={s.aguaTraco} style={{ stroke: "var(--agua-azul)" }} />
+          <path d="M156 24 Q128 85 156 146" className={s.aguaTraco} style={{ stroke: "var(--agua-azul)" }} />
+          <path d={manchaMao(130, 85, 9, 9, r)} className={s.agua} style={agua("laranja")} />
+        </>),
+        tracos: (<>
+          {t("M95 24 Q125 85 95 146", "a1", s.tintaAzul)}
+          {t("M113 24 Q139 85 113 146", "a2", s.tintaAzul)}
+          {t("M147 24 Q121 85 147 146", "b1", s.tintaAzul)}
+          {t("M165 24 Q135 85 165 146", "b2", s.tintaAzul)}
+          {t("M95 24 Q104 16 113 24 M147 24 Q156 16 165 24 M95 146 Q104 154 113 146 M147 146 Q156 154 165 146", "pontas", s.tintaAzul)}
+          {t(elipseMao(130, 85, 8, 8, r, 1.1), "c")}
+        </>),
+        chamadas: (<>
+          {chamada("centromero", rot.centromero, [138, 86], [204, 92], r)}
+          {chamada("cromatide", rot.cromatide, [100, 40], [56, 30], r)}
+        </>),
+      };
+    case "triangulo":
+      return {
+        aguas: <path d="M64 146 L206 146 L64 34 Z" className={s.agua} style={{ ...agua("azul"), filter: "url(#qd-aquarela)" }} />,
+        tracos: (<>
+          {t(poligonoMao([[60, 150], [210, 150], [60, 30]], r, true, 5), "tri")}
+          {t("M60 132 L78 132 L78 150", "reto", s.tintaVermelha)}
+        </>),
+        chamadas: (<>
+          <text x={46} y={96} textAnchor="end" className={s.medida}>{rot.a ?? "a"}</text>
+          <text x={135} y={170} textAnchor="middle" className={s.medida}>{rot.b ?? "b"}</text>
+          <text x={146} y={82} textAnchor="start" className={s.medida}>{rot.c ?? "c"}</text>
+        </>),
+      };
+    case "atomo": {
+      // elétrons: um ponto em cada órbita (elipse 92×30 girada 0°, 60°, −60°)
+      const eletron = (graus: number, fase: number): Ponto => {
+        const g = (graus * Math.PI) / 180;
+        const ex = 92 * Math.cos(fase), ey = 30 * Math.sin(fase);
+        return [130 + ex * Math.cos(g) - ey * Math.sin(g), 85 + ex * Math.sin(g) + ey * Math.cos(g)];
+      };
+      const es: Ponto[] = [eletron(0, 0), eletron(60, Math.PI * 0.9), eletron(-60, Math.PI * 1.6)];
+      return {
+        aguas: (<>
+          <path d={manchaMao(130, 85, 16, 15, r)} className={s.agua} style={agua("laranja")} />
+          {es.map(([x, y], i) => <path key={i} d={manchaMao(x, y, 7, 7, r)} className={s.agua} style={agua("azul")} />)}
+        </>),
+        tracos: (<>
+          {t(elipseMao(130, 85, 92, 30, r, 1.03), "o1")}
+          <g transform="rotate(60 130 85)">{t(elipseMao(130, 85, 92, 30, r, 1.03), "o2")}</g>
+          <g transform="rotate(-60 130 85)">{t(elipseMao(130, 85, 92, 30, r, 1.03), "o3")}</g>
+          {t(elipseMao(130, 85, 14, 13, r, 1.1), "nu", s.tintaVermelha)}
+          {es.map(([x, y], i) => t(elipseMao(x, y, 6, 6, r, 1.1), `e${i}`, s.tintaAzul))}
+        </>),
+        chamadas: (<>
+          {chamada("nucleo", rot.nucleo, [138, 92], [214, 160], r)}
+          {chamada("eletron", rot.eletron, es[0], [236, 52], r)}
+        </>),
+      };
+    }
+    case "fracao": {
+      const n = Math.max(1, Math.min(12, c.partes ?? 4));
+      const k = Math.max(0, Math.min(n, c.pintadas ?? 1));
+      const R = 70;
+      const ponto = (a: number): Ponto => [130 + R * Math.cos(a), 85 + R * Math.sin(a)];
+      const ang = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / n;
+      return {
+        aguas: (<>
+          {Array.from({ length: k }, (_, i) => {
+            const [ax, ay] = ponto(ang(i)), [bx, by] = ponto(ang(i + 1));
+            const grande = 2 * Math.PI / n > Math.PI ? 1 : 0;
+            return <path key={i} d={`M130 85 L${ax} ${ay} A${R} ${R} 0 ${grande} 1 ${bx} ${by} Z`} className={s.agua}
+              style={{ ...agua("amarelo"), filter: "url(#qd-aquarela)" }} />;
+          })}
+        </>),
+        tracos: (<>
+          {t(elipseMao(130, 85, R, R, r, 1.04), "borda")}
+          {n > 1 && Array.from({ length: n }, (_, i) => { const [x, y] = ponto(ang(i)); return t(linhaMao(130, 85, x, y, r, 0.6), `raio${i}`); })}
+        </>),
+        chamadas: null,
+      };
+    }
+    default:
+      return { aguas: null, tracos: null, chamadas: null };
+  }
+}
+
+// ---------- Setas entre elementos (camada por cima de tudo) ----------
+function Setas({ estado }: { estado: EstadoQuadro }) {
+  const rect = new Map(estado.elementos.filter((e) => e.area).map((e) => [e.elemento.id, retanguloDaArea(e.area!)]));
   return (
-    <defs>
-      <marker id={id} viewBox="0 0 10 10" refX={8} refY={5} markerWidth={7} markerHeight={7} orient="auto-start-reverse">
-        <path d="M0 0 L10 5 L0 10 z" className={s.pontaSeta} />
-      </marker>
-    </defs>
+    <svg width={LARGURA} height={ALTURA} className={s.camada}>
+      {estado.elementos.map(({ elemento: el, ordem }) => {
+        if (el.tipo !== "seta") return null;
+        const a = rect.get(el.conteudo.de), b = rect.get(el.conteudo.para);
+        if (!a || !b) return null;
+        const [p1, p2] = ligarRetangulos(encolher(a, 36), encolher(b, 36), 0);
+        const seta = setaMao([p1.x, p1.y], [p2.x, p2.y], aleatorio(`seta:${el.id}`), 0.16);
+        return (
+          <g key={`${el.id}-${ordem}`}>
+            <g className={s.traco}>
+              <path d={seta.corpo} pathLength={1} className={s.seta} />
+              <path d={seta.ponta} pathLength={1} className={s.seta} style={atraso(0.8)} />
+            </g>
+            {el.conteudo.rotulo && (
+              <text x={seta.meio[0]} y={seta.meio[1] - 14} textAnchor="middle" className={cls(s.rotuloSeta, s.aparecer)} style={atraso(0.6)}>
+                {el.conteudo.rotulo}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 

@@ -10,11 +10,11 @@ export const EXEMPLOS: { nome: string; eventos: EventoQuadro[] }[] = [
       { v: 1, tipo: "desenhar", elementos: [{ id: "t1", tipo: "titulo", conteudo: { texto: "Meiose: fase 2" } }] },
       {
         v: 1, tipo: "desenhar",
-        elementos: [{ id: "f1", tipo: "figura", area: "sup_esq", conteudo: { peca: "celula", legenda: "célula com 2n" } }],
+        elementos: [{ id: "f1", tipo: "figura", area: "sup_esq", conteudo: { peca: "celula", legenda: "célula com 2n", rotulos: { nucleo: "núcleo", membrana: "membrana", mitocondria: "mitocôndria" } } }],
       },
       {
         v: 1, tipo: "desenhar",
-        elementos: [{ id: "f2", tipo: "figura", area: "sup_centro", conteudo: { peca: "cromossomo", legenda: "cromátides-irmãs" } }],
+        elementos: [{ id: "f2", tipo: "figura", area: "sup_centro", conteudo: { peca: "cromossomo", legenda: "cromátides-irmãs", rotulos: { centromero: "centrômero" } } }],
       },
       { v: 1, tipo: "desenhar", elementos: [{ id: "s1", tipo: "seta", conteudo: { de: "f1", para: "f2", rotulo: "duplica" } }] },
       {
@@ -47,6 +47,7 @@ export const EXEMPLOS: { nome: string; eventos: EventoQuadro[] }[] = [
       },
       { v: 1, tipo: "desenhar", elementos: [{ id: "x1", tipo: "texto", area: "centro", conteudo: { itens: ["Δ > 0: duas raízes", "Δ = 0: uma raiz", "Δ < 0: nenhuma real"] } }] },
       { v: 1, tipo: "destacar", id: "g1", estilo: "circulo" },
+      { v: 1, tipo: "destacar", id: "m1", estilo: "caixa" },
     ],
   },
   {
@@ -55,7 +56,7 @@ export const EXEMPLOS: { nome: string; eventos: EventoQuadro[] }[] = [
       { v: 1, tipo: "limpar_quadro" },
       { v: 1, tipo: "desenhar", elementos: [{ id: "t1", tipo: "titulo", conteudo: { texto: "Biblioteca de peças" } }] },
       { v: 1, tipo: "desenhar", elementos: [{ id: "p1", tipo: "figura", area: "sup_esq", conteudo: { peca: "triangulo", rotulos: { a: "3", b: "4", c: "5" }, legenda: "a² + b² = c²" } }] },
-      { v: 1, tipo: "desenhar", elementos: [{ id: "p2", tipo: "figura", area: "sup_centro", conteudo: { peca: "atomo", legenda: "modelo de Bohr" } }] },
+      { v: 1, tipo: "desenhar", elementos: [{ id: "p2", tipo: "figura", area: "sup_centro", conteudo: { peca: "atomo", legenda: "modelo de Bohr", rotulos: { nucleo: "núcleo", eletron: "elétron" } } }] },
       { v: 1, tipo: "desenhar", elementos: [{ id: "p3", tipo: "figura", area: "sup_dir", conteudo: { peca: "fracao", partes: 4, pintadas: 3, legenda: "3/4" } }] },
       {
         v: 1, tipo: "desenhar",

@@ -26,7 +26,7 @@ export function TelaQuadro() {
   }, [exemplo, canal]);
 
   return (
-    <main style={{ margin: 0, background: "#0d1411", minHeight: "100vh", width: "fit-content" }}>
+    <main style={{ margin: 0, background: "#2b2823", minHeight: "100vh", width: "fit-content" }}>
       <Quadro estado={estado} />
       {!limpo && <PainelTeste canal={canal} aula={aula} />}
     </main>

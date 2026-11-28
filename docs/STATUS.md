@@ -9,7 +9,7 @@
 ## Funciona agora
 - Agente de voz no console (`cd agente && uv run agent.py console`): ouve pelo microfone e responde em português com a voz da ElevenLabs (V1).
 - `web/` sobe com `npm run dev`; build e lint verdes
-- `/quadro/teste` e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
+- `/quadro/teste` (visual de caderno manuscrito) e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
 - Schema e dados fictícios do núcleo validados em Postgres 17. O seed inclui a aula entregue de meiose da Ana, com plano D08, transcrição, cinco artefatos, dúvidas e respostas.
 - `POST /api/agendar` usa o núcleo. Consentimento, conflito de horários, reenvio, cancelamento, remarcação e transições dos workers foram verificados com Postgres 17, PostgREST e Google Calendar simulado.
 - A triagem de WhatsApp usa o cronograma e o agendamento do núcleo. A conversa e a fila de avisos passaram pelo teste da API com Postgres e Calendar simulado.
@@ -29,6 +29,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Marcello/Claude · M5: visual do quadro refeito (papel pontilhado claro, Caveat/Patrick Hand/STIX Two via next/font, marca-texto e círculo/caixa/sublinhado à mão, setas curvas, nós e figuras em aquarela com rótulos de chamada, rotação leve). Contratos D15 e 7 tipos intactos; build, lint e testes verdes. Aviso ao Bruno (T19): quem usar `<Quadro>` põe `classesFontes` (de `src/quadro/fontes.ts`) num ancestral, importado de componente servidor.
 - 28/11 · Meireles · T05 complementada: aula entregue de meiose no seed e colunas da D13 validadas em Postgres 17.
 - 28/11 · João/Devin · V2 a V7, V9 e V12 escritas por quatro agentes e conferidas só por teste automático (agente: 49 testes; web: 35 testes, tipos e lint limpos). Sem prova real: medição de demora, interrupção, sala do LiveKit e bot do Recall. Contratos na D16. Calendar API ligada no projeto Google do João; falta o cliente OAuth.
 - 28/11 · Bruno/Claude · T24+T25 feitas: workers com Vercel Cron 1min + CRON_SECRET, tentativas em `eventos.dados`, plano mínimo com roteiro; sessão obrigatória em conversa/exercícios/redação, modo demo cobre as APIs de IA.
