@@ -146,3 +146,14 @@ def test_ligar_cenario_publica_agora_e_escuta_o_mascote(montar):
 def test_mudar_cenario_e_ferramenta_do_tutor():
     nomes = {f.info.name for f in Tutor(instructions="x").tools}
     assert "mudar_cenario" in nomes
+
+
+def test_deteccao_de_turno_por_limiar_resiste_a_eco(monkeypatch):
+    import agent
+    monkeypatch.delenv("TUTOR_VAD", raising=False)
+    monkeypatch.setenv("TUTOR_VAD_LIMIAR", "0.8")
+    d = agent.deteccao_de_turno({"preferencias": []})
+    assert d.type == "server_vad" and d.threshold == 0.8 and d.interrupt_response
+    assert agent.deteccao_de_turno({"preferencias": ["mais_tempo"]}).silence_duration_ms == 900
+    monkeypatch.setenv("TUTOR_VAD", "semantico")
+    assert agent.deteccao_de_turno({"preferencias": []}).type == "semantic_vad"

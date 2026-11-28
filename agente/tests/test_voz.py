@@ -103,6 +103,7 @@ def test_preferencia_leitura_deixa_eagerness_low(monkeypatch):
     from preferencias import aluno_padrao
 
     monkeypatch.setenv("TUTOR_PREFERENCIAS", "leitura")
+    monkeypatch.setenv("TUTOR_VAD", "semantico")
     for nome in ("ELEVEN_API_KEYS", "ELEVEN_API_KEY", "ELEVENLABS_API_KEY"):
         monkeypatch.delenv(nome, raising=False)
 

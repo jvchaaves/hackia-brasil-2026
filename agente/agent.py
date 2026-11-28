@@ -9,7 +9,7 @@ from livekit import agents
 from livekit.agents import AgentServer, AgentSession, room_io
 from livekit.plugins import openai
 from openai.types.realtime import AudioTranscription
-from openai.types.realtime.realtime_audio_input_turn_detection import SemanticVad
+from openai.types.realtime.realtime_audio_input_turn_detection import SemanticVad, ServerVad
 
 import ferramentas
 import material
@@ -28,6 +28,22 @@ log = logging.getLogger("tutor")
 LOGS = Path(__file__).resolve().parent / "logs"
 
 
+def deteccao_de_turno(aluno: dict) -> SemanticVad | ServerVad:
+    """No Meet a voz do próprio tutor e o ruído da sala voltam pelo áudio da reunião e cortavam a fala dele
+    (3 de 5 falas interrompidas no ensaio). O VAD por limiar ignora som fraco; só fala de verdade interrompe.
+    TUTOR_VAD=semantico volta ao detector semântico; TUTOR_VAD_LIMIAR ajusta a sensibilidade (0 a 1)."""
+    if os.getenv("TUTOR_VAD", "").strip().lower() == "semantico":
+        return SemanticVad(type="semantic_vad", eagerness=eagerness(aluno.get("preferencias", [])),
+                           create_response=True, interrupt_response=True)
+    try:
+        limiar = min(0.95, max(0.3, float(os.getenv("TUTOR_VAD_LIMIAR", "0.72"))))
+    except ValueError:
+        limiar = 0.72
+    silencio = 900 if "mais_tempo" in (aluno.get("preferencias") or []) else 600
+    return ServerVad(type="server_vad", threshold=limiar, prefix_padding_ms=300, silence_duration_ms=silencio,
+                     create_response=True, interrupt_response=True)
+
+
 def montar_sessao(abordagem: str, aluno: dict) -> AgentSession:
     hibrida = abordagem != "openai"
     extra = {"modalities": ["text"]} if hibrida else {"voice": VOZES_REALTIME[aluno["voz"]]}
@@ -35,12 +51,7 @@ def montar_sessao(abordagem: str, aluno: dict) -> AgentSession:
         model="gpt-realtime-2.1",
         input_audio_transcription=AudioTranscription(model="gpt-4o-transcribe", language="pt"),
         input_audio_noise_reduction="near_field",
-        turn_detection=SemanticVad(
-            type="semantic_vad",
-            eagerness=eagerness(aluno.get("preferencias", [])),
-            create_response=True,
-            interrupt_response=True,
-        ),
+        turn_detection=deteccao_de_turno(aluno),
         **extra,
     )
     if not hibrida:
