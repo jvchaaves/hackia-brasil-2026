@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
 import { normalizarResumo, normalizarTopicos } from "@/src/components/aula/artefatos";
@@ -15,6 +16,7 @@ export default function AulaResponsavel({ params }: Props) {
 }
 
 async function Materiais({ params }: Props) {
+  await connection();
   const [responsavel, { alunoId, aulaId }] = await Promise.all([exigirResponsavel(), params]);
   if (![alunoId, aulaId].every(id => z.uuid().safeParse(id).success)) notFound();
   const dados = await aulaDoFilho(responsavel, alunoId, aulaId);
