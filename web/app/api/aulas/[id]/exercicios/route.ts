@@ -8,9 +8,9 @@
 // rota confirma e grava). Aberta é corrigida pelo gerar() de @/src/ia
 // (Claude → OpenAI → Ollama), com saída validada por zod: {correta, feedback}.
 // IA esgotada → correta=null e feedback legível; a resposta ainda é gravada.
-// Sessão: cookie `aluno_id`, com fallback `?aluno_id=` (mesmo padrão da rota
-// de conversa, T14). Aula de outro aluno → 403.
-import { cookies } from "next/headers";
+// Sessão (T25): cookie `aluno_id` obrigatório (401 sem ele); aula de outro
+// aluno → 403. Modo demo sem banco: ver ../../sessao.ts — lê o artefato do
+// dataset demo (T21) e não grava (gravado=false).
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { gerar } from "@/src/ia";
@@ -20,9 +20,10 @@ import {
   normalizarTexto,
   type Questao,
 } from "@/src/components/aula/artefatos";
-import { COOKIE_ALUNO } from "@/src/lib/sessao";
+import { demoSemBanco } from "@/src/lib/demo";
 import { supabaseServer } from "@/src/lib/supabase";
-import { buscarAula } from "@/src/components/aula/dados";
+import { buscarAula, listarArtefatos } from "@/src/components/aula/dados";
+import { alunoDaRequisicao } from "../../sessao";
 
 const Corpo = z.object({
   questao: z.union([z.number(), z.string().trim().min(1).max(500)]),
@@ -36,6 +37,7 @@ const CorrecaoSchema = z.object({
 
 const MSG = {
   dados: "Mande {questao: número da questão, resposta: texto}.",
+  semSessao: "Entre com seu aluno para responder os exercícios.",
   semAula: "Não achei essa aula.",
   outroAluno: "Essa aula é de outro aluno.",
   semExercicios: "Essa aula ainda não tem exercícios.",
@@ -49,16 +51,6 @@ function json(status: number, corpo: Record<string, unknown>) {
   return NextResponse.json(corpo, { status });
 }
 
-async function alunoDaSessao(req: NextRequest): Promise<string | null> {
-  try {
-    const c = (await cookies()).get(COOKIE_ALUNO)?.value;
-    if (c) return c;
-  } catch {
-    /* fora de contexto de request */
-  }
-  return req.nextUrl.searchParams.get("aluno_id") || null;
-}
-
 const SISTEMA_CORRETOR = `Você é o tutor de reforço que deu esta aula (6º ano do fundamental ao 3º do médio, Brasil).
 Corrija a resposta do aluno a um exercício aberto da aula.
 - "correta": true se a resposta estiver essencialmente certa (aceite respostas parciais boas, com a ideia certa); false se tiver erro relevante, estiver vazia ou fora do tema.
@@ -69,6 +61,11 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id: aulaId } = await params;
+
+  const alunoId = await alunoDaRequisicao();
+  if (!alunoId) {
+    return json(401, { ok: false, erro: "nao_autenticado", detalhe: MSG.semSessao });
+  }
 
   let corpo: z.infer<typeof Corpo>;
   try {
@@ -81,41 +78,23 @@ export async function POST(
 
   const aulaRes = await buscarAula(aulaId);
   if (!aulaRes.ok) {
-    return json(500, { ok: false, erro: "banco", detalhe: aulaRes.erro });
+    console.warn(`[exercicios] aula ${aulaId}: ${aulaRes.erro}`);
+    return json(503, { ok: false, erro: "banco", detalhe: MSG.banco });
   }
   if (!aulaRes.dados) {
     return json(404, { ok: false, erro: "sem_aula", detalhe: MSG.semAula });
   }
-  const alunoId = await alunoDaSessao(req);
-  if (
-    alunoId &&
-    aulaRes.dados.aluno_id &&
-    alunoId !== aulaRes.dados.aluno_id
-  ) {
+  if (aulaRes.dados.aluno_id !== alunoId) {
     return json(403, { ok: false, erro: "outro_aluno", detalhe: MSG.outroAluno });
   }
 
-  // Exercícios do artefato gerado pelo pós-aula (T13).
-  let questoes: Questao[] = [];
-  let db: ReturnType<typeof supabaseServer> | null = null;
-  try {
-    db = supabaseServer();
-  } catch {
-    db = null;
+  // Exercícios do artefato gerado pelo pós-aula (T13). listarArtefatos resolve
+  // banco real ou dataset demo (T21).
+  const artRes = await listarArtefatos(aulaId);
+  if (!artRes.ok) {
+    return json(503, { ok: false, erro: "banco", detalhe: MSG.banco });
   }
-  if (db) {
-    const { data, error } = await db
-      .from("aula_artefatos")
-      .select("conteudo")
-      .eq("aula_id", aulaId)
-      .eq("tipo", "exercicios")
-      .maybeSingle();
-    if (!error && data) {
-      questoes = normalizarExercicios(
-        (data as { conteudo?: unknown }).conteudo,
-      );
-    }
-  }
+  const questoes: Questao[] = normalizarExercicios(artRes.dados.get("exercicios"));
   if (questoes.length === 0) {
     return json(404, {
       ok: false,
@@ -177,9 +156,17 @@ export async function POST(
 
   // Grava em exercicios_respostas (spec 01: {aula, aluno, questao, resposta,
   // correta, feedback} → colunas *_id pela convenção da D13). Defensivo:
-  // tabela ausente ou sem aluno logado só impede a gravação, não a correção.
+  // banco ausente (modo demo) ou erro no insert só impede a gravação, não a correção.
   let gravado = false;
-  if (db && alunoId) {
+  let db: ReturnType<typeof supabaseServer> | null = null;
+  if (!demoSemBanco()) {
+    try {
+      db = supabaseServer();
+    } catch {
+      db = null;
+    }
+  }
+  if (db) {
     const { error } = await db.from("exercicios_respostas").insert({
       aula_id: aulaId,
       aluno_id: alunoId,
@@ -195,8 +182,6 @@ export async function POST(
     } else {
       gravado = true;
     }
-  } else if (!alunoId) {
-    console.warn("[exercicios] sem aluno logado; resposta não gravada");
   }
 
   return json(200, { ok: true, correta, feedback, gravado });

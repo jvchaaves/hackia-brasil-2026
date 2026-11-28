@@ -80,7 +80,8 @@ function ReferencialTeorico({ valor }: { valor: unknown }) {
   return <p className="text-sm">{String(valor)}</p>;
 }
 
-export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
+// O aluno vem do cookie no servidor (T25); o cliente não manda aluno_id.
+export function TreinarRedacao() {
   const router = useRouter();
   const [temaSel, setTemaSel] = useState(TEMAS[0]);
   const [temaLivre, setTemaLivre] = useState("");
@@ -125,7 +126,6 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
         body: JSON.stringify({
           tema,
           ...(modo === "foto" ? { imagem_base64: imagem } : { texto }),
-          ...(alunoId ? { aluno_id: alunoId } : {}),
         }),
       });
       const dados = (await resp.json()) as RespostaApi & { erro?: string };

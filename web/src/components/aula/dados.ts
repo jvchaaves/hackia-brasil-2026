@@ -24,6 +24,11 @@ export interface RespostaLinha {
   feedback: string | null;
 }
 
+/** 22P02 = invalid_text_representation (ex.: id que não é uuid): é "não existe", não erro de banco. */
+function idInvalido(error: { code?: string } | null): boolean {
+  return error?.code === "22P02";
+}
+
 /** supabaseServer() lança quando falta .env — aqui vira Resultado de erro. */
 function banco(): Resultado<SupabaseClient> {
   try {
@@ -45,6 +50,7 @@ export async function buscarAula(id: string): Promise<Resultado<Aula | null>> {
       )
       .eq("id", id)
       .maybeSingle();
+    if (idInvalido(error)) return ok(null);
     if (error) return falha(error.message);
     return ok((data as Aula | null) ?? null);
   } catch (e) {
@@ -65,6 +71,7 @@ export async function buscarDisciplina(
       .select("nome")
       .eq("id", id)
       .maybeSingle();
+    if (idInvalido(error)) return ok(null);
     if (error) return falha(error.message);
     return ok((data as { nome?: string } | null)?.nome ?? null);
   } catch (e) {
@@ -83,6 +90,7 @@ export async function listarArtefatos(
       .from("aula_artefatos")
       .select("tipo, conteudo")
       .eq("aula_id", aulaId);
+    if (idInvalido(error)) return ok(new Map());
     if (error) return falha(error.message);
     const mapa = new Map<TipoArtefato, unknown>();
     for (const a of (data ?? []) as ArtefatoLinha[]) {
@@ -108,6 +116,7 @@ export async function listarTranscricao(
       .select("quem, texto, instante_ms")
       .eq("aula_id", aulaId)
       .order("instante_ms", { ascending: true });
+    if (idInvalido(error)) return ok([]);
     if (error) return falha(error.message);
     const falas = ((data ?? []) as Fala[])
       .filter((f) => f && typeof f.texto === "string" && f.texto.trim())
@@ -129,6 +138,7 @@ export async function listarDuvidas(
       .from("aula_duvidas")
       .select("topico, nota")
       .eq("aula_id", aulaId);
+    if (idInvalido(error)) return ok([]);
     if (error) return falha(error.message);
     return ok((data ?? []) as DuvidaLinha[]);
   } catch (e) {
@@ -148,7 +158,9 @@ export async function listarRespostas(
       .from("exercicios_respostas")
       .select("questao, resposta, correta, feedback")
       .eq("aula_id", aulaId)
-      .eq("aluno_id", alunoId);
+      .eq("aluno_id", alunoId)
+      .order("criado_em", { ascending: true }); // cronológica: a última por questão vale
+    if (idInvalido(error)) return ok([]);
     if (error) return falha(error.message);
     return ok((data ?? []) as RespostaLinha[]);
   } catch (e) {
@@ -173,9 +185,12 @@ export async function listarRespostasDoAluno(
       .from("exercicios_respostas")
       .select("aula_id, questao, resposta, correta, feedback")
       .eq("aluno_id", alunoId)
+      .order("criado_em", { ascending: false })
       .limit(500);
+    if (idInvalido(error)) return ok([]);
     if (error) return falha(error.message);
-    return ok((data ?? []) as RespostaProgresso[]);
+    // As 500 mais recentes, devolvidas em ordem cronológica (a última por questão vale).
+    return ok(((data ?? []) as RespostaProgresso[]).reverse());
   } catch (e) {
     return falha(e);
   }

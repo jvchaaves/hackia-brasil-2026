@@ -6,13 +6,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { listarRedacoes, resolverAlunoId } from "@/src/redacao/supabase";
+import { exigirAlunoId } from "@/src/lib/sessao";
+import { listarRedacoes } from "@/src/redacao/supabase";
 import { TreinarRedacao } from "./treinar-redacao";
 
 export const metadata: Metadata = { title: "Treinar redação" };
 
-function dataDe(registro: { criado_em?: string; created_at?: string }): string {
-  const bruta = registro.criado_em ?? registro.created_at;
+function dataDe(registro: { criado_em?: string | null }): string {
+  const bruta = registro.criado_em;
   if (!bruta) return "";
   const d = new Date(bruta);
   return Number.isNaN(d.getTime())
@@ -25,19 +26,15 @@ function totalDe(correcao: unknown): string {
   return typeof total === "number" ? `${total}/1000` : "—";
 }
 
-async function CorpoRedacao({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
-  const sp = await searchParams;
-  const alunoParam = typeof sp?.aluno === "string" ? sp.aluno : null;
-  const alunoId = await resolverAlunoId(alunoParam);
+// Sessão (T25, revisão #7): só o cookie, via exigirAlunoId() (sem cookie →
+// /entrar; no modo demo, a aluna padrão). Nada de `?aluno=` na URL.
+async function CorpoRedacao() {
+  const alunoId = await exigirAlunoId();
   const historico = await listarRedacoes(alunoId);
 
   return (
     <>
-      <TreinarRedacao alunoId={alunoId} />
+      <TreinarRedacao />
 
       <section className="flex flex-col gap-3">
         <h2 className="titulo-secao">Histórico de redações</h2>
@@ -70,11 +67,7 @@ async function CorpoRedacao({
   );
 }
 
-export default function PaginaRedacao({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
+export default function PaginaRedacao() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 p-6">
       <header className="flex items-start justify-between gap-4">
@@ -98,7 +91,7 @@ export default function PaginaRedacao({
           <p className="text-sm text-muted-foreground">Carregando…</p>
         }
       >
-        <CorpoRedacao searchParams={searchParams} />
+        <CorpoRedacao />
       </Suspense>
     </main>
   );

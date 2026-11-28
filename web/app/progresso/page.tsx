@@ -94,16 +94,22 @@ async function Conteudo() {
 
   const aulasPorId = new Map(aulas.map((a) => [a.id, a]));
 
-  // Respostas agrupadas por aula.
-  const porAula = new Map<string, { certas: number; erradas: number }>();
+  // Respostas agrupadas por aula, uma por questão: vale a tentativa mais
+  // recente (a lista vem em ordem cronológica). Sem correção (IA fora) não
+  // sobrescreve um resultado já corrigido.
+  const ultimaPorQuestao = new Map<string, { aulaId: string; correta: boolean }>();
   if (respRes.ok) {
     for (const r of respRes.dados) {
-      if (!r.aula_id) continue;
-      const acc = porAula.get(r.aula_id) ?? { certas: 0, erradas: 0 };
-      if (r.correta === true) acc.certas += 1;
-      else if (r.correta === false) acc.erradas += 1;
-      porAula.set(r.aula_id, acc);
+      if (!r.aula_id || r.questao == null || typeof r.correta !== "boolean") continue;
+      ultimaPorQuestao.set(`${r.aula_id}|${r.questao}`, { aulaId: r.aula_id, correta: r.correta });
     }
+  }
+  const porAula = new Map<string, { certas: number; erradas: number }>();
+  for (const { aulaId, correta } of ultimaPorQuestao.values()) {
+    const acc = porAula.get(aulaId) ?? { certas: 0, erradas: 0 };
+    if (correta) acc.certas += 1;
+    else acc.erradas += 1;
+    porAula.set(aulaId, acc);
   }
 
   // Dúvidas e pontos de atenção por disciplina (via aula).

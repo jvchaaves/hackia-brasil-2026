@@ -7,16 +7,16 @@
 // gracioso: aula inexistente, sem dados, IA fora). O corpo é sempre texto legível
 // para o aluno, mesmo nos erros 4xx.
 //
-// Sessão (assumido, T15): o aluno vem do cookie `aluno_id` (src/lib/sessao.ts),
-// com fallback `?aluno_id=` na query. Se houver aluno e a aula for de outro → 403.
-// Sem aluno nenhum, a rota responde mesmo assim (demo; jurado testando por curl).
-import { cookies } from "next/headers";
+// Sessão (T25): cookie `aluno_id` obrigatório (401 sem ele); aula de outro aluno → 403.
+// Modo demo sem banco: ver ../../sessao.ts.
+// Dados (T25): lidos por src/components/aula/dados.ts, que já resolve banco real ou
+// dataset demo (T21), então o chat funciona sem Supabase na aula de meiose.
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { gerarStream } from "@/src/ia/stream";
-import { COOKIE_ALUNO } from "@/src/lib/sessao";
-import { supabaseServer } from "@/src/lib/supabase";
-import { sistemaConversa, type ContextoConversa, type DuvidaAula, type FalaTranscricao } from "@/src/prompts/conversa";
+import { buscarAula, buscarDisciplina, listarDuvidas, listarTranscricao } from "@/src/components/aula/dados";
+import { sistemaConversa, type ContextoConversa } from "@/src/prompts/conversa";
+import { alunoDaRequisicao } from "../../sessao";
 
 const Corpo = z.object({
   pergunta: z.string().trim().min(1).max(2000),
@@ -28,6 +28,7 @@ const Corpo = z.object({
 });
 
 const MSG = {
+  semSessao: "Entre com seu aluno para conversar com a aula.",
   semAula:
     "Ainda não tenho essa aula por aqui. Assim que ela acontecer e a transcrição chegar, eu consigo responder citando o que foi falado. Se quiser, marque uma aula sobre esse assunto!",
   semConteudo:
@@ -46,75 +47,11 @@ function texto(status: number, corpo: string) {
   });
 }
 
-type Erro = { code?: string; message?: string } | null;
-/** Tabela/coluna inexistente ou id que não é uuid: tratamos como "sem dados". */
-function erroDeDado(err: Erro): boolean {
-  if (!err) return false;
-  return ["42P01", "PGRST205", "42703", "22P02", "PGRST116"].includes(err.code ?? "") || /does not exist/.test(err.message ?? "");
-}
-
-async function alunoDaSessao(req: NextRequest): Promise<string | null> {
-  try {
-    const c = (await cookies()).get(COOKIE_ALUNO)?.value;
-    if (c) return c;
-  } catch {
-    /* fora de contexto de request: ignora */
-  }
-  return req.nextUrl.searchParams.get("aluno_id") || null;
-}
-
-interface AulaLinha {
-  id: string;
-  aluno_id: string | null;
-  disciplina_id: string | null;
-  tema: string | null;
-  horario: string | null;
-  plano: unknown;
-}
-
-async function carregarContexto(
-  aulaId: string,
-): Promise<{ aula: AulaLinha; ctx: ContextoConversa } | null> {
-  const db = supabaseServer(); // lança se faltar env → tratado pelo chamador
-
-  const { data: aula, error } = await db
-    .from("aulas")
-    .select("id, aluno_id, disciplina_id, tema, horario, plano")
-    .eq("id", aulaId)
-    .maybeSingle<AulaLinha>();
-  if (error) {
-    if (erroDeDado(error)) return null;
-    throw new Error(error.message);
-  }
-  if (!aula) return null;
-
-  // Opcionais: qualquer falha aqui vira lista vazia, não derruba a conversa.
-  const [falasR, duvidasR, discR] = await Promise.all([
-    db.from("aula_transcricao").select("quem, texto, instante_ms").eq("aula_id", aulaId).order("instante_ms", { ascending: true }),
-    db.from("aula_duvidas").select("topico, nota").eq("aula_id", aulaId),
-    aula.disciplina_id
-      ? db.from("disciplinas").select("nome").eq("id", aula.disciplina_id).maybeSingle<{ nome: string }>()
-      : Promise.resolve({ data: null, error: null }),
-  ]);
-  if (falasR.error) console.warn(`[conversa] aula_transcricao: ${falasR.error.message}`);
-  if (duvidasR.error) console.warn(`[conversa] aula_duvidas: ${duvidasR.error.message}`);
-
-  const falas = ((falasR.data ?? []) as FalaTranscricao[]).filter((f) => f?.texto);
-  return {
-    aula,
-    ctx: {
-      tema: aula.tema,
-      disciplina: (discR.data as { nome?: string } | null)?.nome ?? null,
-      horario: aula.horario ? new Date(aula.horario).toLocaleDateString("pt-BR") : null,
-      plano: aula.plano ?? null,
-      falas,
-      duvidas: (duvidasR.data ?? []) as DuvidaAula[],
-    },
-  };
-}
-
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+
+  const aluno = await alunoDaRequisicao();
+  if (!aluno) return texto(401, MSG.semSessao);
 
   let corpo: z.infer<typeof Corpo>;
   try {
@@ -125,20 +62,30 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return texto(400, MSG.pedidoInvalido);
   }
 
-  let carregado: Awaited<ReturnType<typeof carregarContexto>>;
-  try {
-    carregado = await carregarContexto(id);
-  } catch (e) {
-    // Sem Supabase configurado ou banco fora: resposta graciosa, não 500.
-    console.warn(`[conversa] sem dados da aula ${id}: ${(e as Error).message}`);
-    carregado = null;
-  }
-  if (!carregado) return texto(404, MSG.semAula);
+  // Banco fora ou id inválido: resposta graciosa (404), não 500.
+  const aulaRes = await buscarAula(id);
+  if (!aulaRes.ok) console.warn(`[conversa] sem dados da aula ${id}: ${aulaRes.erro}`);
+  const aula = aulaRes.ok ? aulaRes.dados : null;
+  if (!aula) return texto(404, MSG.semAula);
+  if (aula.aluno_id !== aluno) return texto(403, MSG.outroAluno);
 
-  const aluno = await alunoDaSessao(req);
-  if (aluno && carregado.aula.aluno_id && aluno !== carregado.aula.aluno_id) return texto(403, MSG.outroAluno);
+  // Opcionais: falha aqui vira lista vazia, não derruba a conversa.
+  const [falasR, duvidasR, discR] = await Promise.all([
+    listarTranscricao(aula.id),
+    listarDuvidas(aula.id),
+    buscarDisciplina(aula.disciplina_id),
+  ]);
+  if (!falasR.ok) console.warn(`[conversa] aula_transcricao: ${falasR.erro}`);
+  if (!duvidasR.ok) console.warn(`[conversa] aula_duvidas: ${duvidasR.erro}`);
 
-  const { ctx } = carregado;
+  const ctx: ContextoConversa = {
+    tema: aula.tema,
+    disciplina: discR.ok ? discR.dados : null,
+    horario: aula.horario ? new Date(aula.horario).toLocaleDateString("pt-BR") : null,
+    plano: (aula as { plano?: unknown }).plano ?? null,
+    falas: falasR.ok ? falasR.dados : [],
+    duvidas: duvidasR.ok ? duvidasR.dados : [],
+  };
   if (ctx.falas.length === 0 && !ctx.plano) return texto(200, MSG.semConteudo);
 
   const deltas = gerarStream({
