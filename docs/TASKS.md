@@ -7,16 +7,24 @@
 | ID | Tarefa | Estado | Dono | Arquivos reservados | Prazo |
 | --- | --- | --- | --- | --- | --- |
 | T01 | Criar repo no GitHub, primeiro commit com as specs, convidar o time | livre | | `/` | 9h30 |
-| T02 | Esqueleto da stack rodando localmente + `.env` copiado | livre | | _definir_ | 9h50 |
-| T03 | Adaptador de IA (Claude → OpenAI → Ollama) com retry | livre | | _definir_ | 10h20 |
-| T04 | Fluxo principal da demo, ponta a ponta (feio) | livre | | _definir_ | 12h30 |
+| T02 | Esqueleto da stack rodando localmente + `.env` copiado | em andamento | Bruno/Devin-frontend | `web/package.json`, `web/tsconfig.json`, `web/next.config.*`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/src/lib/**`, `.env.example`, `web/tailwind*`, `web/components.json` | 9h50 |
+| T03 | Adaptador de IA (Claude → OpenAI → Ollama) com retry | livre | Bruno/Devin-ia | `web/src/ia/**`, `web/src/prompts/**` | 10h20 |
+| T04 | Fluxo principal da demo, ponta a ponta (feio) — dividida em T12–T14 | dividida | Bruno | ver T12–T14 | 12h30 |
 | T05 | Dados fictícios realistas para a demo | livre | | _definir_ | 11h30 |
-| T06 | Interface da demo | livre | | _definir_ | 14h30 |
+| T06 | Interface da demo — dividida em T15–T18 | dividida | Bruno | ver T15–T18 | 14h30 |
 | T07 | Deploy (Vercel) ou túnel (ngrok) testado | livre | | _definir_ | 15h00 |
 | T08 | README para jurado (3 comandos) + declaração de ferramentas | livre | | `README.md` | 15h30 |
 | T09 | Vídeo da demo (plano B) | livre | | — | 15h30 |
 | T10 | Documento de submissão | livre | | `docs/SUBMISSAO.md` | 15h45 |
 | T11 | Pitch: roteiro + ensaio com cronômetro | livre | | `specs/04-demo-e-pitch.md` | 16h15 |
 | V1–V13 | Frente do João, chamada e voz. Detalhe em `docs/frentes/joao-chamada-e-voz.md` | livre | João/Devin | `agente/`, `web/app/api/chamada/`, `web/src/chamada/` | V8 até 13h |
+| T12 | Preparador: consome `aula.agendada`, gera `aulas.plano` (spec 03), transiciona para `preparada` | livre | Bruno/Devin-ia | `web/src/ia/preparador*`, `web/src/prompts/preparador*`, `web/app/api/workers/preparador/**` | 11h00 |
+| T13 | Pós-aula: consome `aula.concluida`, gera artefatos em `aula_artefatos`, transiciona `entregue` (spec 06) | livre | Bruno/Devin-ia | `web/src/ia/pos-aula*`, `web/src/prompts/pos-aula*`, `web/app/api/workers/pos-aula/**` | 12h00 |
+| T14 | Conversar com a aula: rota com streaming que cita trecho e instante (spec 07) | livre | Bruno/Devin-ia | `web/app/api/aulas/[id]/conversa/**`, `web/src/prompts/conversa*` | 13h00 |
+| T15 | Site base: login demo, Início, Marcar aula, Minhas aulas (spec 07) | livre | Bruno/Devin-frontend | `web/app/**` (menos `api/` e `aulas/**`), `web/src/components/**` | 12h30 |
+| T16 | Tela da aula: tópicos, resumo, slides, exercícios interativos, transcrição + Meu progresso | livre | Bruno/Devin-frontend | `web/app/aulas/**` (menos `sala/`), `web/app/progresso/**` | 14h00 |
+| T17 | Chat "conversar com a aula" no front + mic com `gpt-4o-transcribe` | livre | Bruno/Devin-frontend | `web/src/components/conversa/**`, `web/app/api/transcricao/**` | 14h00 |
+| T18 | Redação: adaptador `CorretorRedacao` (TutorIA + Simulada) + rota e tela (D04, spec 07) | livre | Bruno/Devin-integracoes | `web/src/redacao/**`, `web/app/api/redacao/**`, `web/app/redacao/**` | 14h00 |
+| T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | bloqueado | Bruno/Devin-frontend | `web/app/aulas/[id]/sala/**` | 15h00 |
 
-Divida T04 e T06 em subtarefas assim que a arquitetura estiver fechada.
+T04 e T06 divididas; T19 espera o contrato dos eventos do quadro (frente do Marcello).

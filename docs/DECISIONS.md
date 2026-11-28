@@ -39,7 +39,13 @@ _Consequência:_ o adaptador de IA tem essas três implementações, nesta ordem
 _Por quê:_ regra do evento (a organização pode pedir o histórico de commits).
 _Consequência:_ esta pasta fica sem `git init` até lá.
 
-<!-- Pendente: D08 contratos (eventos do quadro, plano da aula, tabelas), fechados às 9h20 -->
+**D11 · 28/11 · Bruno/Devin**: stack consolidada — Next.js (App Router, TypeScript) na Vercel, Supabase (Postgres), Tailwind + shadcn/ui no site, npm como gerenciador.
+_Por quê:_ só formaliza o que já estava decidido em D06 (Vercel/Supabase) e na spec 07 (Next.js); o esqueleto (T02) precisa disso para nascer.
+_Consequência:_ qualquer lib fora disso exige entrada aqui antes de instalar.
+
+**D08 · 28/11 · Bruno/Devin**: contratos da frente do Bruno (site, preparador, pós-aula). Tabelas e máquina de estados: nomes fixos da spec 01. `aulas.plano` (JSON): campos da spec 03 (`objetivos`, `ponte_com_a_escola`, `roteiro`, `desenhos_previstos`, `perguntas_checagem`, `glossario`, `fontes`, `duvidas_anteriores`). `aula_artefatos.tipo` ∈ `topicos | resumo | exercicios | slides | pontos_de_atencao`. Eventos consumidos pelos workers: `aula.agendada` (preparador) e `aula.concluida` (pós-aula), publicados por `transicionar` na tabela `eventos` com `processado_em`. `CorretorRedacao`: contrato da D04. Eventos do quadro continuam pendentes com João/Marcello.
+_Por quê:_ destravar os agentes sem reunião; tudo já está nas specs.
+_Consequência:_ mudança nesses nomes só com nova entrada aqui.
 
 **D00 · 27/11 · Claude (a confirmar pelo João)**: a regra "nenhum SDK de IA fora do adaptador, fallback Claude → OpenAI → Ollama" do AGENTS.md vale para chamadas de texto (triagem, preparador, pós-aula, conversa com a aula). O caminho de voz ao vivo (spec 04) usa os plugins do LiveKit direto; ali o fallback é trocar a abordagem de voz, não cair para Ollama.
 _Por quê:_ não existe Ollama em tempo real com interrupção; uma camada extra só atrapalharia a latência.
