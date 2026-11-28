@@ -66,7 +66,7 @@ async function CorpoRedacao() {
             </h1>
           </div>
           <p className="text-sm text-muted-foreground">
-            Escreva ou mande a foto da redação. O Sápio corrige nas 5
+            Escreva ou mande a foto da redação. O Sapio corrige nas 5
             competências do ENEM e explica cada nota, em até 2 minutos.
           </p>
           <ul

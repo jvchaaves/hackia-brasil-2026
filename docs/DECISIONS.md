@@ -7,7 +7,7 @@
 
 - **Evento novo no tópico `mascote`** (por cima da D08/D15): `{"tipo": "cenario", "fundo": "lousa|quadro_branco|projetor|biblioteca|nenhum"}`. `tipo` é obrigatório; o evento de estado `{"estado": ...}` não muda. Tipos e validação em `web/src/mascote/tipos.ts` (`validarEventoCenario`, `FUNDOS`). `/tutor/<aula>` troca o fundo com crossfade de 600 ms (na hora com menos estímulo); `?fundo=` vale até o primeiro evento.
 - **Agente:** `cenario_da_disciplina(disciplina)` em `agente/ferramentas.py`: Matemática/Física/Química → `lousa`; Biologia/Ciências → `projetor`; Português/Redação/Literatura/História/Geografia/Filosofia/Sociologia/Inglês → `biblioteca`; outra → `quadro_branco` (sem acento e caixa). Publica (`Canal.cenario`) ao entrar na sala, quando a página do mascote entra/reconecta (0,5 s depois) e em `novo_tema` com outra disciplina. Ferramenta `mudar_cenario(fundo)` para a conversa trocar (redação → biblioteca, slide/gráfico → projetor). A troca vai para o log da aula como `{"evento": "cenario"}` (não vai ao banco).
-- **Marca:** a coruja é a logo (círculo + "Sápio" em texto) na nav, no cartão do resumo, no favicon e nos ícones; urucum `#EA6A2F` é cor de destaque. Substitui a parte "coruja é personagem, não logo" de `559e08b` (`web/DESIGN.md`, "Marca").
+- **Marca:** a coruja é a logo (círculo + "Sapio" em texto) na nav, no cartão do resumo, no favicon e nos ícones; urucum `#EA6A2F` é cor de destaque. Substitui a parte "coruja é personagem, não logo" de `559e08b` (`web/DESIGN.md`, "Marca").
 
 **D25 · 28/11 · Bruno/Devin-frontend**: cartão de resumo da aula em imagem, para o WhatsApp.
 

@@ -537,7 +537,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
               <Metrica
                 rotulo="Dúvidas"
                 valor={String(duvidasFiltro.length)}
-                detalhe="anotadas pelo Sápio"
+                detalhe="anotadas pelo Sapio"
                 Icone={CircleHelp}
                 cor="bg-tutor-rosa/40 text-red-700"
               />

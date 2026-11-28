@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Tema do Sápio — ver web/DESIGN.md ("Marca" e "Paleta").
+ * Tema do Sapio — ver web/DESIGN.md ("Marca" e "Paleta").
  * Base pastel (azul #5880F1 / teal #77C7C1 / amarelo #FFE080), primary um tom
  * abaixo (#476EE4) para contraste com texto branco. Marca (D26): tinta #1C2735
  * nos títulos, creme #FFF9E7 atrás da coruja e urucum #EA6A2F como um único
@@ -59,7 +59,7 @@
   --tutor-rosa: #ffc7c7;
   --tutor-tinta-suave: #597080;
 
-  /* Marca Sápio (D26) */
+  /* Marca Sapio (D26) */
   --marca-tinta: #1c2735;
   --marca-creme: #fff9e7;
   --marca-urucum: #ea6a2f;
@@ -236,7 +236,7 @@
   }
 }
 
-/* Marca Sápio na interface (web/DESIGN.md, "Marca"). */
+/* Marca Sapio na interface (web/DESIGN.md, "Marca"). */
 @layer components {
   /* Coruja no círculo creme com o anel em degradê, como na nav. */
   .coruja-selo {

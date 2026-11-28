@@ -1,4 +1,4 @@
-// Logo Sápio (palavra) em SVG inline: vai igual para a página e para o cartão do resumo,
+// Logo Sapio (palavra) em SVG inline: vai igual para a página e para o cartão do resumo,
 // cuja captura (foreignObject) não busca arquivo externo. As letras seguem `currentColor`;
 // o acento é urucum por padrão. Mestres e ícones em `public/marca/` (web/DESIGN.md, "Marca").
 
@@ -10,12 +10,12 @@ const LETRAS =
 const ACENTO =
   "M157 59.2 L186.09 42.4 A15 15 0 1 0 165.6 21.91 L148.8 51 A6 6 0 0 0 157 59.2 Z";
 
-/** A palavra "sápio". Altura pelo `className` (ex.: `h-8 w-auto`); a largura segue a proporção. */
+/** A palavra "sapio". Altura pelo `className` (ex.: `h-8 w-auto`); a largura segue a proporção. */
 export function Marca({
   className,
   style,
   acento = URUCUM,
-  titulo = "Sápio",
+  titulo = "Sapio",
 }: {
   className?: string;
   style?: React.CSSProperties;

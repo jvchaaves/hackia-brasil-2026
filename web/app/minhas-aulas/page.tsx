@@ -107,7 +107,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
             <p className="mt-1 text-sm text-muted-foreground">
               {aulasRes.ok && aulasRes.dados.length > 0
                 ? `${aulasRes.dados.length} aula${aulasRes.dados.length === 1 ? "" : "s"} · toque numa aula para ver o material`
-                : "Suas aulas com o Sápio, da mais recente à mais antiga."}
+                : "Suas aulas com o Sapio, da mais recente à mais antiga."}
             </p>
           </div>
           <Button asChild size="sm" className="shrink-0">

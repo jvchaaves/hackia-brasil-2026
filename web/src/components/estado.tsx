@@ -6,7 +6,7 @@ import { CircleAlert, TriangleAlert } from "lucide-react";
 // tela. Visual em web/DESIGN.md: tintas pastel, cantos arredondados, tom
 // caloroso. Detalhe técnico fica recolhido para não assustar o aluno.
 
-/** A coruja do Sápio no círculo creme (web/DESIGN.md, "Marca"). Decorativa. */
+/** A coruja do Sapio no círculo creme (web/DESIGN.md, "Marca"). Decorativa. */
 export function Coruja({ className = "size-12" }: { className?: string }) {
   return (
     <span className={`coruja-selo ${className}`} aria-hidden>

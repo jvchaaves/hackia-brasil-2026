@@ -15,7 +15,7 @@ export default function NaoEncontrada() {
           Essa página <span className="risco-urucum">sumiu</span> do caderno
         </h1>
         <p className="text-sm text-muted-foreground">
-          O link pode estar errado ou a aula não é sua. Volte ao início e o Sápio
+          O link pode estar errado ou a aula não é sua. Volte ao início e o Sapio
           te mostra o caminho.
         </p>
       </div>

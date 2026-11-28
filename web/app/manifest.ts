@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 // Ícones de app: a coruja, que é a marca (public/mascote/; web/DESIGN.md, "Marca").
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Sápio",
-    short_name: "Sápio",
-    description: "Sápio, tutor digital de reforço escolar por voz.",
+    name: "Sapio",
+    short_name: "Sapio",
+    description: "Sapio, tutor digital de reforço escolar por voz.",
     start_url: "/",
     display: "standalone",
     background_color: "#FFF9E7",

@@ -24,7 +24,7 @@ export default function EntrarPage({
     <BannerDemo />
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
       <div className="text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Sápio</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Sapio</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Demo: escolha um aluno de teste para entrar.
         </p>

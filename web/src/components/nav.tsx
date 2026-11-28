@@ -36,7 +36,7 @@ export function Nav({
         >
           <Link
             href="/"
-            aria-label="Sápio, início"
+            aria-label="Sapio, início"
             className="group/logo flex shrink-0 items-center gap-2.5 rounded-full pr-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <span className="grad-tutor relative flex size-9 items-center justify-center rounded-full p-[2px] shadow-[0_2px_10px_rgb(71_110_228/0.3)]">
@@ -52,7 +52,7 @@ export function Nav({
               </span>
             </span>
             <span className="text-[1.05rem] leading-none font-bold tracking-tight text-[#1C2735]">
-              Sápio
+              Sapio
             </span>
           </Link>
           <nav

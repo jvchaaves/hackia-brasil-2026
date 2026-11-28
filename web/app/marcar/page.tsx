@@ -114,7 +114,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
             Marcar <span className="risco-urucum">aula</span>
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Três passos e o Sápio prepara tudo pra você.
+            Três passos e o Sapio prepara tudo pra você.
           </p>
         </header>
 
@@ -403,7 +403,7 @@ async function PassoHorario({
             </li>
             <li className="flex items-center gap-2">
               <Sparkles className="size-4 text-tutor-teal-forte" aria-hidden />{" "}
-              O Sápio prepara o plano com o material da sua escola.
+              O Sapio prepara o plano com o material da sua escola.
             </li>
           </ul>
         }

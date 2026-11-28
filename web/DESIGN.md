@@ -1,4 +1,4 @@
-# DESIGN — site do aluno (Sápio)
+# DESIGN — site do aluno (Sapio)
 
 Linguagem visual do site do aluno. Inspirada no **Teachy** (edtech BR de IA para
 professores), com identidade própria: educacional, calorosa e confiável para
@@ -24,7 +24,7 @@ da home, 28/11) + Brandfetch (paleta antiga da marca) — listado no fim.
   (`box-shadow: none` predominante) — o volume vem de cor e tintas pastel,
   não de sombra.
 
-## Identidade própria (Sápio)
+## Identidade própria (Sapio)
 
 Mesma família do Teachy (edtech amigável), mas com personalidade de **tutor
 companheiro**: menos "plataforma de gestão", mais "alguém que te espera pra
@@ -106,20 +106,20 @@ leve nos cards clicáveis, spinner/dots existentes mantidos, destaque de âncora
 - `https://brandfetch.com/teachy.app` — paleta histórica da marca
   (`#69BEBA`, `#FFCEAB`, `#0F151A`), usada só como referência secundária.
 
-## Marca (a coruja Sápio)
+## Marca (a coruja Sapio)
 
-- **A coruja é a marca e o personagem.** A mesma coruja de feltro (`public/mascote/`) que dá a aula no Meet é a logo do site: num círculo com o degradê `grad-tutor` e fundo creme, ao lado do nome **"Sápio"** em texto (Quicksand bold, cor tinta). Vale para a navegação, o cartão do resumo, o favicon e os ícones do app.
-- **Nome:** sempre "Sápio", com acento. Não use "Tutor digital" como nome do produto (pode aparecer como descrição: "Sápio, tutor digital de reforço escolar").
+- **A coruja é a marca e o personagem.** A mesma coruja de feltro (`public/mascote/`) que dá a aula no Meet é a logo do site: num círculo com o degradê `grad-tutor` e fundo creme, ao lado do nome **"Sapio"** em texto (Quicksand bold, cor tinta). Vale para a navegação, o cartão do resumo, o favicon e os ícones do app.
+- **Nome:** sempre "Sapio", sem acento. Não use "Tutor digital" como nome do produto (pode aparecer como descrição: "Sapio, tutor digital de reforço escolar").
 - **Cores da marca:**
 
 | Cor | Valor | Uso |
 | --- | --- | --- |
-| Tinta | `#1C2735` | o nome "Sápio"; `theme_color` do manifesto (é a `--tinta` do quadro) |
+| Tinta | `#1C2735` | o nome "Sapio"; `theme_color` do manifesto (é a `--tinta` do quadro) |
 | Creme | `#FFF9E7` | fundo do círculo da coruja e do manifesto (`--tutor-creme`) |
 | Urucum | `#EA6A2F` | **cor de destaque**: um detalhe por tela (selo, sublinhado, ícone ativo). Não é cor de texto corrido |
 
 - **Arquivos:** na interface, a coruja é `/mascote/mascote-256.png` via `next/image` (nav). No cartão do resumo (D25), ela vai como data: URL (`src/mascote/coruja-dataurl.ts`, WebP de 160 px, só cabeça e gola), porque o JPEG sai de um SVG `foreignObject` que não busca imagem de fora. Ícones em `app/` (convenção do Next): `favicon.ico` (16–64 px) e `icon.png` são a cabeça da coruja num círculo creme; `apple-icon.png` é o busto em fundo creme, sem transparência; `manifest.ts` aponta para `public/mascote/mascote-{64,256,512}.png`.
-- **Na interface do aluno (T46):** tokens `--marca-tinta`, `--marca-creme` e `--marca-urucum` em `app/globals.css` (classes `text-tinta`, `bg-creme`, `bg-urucum`). Títulos de página (`h1`) em tinta. O detalhe de urucum de cada tela é o traço à mão sob uma palavra do título (`.risco-urucum`); na aula, é o ponto no item ativo do índice (pílula em tinta). Fora do nome "Sápio" na nav, nada mais em urucum. A coruja aparece no círculo creme (`.coruja-selo`, componente `Coruja` em `src/components/estado.tsx`) na capa da home, nos estados vazio e carregando e na página 404. Nos textos, quem prepara, corrige e responde é "o Sápio" (antes, "o tutor").
+- **Na interface do aluno (T46):** tokens `--marca-tinta`, `--marca-creme` e `--marca-urucum` em `app/globals.css` (classes `text-tinta`, `bg-creme`, `bg-urucum`). Títulos de página (`h1`) em tinta. O detalhe de urucum de cada tela é o traço à mão sob uma palavra do título (`.risco-urucum`); na aula, é o ponto no item ativo do índice (pílula em tinta). Fora do nome "Sapio" na nav, nada mais em urucum. A coruja aparece no círculo creme (`.coruja-selo`, componente `Coruja` em `src/components/estado.tsx`) na capa da home, nos estados vazio e carregando e na página 404. Nos textos, quem prepara, corrige e responde é "o Sapio" (antes, "o tutor").
 - **Tamanho mínimo:** o círculo com 32 px (na nav, 36 px). Abaixo disso, só a cabeça (favicon).
 - **Não faça:** trocar a coruja por outro desenho ou pela logo em letras antiga (`public/marca/`, `src/components/marca.tsx` ficaram sem uso), recortar a coruja sem o círculo, ou esticar a imagem.
 

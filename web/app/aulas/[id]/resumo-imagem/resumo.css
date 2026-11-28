@@ -40,7 +40,7 @@
   align-items: center;
   justify-content: space-between;
 }
-/* A marca: a coruja num círculo (data: URL, sai no JPEG) + "Sápio" em texto, na cor do texto em volta. */
+/* A marca: a coruja num círculo (data: URL, sai no JPEG) + "Sapio" em texto, na cor do texto em volta. */
 .rs-marca {
   display: flex;
   flex: none;

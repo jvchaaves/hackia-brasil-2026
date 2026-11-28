@@ -95,7 +95,7 @@ export function CartaoResumo({ dados }: { dados: DadosCartao }) {
   );
 }
 
-/** Coruja no círculo + "Sápio". A coruja vai como data: URL: o JPEG (foreignObject) não busca imagem fora dele. */
+/** Coruja no círculo + "Sapio". A coruja vai como data: URL: o JPEG (foreignObject) não busca imagem fora dele. */
 function Marca() {
   return (
     <span className="rs-marca">
@@ -103,7 +103,7 @@ function Marca() {
         {/* eslint-disable-next-line @next/next/no-img-element -- data: URL embutida, precisa sair na captura */}
         <img src={CORUJA_DATA_URL} alt="" width={80} height={80} />
       </span>
-      <span className="rs-nome">Sápio</span>
+      <span className="rs-nome">Sapio</span>
     </span>
   );
 }

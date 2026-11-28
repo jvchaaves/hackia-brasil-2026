@@ -140,7 +140,7 @@ async function Conteudo() {
             Olá, <span className="risco-urucum">{primeiroNome}</span>!
           </h1>
           <p className="mt-1 text-muted-foreground">
-            O Sápio está por aqui. Bora aprender?
+            O Sapio está por aqui. Bora aprender?
           </p>
         </header>
 
@@ -246,7 +246,7 @@ async function Conteudo() {
                         Nenhuma aula marcada
                       </p>
                       <p className="mt-1 text-sm opacity-90">
-                        Que tal marcar a próxima? O Sápio prepara o material pra
+                        Que tal marcar a próxima? O Sapio prepara o material pra
                         você.
                       </p>
                     </div>

@@ -15,12 +15,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Sápio",
-    template: "%s · Sápio",
+    default: "Sapio",
+    template: "%s · Sapio",
   },
-  applicationName: "Sápio",
+  applicationName: "Sapio",
   description:
-    "Sápio, tutor digital de reforço escolar: marque a aula e aprenda por voz com um tutor de IA.",
+    "Sapio, tutor digital de reforço escolar: marque a aula e aprenda por voz com um tutor de IA.",
 };
 
 export const viewport: Viewport = {
