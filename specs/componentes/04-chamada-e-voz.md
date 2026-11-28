@@ -16,7 +16,7 @@
    - Tudo atrás de uma interface `PresencaNaChamada` (`entrar`, `sair`, `status`), para trocar depois pelas APIs oficiais.
 2. **Agente de voz (Python, LiveKit Agents):** entra na sala do LiveKit da aula.
    - Ouvir e pensar: `openai.realtime.RealtimeModel(model="gpt-realtime-2.1", modalities=["text"])` (plugin com chave própria, D11).
-   - Falar: `elevenlabs.TTS(model="eleven_flash_v2_5")`, com voz em português.
+   - Falar: `elevenlabs.TTS(model="eleven_flash_v2_5")`, em português, na voz que o aluno escolheu: feminina ou masculina (D11).
    - Turn detection: `semantic_vad` com `eagerness="high"` e `interrupt_response=True`; a preferência `mais_tempo` usa `eagerness="low"`. `input_audio_transcription` ligado, para alimentar `aula_transcricao` (D11).
    - Interrupção: a detecção de fala do Realtime corta a fala da ElevenLabs quando o aluno começa a falar.
    - Contexto inicial: o plano da aula (spec 03, `contexto_agente`), o nome do aluno, as preferências e o modo.

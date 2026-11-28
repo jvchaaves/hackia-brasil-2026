@@ -9,7 +9,7 @@ _Consequência:_
 
 - Agente usa o **plugin OpenAI** com chave própria: `openai.realtime.RealtimeModel(model="gpt-realtime-2.1", modalities=["text"])`. Não usa LiveKit Inference — a V1 roda sem o projeto LiveKit Cloud.
 - **Dispatch automático**: o agente entra sem `agent_name`, em toda sala nova; o orquestrador não chama CreateDispatch.
-- TTS: `elevenlabs.TTS(model="eleven_flash_v2_5", voice_id=<a escolher>)`. A chave vai em `ELEVEN_API_KEY` (o plugin lê esse nome; `ELEVENLABS_API_KEY` não funciona).
+- TTS: `elevenlabs.TTS(model="eleven_flash_v2_5", voice_id=...)`. **A voz é escolha do aluno** (João, 28/11): `alunos.preferencias.voz` ∈ `feminina` (Alice, `Xb7hH8MSUJpSbSDYk0k2`) | `masculina` (Will, `bIHbv24MWmeRgasZH58o`); padrão `feminina`. Sem banco, o agente lê `TUTOR_VOZ`. A chave vai em `ELEVEN_API_KEY` (o plugin lê esse nome); o `.env` guarda também `ELEVENLABS_API_KEY`, com o mesmo valor.
 - Turn detection: `semantic_vad` com `eagerness="high"` e `interrupt_response=True`. A preferência `mais_tempo` (spec 10) troca para `eagerness="low"`. `input_audio_transcription` ligado — é ele que alimenta `aula_transcricao` com a fala do aluno.
 - Orquestrador cria o bot do Recall **agendado** (`join_at` = horário da aula −15 s) quando a aula vira `preparada`. Aula remarcada → recria o bot. Sem cron nem polling.
 - **Aluno sai do Meet:** participant-leave → aula vai para `interrompida` e o agente aguarda; 3 minutos sem volta → `PresencaNaChamada.sair()` e oferta de remarcar no WhatsApp.

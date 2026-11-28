@@ -24,6 +24,7 @@ Os limites exatos de cada plano são decisão de negócio e ficam em aberto. No 
 **Aluno (plano individual ou dentro da escola):**
 - preferências de aprendizagem (spec 10);
 - modo preferido, socrático ou explicativo, e ritmo;
+- voz do tutor: feminina ou masculina (D11);
 - interesses, para o tutor usar em exemplos (futebol, música, jogos);
 - no plano individual, o aluno ou o responsável informa a escola, a série e o livro, ou envia o material.
 
