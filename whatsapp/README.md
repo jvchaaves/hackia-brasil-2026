@@ -19,3 +19,19 @@ No domingo, a partir das 18h de Brasília, o worker enfileira um resumo por resp
 Quarenta e oito horas após concluir uma aula, o worker enfileira duas perguntas de revisão. Usa as checagens do plano, exercícios abertos ou perguntas sobre o tema. Para menores de 12 anos, as perguntas vão ao responsável com consentimento vigente. A revisão expira após 24 horas na janela de envio e só entra uma vez na fila por aula e telefone.
 
 As confirmações do site e os avisos usam a fila `whatsapp_envios`. Um aviso volta à fila se o processo sair antes de registrar a confirmação de envio. Uma queda após a aceitação pelo WhatsApp pode gerar uma nova tentativa do mesmo aviso. Mantenha um processo por chip. O diretório local de autenticação fica fora do Git.
+
+## Teste local com um contato autorizado
+
+O worker usa uma biblioteca não oficial do WhatsApp. Prefira uma conta dedicada de teste. Para um teste restrito, use um terminal privado e uma instância local do site com banco e dados fictícios. Confira a configuração antes de vincular o aparelho.
+
+| Variável | Valor no teste |
+| --- | --- |
+| `WHATSAPP_MODO_TESTE` | `1` |
+| `WHATSAPP_SITE_URL` | `http://127.0.0.1:3000`, com a porta do site local |
+| `WHATSAPP_TESTE_TELEFONE` | Um número autorizado em E.164, diferente da conta vinculada |
+| `WHATSAPP_TESTE_PREFIXO` | `TUTOR-` seguido de 8 a 24 letras maiúsculas ou dígitos aleatórios |
+| `WHATSAPP_TESTE_ENVIAR` | `0` para a primeira etapa. Use `1` apenas para o teste de resposta |
+
+Com `0`, peça ao contato autorizado para enviar o prefixo seguido de um espaço e uma mensagem fictícia. O worker registra apenas que recebeu a mensagem de teste. A fila de avisos fica desligada e o site não é chamado. Com `1` e o token local configurado no worker e no site, o destinatário recebe até dez respostas por execução. A fila continua desligada.
+
+O QR usa um perfil temporário para cada execução. O worker dura até dez minutos. Ao terminar, encerre com Ctrl+C e, no celular, remova a sessão em **WhatsApp → Aparelhos conectados**. Para mudar as flags, encerre e desvincule a sessão anterior antes de iniciar outra.
