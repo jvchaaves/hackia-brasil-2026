@@ -20,7 +20,7 @@
 | V1–V13 | Frente do João, chamada e voz. Detalhe em `docs/frentes/joao-chamada-e-voz.md` | livre | João/Devin | `agente/`, `web/app/api/chamada/`, `web/src/chamada/` | V8 até 13h |
 | T12 | Preparador: consome `aula.agendada`, gera `aulas.plano` (spec 03), transiciona para `preparada` | em andamento | Bruno/Claude | `web/src/ia/preparador*`, `web/src/prompts/preparador*`, `web/app/api/workers/preparador/**` | 11h00 |
 | T13 | Pós-aula: consome `aula.concluida`, gera artefatos em `aula_artefatos`, transiciona `entregue` (spec 06) | em andamento | Bruno/Claude | `web/src/ia/pos-aula*`, `web/src/prompts/pos-aula*`, `web/app/api/workers/pos-aula/**` | 12h00 |
-| T14 | Conversar com a aula: rota com streaming que cita trecho e instante (spec 07) | em andamento | Bruno/Claude | `web/app/api/aulas/[id]/conversa/**`, `web/src/prompts/conversa*` | 13h00 |
+| T14 | Conversar com a aula: rota com streaming que cita trecho e instante (spec 07) | feito | Bruno/Claude | `web/app/api/aulas/[id]/conversa/**`, `web/src/prompts/conversa*` | 13h00 |
 | T15 | Site base: login demo, Início, Marcar aula, Minhas aulas (spec 07) | feito | Bruno/Devin-frontend | `web/app/**` (menos `api/` e `aulas/**`), `web/src/components/**` | 12h30 |
 | T16 | Tela da aula: tópicos, resumo, slides, exercícios interativos, transcrição + Meu progresso | livre | Bruno/Devin-frontend | `web/app/aulas/**` (menos `sala/`), `web/app/progresso/**` | 14h00 |
 | T17 | Chat "conversar com a aula" no front + mic com `gpt-4o-transcribe` | livre | Bruno/Devin-frontend | `web/src/components/conversa/**`, `web/app/api/transcricao/**` | 14h00 |

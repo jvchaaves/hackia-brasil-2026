@@ -10,7 +10,7 @@
 - `web/` sobe com `npm run dev`; build e lint verdes
 
 ## Em andamento
-- T12+T13 workers preparador/pós-aula e T14 conversar (Bruno/Claude)  · banco/seed do Meireles é pré-requisito das telas mostrarem dados
+- T12+T13 workers preparador/pós-aula (Bruno/Claude)  · banco/seed do Meireles é pré-requisito das telas mostrarem dados
 
 ## Bloqueios / precisa de alguém
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
@@ -21,6 +21,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Bruno/Claude · T14 feito: `POST /api/aulas/<id>/conversa` streaming texto puro via `gerarStream()` (novo `src/ia/stream.ts`, mesmo fallback de provedores), cita trecho/instante, fallbacks graciosos (aula inexistente, sem dados, IA fora).
 - 28/11 · Devin · D08 (contratos entre frentes) e D11 (decisões da voz) fechados; spec 04 e desenho alinhados à D10/D11; meta de latência: <1,5 s P50 na sala própria, ~2,5 s no Meet.
 - 28/11 · João/Claude · primeiro commit às 09:22; time convidado no GitHub. Plano da frente do João em `docs/frentes/joao-chamada-e-voz.md` (V1 a V13).
 - 28/11 · Bruno/Devin · T18 feito: `CorretorRedacao` (TutorIA+Simulada, retry+fallback provado com TutorIA fora), `POST /api/redacao/{correcao,ocr}`, tela `/redacao` com foto de redação e resultado por competência.
