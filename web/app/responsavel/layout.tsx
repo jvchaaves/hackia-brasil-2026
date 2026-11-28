@@ -10,7 +10,7 @@ export default function LayoutResponsavel({ children }: Readonly<{ children: Rea
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 px-5 py-8">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xl font-bold">Tutor digital</span>
+        <span className="text-xl font-bold">Sápio</span>
         <span className="selo bg-secondary text-primary">Responsável</span>
       </header>
       {children}

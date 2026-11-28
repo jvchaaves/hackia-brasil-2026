@@ -40,12 +40,36 @@
   align-items: center;
   justify-content: space-between;
 }
-/* A logo (SVG inline de src/components/marca.tsx): letras em currentColor, acento urucum. */
+/* A marca: a coruja num círculo (data: URL, sai no JPEG) + "Sápio" em texto, na cor do texto em volta. */
 .rs-marca {
-  display: block;
+  display: flex;
   flex: none;
-  width: auto;
-  height: 64px;
+  align-items: center;
+  gap: 20px;
+}
+.rs-coruja {
+  display: flex;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  padding: 4px;
+  border-radius: 999px;
+  background-image: linear-gradient(135deg, #ffe080 0%, #77c7c1 100%);
+  box-shadow: 0 4px 16px rgb(15 21 26 / 0.18);
+}
+.rs-coruja img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #fff9e7;
+  object-fit: cover;
+}
+.rs-nome {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 .rs-selo {
   padding: 10px 22px;

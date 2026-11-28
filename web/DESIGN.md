@@ -106,22 +106,21 @@ leve nos cards clicáveis, spinner/dots existentes mantidos, destaque de âncora
 - `https://brandfetch.com/teachy.app` — paleta histórica da marca
   (`#69BEBA`, `#FFCEAB`, `#0F151A`), usada só como referência secundária.
 
-## Marca (logo Sápio)
+## Marca (a coruja Sápio)
 
-- **A logo é a palavra "sápio"** em minúsculas, desenhada em traço único arredondado (combina com a Quicksand). O detalhe próprio é o **acento agudo**: um traço afinado a 45°, como pressão de caneta, em urucum. É "onde a voz sobe" no nome (SÁ-pio).
-- **Coruja é personagem, não logo.** O mascote de feltro aparece na aula, no Meet e em ilustrações. Ele não substitui a logo na navegação, no favicon nem no cartão.
+- **A coruja é a marca e o personagem.** A mesma coruja de feltro (`public/mascote/`) que dá a aula no Meet é a logo do site: num círculo com o degradê `grad-tutor` e fundo creme, ao lado do nome **"Sápio"** em texto (Quicksand bold, cor tinta). Vale para a navegação, o cartão do resumo, o favicon e os ícones do app.
+- **Nome:** sempre "Sápio", com acento. Não use "Tutor digital" como nome do produto (pode aparecer como descrição: "Sápio, tutor digital de reforço escolar").
 - **Cores da marca:**
 
 | Cor | Valor | Uso |
 | --- | --- | --- |
-| Tinta | `#1C2735` | letras da logo; placa dos ícones (é a `--tinta` do quadro) |
-| Papel | `#FBF6EA` | letras sobre fundo escuro; fundo do manifesto (é o `--papel` do quadro) |
-| Urucum | `#EA6A2F` | **só o acento** da logo. Não é cor de texto nem de botão |
+| Tinta | `#1C2735` | o nome "Sápio"; `theme_color` do manifesto (é a `--tinta` do quadro) |
+| Creme | `#FFF9E7` | fundo do círculo da coruja e do manifesto (`--tutor-creme`) |
+| Urucum | `#EA6A2F` | **cor de destaque**: um detalhe por tela (selo, sublinhado, ícone ativo). Não é cor de texto corrido |
 
-- **Arquivos:** `public/marca/` (horizontal, invertida, uma cor tinta/papel, símbolo "á", corte pequeno para 16–32 px, ícones PNG). Na interface, use `<Marca />` (`src/components/marca.tsx`): é SVG inline, sai também na captura do cartão. Favicon, `icon.svg`, `apple-icon.png` e `manifest.ts` ficam em `app/` (convenção do Next).
-- **Tamanho mínimo:** a palavra com 16 px de altura na tela. Abaixo de 32 px, use o símbolo pequeno (`sapio-simbolo-pequeno.svg`) ou o ícone em placa.
-- **Respiro:** em volta da logo, pelo menos a altura do pingo do "i".
-- **Não faça:** trocar a cor do acento por outra, girar ou esticar a logo, aplicar degradê ou sombra, ou escrever "Sápio" em fonte comum no lugar da logo.
+- **Arquivos:** na interface, a coruja é `/mascote/mascote-256.png` via `next/image` (nav). No cartão do resumo (D25), ela vai como data: URL (`src/mascote/coruja-dataurl.ts`, WebP de 160 px, só cabeça e gola), porque o JPEG sai de um SVG `foreignObject` que não busca imagem de fora. Ícones em `app/` (convenção do Next): `favicon.ico` (16–64 px) e `icon.png` são a cabeça da coruja num círculo creme; `apple-icon.png` é o busto em fundo creme, sem transparência; `manifest.ts` aponta para `public/mascote/mascote-{64,256,512}.png`.
+- **Tamanho mínimo:** o círculo com 32 px (na nav, 36 px). Abaixo disso, só a cabeça (favicon).
+- **Não faça:** trocar a coruja por outro desenho ou pela logo em letras antiga (`public/marca/`, `src/components/marca.tsx` ficaram sem uso), recortar a coruja sem o círculo, ou esticar a imagem.
 
 ## Mascote e quadro
 

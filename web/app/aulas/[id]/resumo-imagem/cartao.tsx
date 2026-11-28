@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { TopicoCartao } from "@/src/components/aula/resumo-imagem";
-import { Marca } from "@/src/components/marca";
+import { CORUJA_DATA_URL } from "@/src/mascote/coruja-dataurl";
 import { ALTURA, LARGURA } from "@/src/quadro/estado";
 import { classesFontes } from "@/src/quadro/fontes";
 import { Quadro } from "@/src/quadro/Quadro";
@@ -35,7 +35,7 @@ export function CartaoResumo({ dados }: { dados: DadosCartao }) {
     <article className={`rs-cartao ${classesFontes}`} data-cartao-resumo aria-label={`Resumo da aula: ${titulo}`}>
       <div className="rs-capa">
         <div className="rs-topo">
-          <Marca className="rs-marca" />
+          <Marca />
           <span className="rs-selo">Resumo da aula</span>
         </div>
         {meta ? <p className="rs-meta">{meta}</p> : null}
@@ -95,11 +95,24 @@ export function CartaoResumo({ dados }: { dados: DadosCartao }) {
   );
 }
 
+/** Coruja no círculo + "Sápio". A coruja vai como data: URL: o JPEG (foreignObject) não busca imagem fora dele. */
+function Marca() {
+  return (
+    <span className="rs-marca">
+      <span className="rs-coruja">
+        {/* eslint-disable-next-line @next/next/no-img-element -- data: URL embutida, precisa sair na captura */}
+        <img src={CORUJA_DATA_URL} alt="" width={80} height={80} />
+      </span>
+      <span className="rs-nome">Sápio</span>
+    </span>
+  );
+}
+
 /** Mesmo tamanho do cartão, sem dado nenhum: o worker vê `data-cartao-estado` e não envia. */
 export function CartaoEstado({ estado, titulo, detalhe }: { estado: "negado" | "erro"; titulo: string; detalhe?: string }) {
   return (
     <article className="rs-cartao rs-estado" data-cartao-estado={estado}>
-      <Marca className="rs-marca" style={{ color: "#1c2735" }} />
+      <Marca />
       <h1>{titulo}</h1>
       {detalhe ? <p>{detalhe}</p> : null}
     </article>
