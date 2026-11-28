@@ -145,9 +145,10 @@ export function BotaoMicrofone({
       const dados = (await resp.json().catch(() => null)) as {
         texto?: string;
         erro?: string;
+        mensagem?: string;
       } | null;
       if (!resp.ok) {
-        throw new Error(dados?.erro ?? `Erro ${resp.status}`);
+        throw new Error(dados?.mensagem ?? dados?.erro ?? `Erro ${resp.status}`);
       }
       const texto = (dados?.texto ?? "").trim();
       if (texto) onTexto(texto);

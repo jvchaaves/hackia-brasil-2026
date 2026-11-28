@@ -5,6 +5,7 @@
 
 import { NextRequest } from "next/server";
 import { alunoDemoExiste, demoSemBanco } from "@/src/lib/demo";
+import { checarLimite } from "@/src/lib/ratelimit";
 import { alunoIdAtual } from "@/src/lib/sessao";
 import { extrairOcrRedacao } from "@/src/redacao";
 
@@ -18,9 +19,13 @@ async function alunoDoCookie(): Promise<string | null> {
 export const maxDuration = 180;
 
 export async function POST(req: NextRequest) {
-  if (!(await alunoDoCookie())) {
+  const alunoId = await alunoDoCookie();
+  if (!alunoId) {
     return Response.json({ erro: "entre com seu aluno para ler a foto da redação" }, { status: 401 });
   }
+  // T40 (QA F3): 15 leituras de foto por dia por aluno.
+  const limitado = checarLimite("redacaoOcr", alunoId, req.headers);
+  if (limitado) return limitado;
 
   let corpo: Record<string, unknown>;
   try {

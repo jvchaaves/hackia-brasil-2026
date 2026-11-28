@@ -1,7 +1,9 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { processarFilaPreparador } from "@/src/ia/preparador";
 import { dispararFila } from "@/src/ia/workers";
+import { estourou, MAX_AULAS_FUTURAS } from "@/src/lib/ratelimit";
 import { alunoIdAtual } from "@/src/lib/sessao";
+import { supabaseServer } from "@/src/lib/supabase";
 import { agendar, ErroAgendamento, horarioComoInstante } from "@/src/nucleo/agendamento";
 
 // O preparador roda no after() desta rota (T30): dá tempo para a IA montar o plano.
@@ -31,11 +33,40 @@ async function lerEntrada(request: NextRequest, json: boolean) {
   return { disciplinaId, tema, horario: horarioComoInstante(horario), modo } as const;
 }
 
+/** Estados de aula que ainda vão acontecer (contam no teto por aluno). */
+const ESTADOS_FUTUROS = ["agendada", "preparada", "aguardando_aluno"];
+
+/**
+ * T40 (QA F4): quantas aulas futuras o aluno já tem. Cada aula dispara Calendar + preparador
+ * (IA), então o teto corta o custo de um aluno marcando dezenas. Banco fora → null (o
+ * `agendar` logo abaixo falha com "banco" do mesmo jeito).
+ */
+async function aulasFuturas(alunoId: string): Promise<number | null> {
+  try {
+    const { count, error } = await supabaseServer()
+      .from("aulas")
+      .select("id", { count: "exact", head: true })
+      .eq("aluno_id", alunoId)
+      .in("estado", ESTADOS_FUTUROS)
+      .gt("horario", new Date().toISOString());
+    if (error) {
+      console.warn(`[agendar] não contei as aulas futuras: ${error.message}`);
+      return null;
+    }
+    return count ?? 0;
+  } catch (e) {
+    console.warn(`[agendar] não contei as aulas futuras: ${(e as Error)?.message ?? e}`);
+    return null;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const json = (request.headers.get("content-type") ?? "").includes("application/json");
   const voltar = (path: string) => NextResponse.redirect(new URL(path, request.url), 303);
-  const falhar = (status: number, erro: string, erroForm = erro) =>
-    json ? NextResponse.json({ ok: false, erro }, { status }) : voltar(`/marcar?erro=${erroForm}`);
+  const falhar = (status: number, erro: string, mensagem?: string) =>
+    json
+      ? NextResponse.json({ ok: false, erro, ...(mensagem ? { mensagem } : {}) }, { status })
+      : voltar(`/marcar?erro=${erro}`);
 
   const alunoId = await alunoIdAtual();
   if (!alunoId) {
@@ -47,6 +78,15 @@ export async function POST(request: NextRequest) {
     usuario = await lerEntrada(request, json);
   } catch (erro) {
     return erro instanceof ErroAgendamento ? falhar(erro.status, erro.codigo) : falhar(400, "dados");
+  }
+
+  // T40 (QA F3): 5 agendamentos por dia por aluno (cada um custa Calendar + IA).
+  if (estourou("agendar", alunoId, request.headers) !== null) {
+    return falhar(429, "limite", "Você já marcou muitas aulas hoje. Tente de novo amanhã.");
+  }
+  const futuras = await aulasFuturas(alunoId);
+  if (futuras !== null && futuras >= MAX_AULAS_FUTURAS) {
+    return falhar(429, "muitas_aulas", "muitas aulas marcadas; cancele uma");
   }
 
   try {

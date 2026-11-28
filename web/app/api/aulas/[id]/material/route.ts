@@ -13,6 +13,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buscarAula } from "@/src/components/aula/dados";
 import { demoSemBanco } from "@/src/lib/demo";
+import { estourou } from "@/src/lib/ratelimit";
 import { supabaseServer } from "@/src/lib/supabase";
 import { entregarNaSala } from "@/src/material/entrega";
 import { extrairQuestoes, leAnexos } from "@/src/material/extrair";
@@ -36,6 +37,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const alunoId = await alunoDaRequisicao();
   if (!alunoId) return erro(401, "nao_autenticado", "Entre com seu aluno para enviar a prova.");
+
+  // T40 (QA F3): 10 leituras por dia por aluno (cada uma é uma chamada de visão na IA).
+  if (estourou("material", alunoId, req.headers) !== null) {
+    return NextResponse.json(
+      { ok: false, erro: "limite", mensagem: "Você já mandou muitas provas hoje. Tente de novo amanhã." },
+      { status: 429, headers: semCache },
+    );
+  }
 
   const tamanhoDeclarado = Number(req.headers.get("content-length") ?? 0);
   if (tamanhoDeclarado > LIMITE_BYTES + FOLGA_MULTIPART) {

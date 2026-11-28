@@ -16,6 +16,7 @@ import { z } from "zod";
 import { gerarStream } from "@/src/ia/stream";
 import { buscarAula, buscarDisciplina, listarDuvidas, listarTranscricao } from "@/src/components/aula/dados";
 import { sistemaConversa, type ContextoConversa } from "@/src/prompts/conversa";
+import { estourou } from "@/src/lib/ratelimit";
 import { alunoDaRequisicao } from "../../sessao";
 
 const Corpo = z.object({
@@ -37,6 +38,7 @@ const MSG = {
     "Agora não consegui pensar na resposta (a IA está fora do ar). Tente de novo em alguns segundos.",
   interrompida: "\n\n_(A resposta foi interrompida. Tente perguntar de novo.)_",
   outroAluno: "Essa aula é de outro aluno.",
+  limite: "Você já fez muitas perguntas nesta última hora. Respire um pouco e volte daqui a pouco — eu continuo aqui.",
   pedidoInvalido: "Mande a pergunta no campo `pergunta` (texto de 1 a 2000 caracteres).",
 };
 
@@ -52,6 +54,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const aluno = await alunoDaRequisicao();
   if (!aluno) return texto(401, MSG.semSessao);
+
+  // T40 (QA F3): 30 perguntas por hora por aluno. Corpo em texto, como os outros erros
+  // desta rota (o chat mostra o corpo); `erro: limite` vai no header para quem consome a API.
+  const espera = estourou("conversa", aluno, req.headers);
+  if (espera !== null) {
+    const r = texto(429, MSG.limite);
+    r.headers.set("retry-after", String(espera));
+    r.headers.set("x-conversa-erro", "limite");
+    return r;
+  }
 
   let corpo: z.infer<typeof Corpo>;
   try {

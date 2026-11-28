@@ -133,8 +133,8 @@ export function TreinarRedacao() {
           ...(modo === "foto" ? { imagem_base64: imagem } : { texto }),
         }),
       });
-      const dados = (await resp.json()) as RespostaApi & { erro?: string };
-      if (!resp.ok) throw new Error(dados.erro ?? `Erro ${resp.status}`);
+      const dados = (await resp.json()) as RespostaApi & { erro?: string; mensagem?: string };
+      if (!resp.ok) throw new Error(dados.mensagem ?? dados.erro ?? `Erro ${resp.status}`);
       setCorrecao(dados);
       setFase("editando");
       router.refresh(); // recarrega o histórico renderizado no servidor

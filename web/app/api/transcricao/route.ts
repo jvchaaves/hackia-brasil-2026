@@ -9,6 +9,7 @@
 
 import type { NextRequest } from "next/server";
 import { alunoDemoExiste, demoSemBanco } from "@/src/lib/demo";
+import { estourou, resposta429 } from "@/src/lib/ratelimit";
 import { alunoIdAtual } from "@/src/lib/sessao";
 
 export const maxDuration = 60;
@@ -38,8 +39,14 @@ async function alunoDoCookie(): Promise<string | null> {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await alunoDoCookie())) {
+  const alunoId = await alunoDoCookie();
+  if (!alunoId) {
     return erro("Entre com seu aluno para usar o microfone.", 401);
+  }
+  // T40 (QA F3): 10 transcrições por dia por aluno.
+  const espera = estourou("transcricao", alunoId, req.headers);
+  if (espera !== null) {
+    return resposta429(espera, "Você já usou bastante o microfone hoje. Digite a pergunta, por favor.");
   }
 
   const chave = process.env.OPENAI_API_KEY;

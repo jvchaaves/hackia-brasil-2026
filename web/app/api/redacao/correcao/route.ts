@@ -6,6 +6,7 @@
 // deste servidor, nunca do navegador (D04, spec 07).
 
 import { NextRequest } from "next/server";
+import { checarLimite } from "@/src/lib/ratelimit";
 import { corrigirRedacao } from "@/src/redacao";
 import { alunoDaSessao, salvarRedacao } from "@/src/redacao/supabase";
 
@@ -16,6 +17,9 @@ export async function POST(req: NextRequest) {
   if (!alunoId) {
     return Response.json({ erro: "entre com seu aluno para corrigir a redação" }, { status: 401 });
   }
+  // T40 (QA F3): 15 correções por dia por aluno.
+  const limitado = checarLimite("redacaoCorrecao", alunoId, req.headers);
+  if (limitado) return limitado;
 
   let corpo: Record<string, unknown>;
   try {

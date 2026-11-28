@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { ArrowLeft, Flame, GraduationCap, Link2, School, Target, UserRound } from "lucide-react";
+import { ArrowLeft, Flame, GraduationCap, KeyRound, Link2, School, Target, UserRound } from "lucide-react";
 import { Suspense } from "react";
 import { IconeMateria, quandoRelativo } from "@/src/components/aula-item";
 import { Carregando, Erro, Vazio } from "@/src/components/estado";
 import { BannerDemo } from "@/src/components/nav";
 import { listarDisciplinas } from "@/src/lib/dados";
 import { corEstado, formatarDataHora, rotuloEstado } from "@/src/lib/tipos";
+import { codigoTurma, codigoValido, queryTurma } from "../codigo";
 import { listarTurmas } from "../dados";
+import { demoSemBanco } from "@/src/lib/demo";
 import { carregarPainel, type CartaoAluno, type Cruzamento, type TopicoQuente } from "./dados";
 
 // Painel da turma (T38): o que os alunos estão fazendo com o tutor, visto pelo professor.
-// Server component, navegação por ?turma= (sem JS no navegador). Sem login: na demo,
-// escolher a turma é a "credencial" (mesmo risco do registro da T36).
+// Server component, navegação por ?turma=&c= (sem JS no navegador). T39: exige o código
+// da turma (../codigo.ts), porque o painel mostra nomes, dúvidas e acertos de menores.
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
@@ -63,11 +65,36 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     );
   }
 
+  const codigo = typeof sp.c === "string" ? sp.c : "";
+  if (!codigoValido(turma.id, codigo)) {
+    const demo = demoSemBanco() ? codigoTurma(turma.id) : null;
+    return (
+      <Moldura voltar="/professor">
+        <section className="cartao flex flex-col gap-3 p-5">
+          <KeyRound className="size-7 text-tutor-azul" aria-hidden />
+          <h2 className="text-lg font-bold">Peça o link da turma à coordenação</h2>
+          <p className="text-sm text-muted-foreground">
+            O painel mostra dados dos alunos e só abre com o link que traz o código da turma.
+          </p>
+          {demo ? (
+            <p className="rounded-xl bg-tutor-creme/60 p-3 text-sm">
+              Modo demo:{" "}
+              <Link href={`/professor/painel?${queryTurma(turma.id, demo)}`} className="font-semibold underline">
+                abrir o painel com o código ({demo})
+              </Link>
+            </p>
+          ) : null}
+        </section>
+      </Moldura>
+    );
+  }
+  const q = queryTurma(turma.id, codigo);
+
   const [painelRes, discRes] = await Promise.all([carregarPainel(turma.id), listarDisciplinas()]);
   const nomeDisciplina = new Map((discRes.ok ? discRes.dados : []).map((d) => [d.id, d.nome]));
 
   return (
-    <Moldura voltar={`/professor?turma=${turma.id}`}>
+    <Moldura voltar={`/professor?${q}`}>
       <header className="surgir">
         <p className="selo mb-2 inline-flex bg-tutor-lilas-fundo text-tutor-azul-forte">Painel da turma</p>
         <h1 className="text-3xl font-bold tracking-tight">O que seus alunos estão perguntando ao tutor</h1>
@@ -76,7 +103,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
             <School className="mr-1 inline size-3.5" aria-hidden />
             {turma.escola} · {turma.serie} · {turma.turno}
           </span>
-          <Link href={`/professor?turma=${turma.id}&registrar=1`} className="font-medium text-muted-foreground hover:text-foreground">
+          <Link href={`/professor?${q}&registrar=1`} className="font-medium text-muted-foreground hover:text-foreground">
             registrar assunto de hoje
           </Link>
         </div>
@@ -86,7 +113,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
         <Erro titulo="Não foi possível montar o painel" detalhe={painelRes.erro} />
       ) : (
         <>
-          <Cruzamentos itens={painelRes.dados.cruzamentos} nomeDisciplina={nomeDisciplina} turmaId={turma.id} />
+          <Cruzamentos itens={painelRes.dados.cruzamentos} nomeDisciplina={nomeDisciplina} q={q} />
           <TopicosQuentes itens={painelRes.dados.topicosQuentes} />
           <Alunos alunos={painelRes.dados.alunos} nomeDisciplina={nomeDisciplina} />
         </>
@@ -110,7 +137,7 @@ function Moldura({ voltar, children }: { voltar: string; children: React.ReactNo
 }
 
 // O insight principal: o que o professor ensinou × quem travou nisso com o tutor.
-function Cruzamentos({ itens, nomeDisciplina, turmaId }: { itens: Cruzamento[]; nomeDisciplina: Map<string, string>; turmaId: string }) {
+function Cruzamentos({ itens, nomeDisciplina, q }: { itens: Cruzamento[]; nomeDisciplina: Map<string, string>; q: string }) {
   return (
     <section>
       <h2 className="titulo-secao mb-3 flex items-center gap-2">
@@ -118,7 +145,7 @@ function Cruzamentos({ itens, nomeDisciplina, turmaId }: { itens: Cruzamento[]; 
       </h2>
       {itens.length === 0 ? (
         <Vazio titulo="Nenhum assunto registrado pelo portal">
-          <Link href={`/professor?turma=${turmaId}&registrar=1`} className="underline">
+          <Link href={`/professor?${q}&registrar=1`} className="underline">
             Registre o assunto de hoje
           </Link>{" "}
           para ver quem teve dúvida sobre ele.

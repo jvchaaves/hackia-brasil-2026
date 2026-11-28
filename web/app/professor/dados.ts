@@ -36,7 +36,19 @@ export const hojeEscola = (deslocDias = 0) =>
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Entrada do POST. Data: AAAA-MM-DD real, de 60 dias atrás até 30 dias à frente (fuso da escola). */
+/** Hoje (ou deslocado) em dd/mm/aaaa, o formato do campo de data do formulário. */
+export const dataBr = (deslocDias = 0) => {
+  const [a, m, d] = hojeEscola(deslocDias).split("-");
+  return `${d}/${m}/${a}`;
+};
+
+/** T39: aceita dd/mm/aaaa (formulário) ou AAAA-MM-DD (JSON) e devolve AAAA-MM-DD. */
+function dataIso(d: string): string {
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : d;
+}
+
+/** Entrada do POST. Data: dd/mm/aaaa ou AAAA-MM-DD real, de 60 dias atrás até 30 à frente (fuso da escola). */
 export const EntradaCronograma = z.object({
   turma_id: z.string().regex(UUID, "turma"),
   disciplina_id: z.string().regex(UUID, "disciplina"),
@@ -47,7 +59,7 @@ export const EntradaCronograma = z.object({
     .string()
     .trim()
     .optional()
-    .transform((d) => (d ? d : hojeEscola()))
+    .transform((d) => (d ? dataIso(d) : hojeEscola()))
     .refine((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T12:00:00Z`).toISOString().slice(0, 10) === d, "data")
     .refine((d) => d >= hojeEscola(-60) && d <= hojeEscola(30), "data"),
 });

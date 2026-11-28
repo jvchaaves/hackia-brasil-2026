@@ -256,6 +256,14 @@ export async function responderFila(fn: () => Promise<RespostaFila>, fila: strin
 const repetirAoLiberar = new Set<string>();
 
 /**
+ * T40 (QA F4): teto global de gatilhos inline em voo nesta instância. Acima disso o gatilho
+ * só registra e sai; o evento fica pendente em `eventos` e a próxima passada (outro gatilho
+ * ou o cron) pega. Assim um pico de agendamentos não abre N chamadas de IA em paralelo.
+ */
+export const MAX_FILAS_EM_VOO = 5;
+let filasEmVoo = 0;
+
+/**
  * T30 · Gatilho inline (deploy Hobby da Vercel: cron só 1x/dia, fica como backup).
  * Roda a fila logo depois do evento ser publicado, dentro do `after()` da rota que o publicou.
  * Nunca lança: sem Supabase (modo demo) não faz nada; erro do worker vira só log.
@@ -265,6 +273,12 @@ const repetirAoLiberar = new Set<string>();
 export async function dispararFila(tipo: string, fn: () => Promise<RespostaFila>): Promise<void> {
   const log = logger(`gatilho ${tipo}`);
   if (process.env.DEMO_SEM_BANCO === "1" || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  if (filasEmVoo >= MAX_FILAS_EM_VOO) {
+    repetirAoLiberar.add(tipo); // se uma passada desta fila estiver rodando, ela repete ao fim
+    log.aviso(`${filasEmVoo} processamentos em voo (teto ${MAX_FILAS_EM_VOO}); adiado, o evento fica pendente para a próxima passada`);
+    return;
+  }
+  filasEmVoo++;
   try {
     for (let passada = 0; passada < 3; passada++) {
       const r = await fn();
@@ -278,6 +292,8 @@ export async function dispararFila(tipo: string, fn: () => Promise<RespostaFila>
     }
   } catch (e) {
     log.erro(`falhou (o cron diário ou POST manual em /api/workers/* recupera): ${(e as Error)?.message ?? e}`);
+  } finally {
+    filasEmVoo--;
   }
 }
 

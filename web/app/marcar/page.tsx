@@ -34,6 +34,8 @@ const ERROS: Record<string, string> = {
   conflito: "Você já tem uma aula nesse horário. Escolha outro.",
   banco: "Não foi possível falar com o banco. Tente de novo.",
   inserir: "O banco recusou o agendamento (a tabela `aulas` existe?).",
+  limite: "Você já marcou muitas aulas hoje. Tente de novo amanhã.",
+  muitas_aulas: "Você já tem 4 aulas marcadas. Cancele uma em Minhas aulas para marcar outra.",
 };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
