@@ -1,15 +1,21 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { tipoDePresenca } from "./index";
 import { ErroPresenca } from "./presenca";
+import { acessoChamada } from "./protecao";
 
-const resumo = (valor: string) => createHash("sha256").update(valor).digest();
-
+/** Falha fechada (issue #2): sem CHAMADA_CHAVE só abre em desenvolvimento com a presença simulada. */
 export function negarSemChave(request: Request) {
-  const chave = process.env.CHAMADA_CHAVE;
-  if (!chave) return null;
-  const recebida = request.headers.get("x-chamada-chave") ?? "";
-  if (timingSafeEqual(resumo(recebida), resumo(chave))) return null;
-  return NextResponse.json({ ok: false, erro: "nao_autorizado" }, { status: 401 });
+  const decisao = acessoChamada({
+    chave: process.env.CHAMADA_CHAVE,
+    recebida: request.headers.get("x-chamada-chave"),
+    producao: process.env.NODE_ENV === "production",
+    presenca: tipoDePresenca(process.env),
+  });
+  if (decisao.ok) {
+    if (decisao.aviso) console.warn(`[chamada] ${decisao.aviso}`);
+    return null;
+  }
+  return NextResponse.json({ ok: false, erro: decisao.erro }, { status: decisao.status });
 }
 
 export function responderErro(rota: string, erro: unknown) {

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { ESTADOS_FINAIS, ErroPresenca, presenca } from "@/src/chamada";
-import { buscarAula, consentimentoValido, gravarBot, temBanco, type AulaChamada } from "@/src/chamada/banco";
+import { consultasDasPaginas } from "@/src/chamada/assinatura";
+import { buscarAula, consentimentoValido, gravarBot, type AulaChamada } from "@/src/chamada/banco";
+import { aulaIdSeguro, meetingUrlValida } from "@/src/chamada/protecao";
 import { lerJson, negarSemChave, responderErro, texto } from "@/src/chamada/rota";
+import { demoSemBanco } from "@/src/lib/demo";
 
 async function noBanco<T>(fazer: () => Promise<T>): Promise<T> {
   try {
@@ -18,20 +21,18 @@ export async function POST(request: Request) {
     const corpo = await lerJson(request);
     const aulaId = texto(corpo.aula_id);
     const joinAt = texto(corpo.join_at) || undefined;
-    const consulta = texto(corpo.consulta) || undefined;
-    if (!aulaId) throw new ErroPresenca(400, "aula_id");
+    if (!aulaId || !aulaIdSeguro(aulaId)) throw new ErroPresenca(400, "aula_id");
     if (joinAt && Number.isNaN(Date.parse(joinAt))) throw new ErroPresenca(400, "join_at");
 
     const aula: AulaChamada | null = await noBanco(() => buscarAula(aulaId));
     if (!aula) {
-      console.warn(
-        temBanco()
-          ? `[chamada/entrar] aula ${aulaId} fora do banco: segue sem checar consentimento (demo)`
-          : `[chamada/entrar] sem Supabase: modo demo, consentimento não checado (aula ${aulaId})`,
-      );
+      // Fora do banco só segue no modo demo sem banco ligado (mesma regra do site). A rota já passou
+      // pela falha fechada: o Recall real nunca chega aqui sem CHAMADA_CHAVE.
+      if (!demoSemBanco()) throw new ErroPresenca(404, "aula_nao_encontrada");
+      console.warn(`[chamada/entrar] modo demo sem banco: aula ${aulaId} fora do banco, consentimento não checado`);
     }
     const meetingUrl = texto(corpo.meeting_url) || aula?.link || "";
-    if (!/^https:\/\/\S+$/.test(meetingUrl)) throw new ErroPresenca(400, "meeting_url");
+    if (!meetingUrlValida(meetingUrl)) throw new ErroPresenca(400, "meeting_url");
 
     const chamada = presenca();
     if (aula) {
@@ -47,7 +48,10 @@ export async function POST(request: Request) {
       }
     }
 
-    const bot = await chamada.entrar({ aulaId, meetingUrl, joinAt, consulta });
+    // Páginas do bot assinadas por papel (issue #1). Sem chave só chega aqui em dev simulado: sem `t`.
+    const chave = process.env.CHAMADA_CHAVE;
+    const consultas = chave ? consultasDasPaginas(chave, aulaId, joinAt) : undefined;
+    const bot = await chamada.entrar({ aulaId, meetingUrl, joinAt, consultas });
     if (aula) {
       await gravarBot(aula.id, bot.botId).catch((erro) =>
         console.error(`[chamada/entrar] bot ${bot.botId} criado, mas não gravado na aula ${aula.id}:`, erro?.message),

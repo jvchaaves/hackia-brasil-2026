@@ -15,7 +15,7 @@ import {
 } from "livekit-client";
 import { criarMedidorBoca } from "../mascote/boca";
 import { DO_AGENTE_LIVEKIT, validarEventoMascote, type EstadoMascote } from "../mascote/tipos";
-import { decodificarMensagem, mensagemMicrofone, type Papel } from "./regras";
+import { aceitarDadosDe, decodificarMensagem, mensagemMicrofone, type Papel } from "./regras";
 
 export type EstadoConexao = "desconectado" | "conectando" | "conectado" | "reconectando" | "erro";
 
@@ -38,6 +38,13 @@ interface Opcoes {
 
 const ATRIBUTO_ESTADO = "lk.agent.state";
 const MAX_MENSAGENS = 30;
+const PRODUCAO = process.env.NODE_ENV === "production";
+
+/** Assinatura `t` que o orquestrador põe na URL das páginas do bot (/tutor e /quadro). */
+function assinaturaDaPagina(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  return new URLSearchParams(window.location.search).get("t") || undefined;
+}
 
 /** Tira da página os <audio> que o attach() criou (marcados com data-sala-audio). */
 function removerAudios() {
@@ -113,7 +120,7 @@ export function useSala({ aula, papel, aoQuadro, autoConectar = false }: Opcoes)
       const resp = await fetch("/api/livekit/token", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ aula_id: aula, papel }),
+        body: JSON.stringify({ aula_id: aula, papel, t: assinaturaDaPagina() }),
       });
       const corpo = (await resp.json().catch(() => ({}))) as { token?: string; url?: string; mensagem?: string };
       if (!resp.ok || !corpo.token || !corpo.url) {
@@ -188,6 +195,7 @@ export function useSala({ aula, papel, aoQuadro, autoConectar = false }: Opcoes)
         const dados = decodificarMensagem(payload);
         const t = topico ?? "";
         registrar(t || "(sem tópico)", participante?.identity ?? "servidor", dados);
+        if ((t === "quadro" || t === "mascote") && !aceitarDadosDe(participante, PRODUCAO)) return;
         if (t === "quadro") aoQuadroRef.current?.(dados);
         if (t === "mascote") {
           const ev = validarEventoMascote(dados);

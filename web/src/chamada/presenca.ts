@@ -13,7 +13,8 @@ export interface PedidoEntrada {
   aulaId: string;
   meetingUrl: string;
   joinAt?: string;
-  consulta?: string;
+  /** Query pronta de cada página do bot (`t=...` assinado por papel; ver assinatura.ts). */
+  consultas?: { mascote?: string; quadro?: string };
 }
 
 export interface Presenca {

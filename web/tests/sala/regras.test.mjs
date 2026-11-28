@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  aceitarDadosDe,
   configLiveKit,
   decodificarMensagem,
   identidadeDe,
@@ -39,11 +40,30 @@ test("sala e identidade seguem a D08", () => {
   assert.equal(identidadeDe("aluno", "42"), "aluno-42");
 });
 
-test("permissões: quadro só assina; mascote e aluno publicam e assinam", () => {
+test("permissões: quadro só assina; mascote publica mídia sem dados; aluno publica e assina", () => {
   assert.deepEqual(permissoesDe("quadro"), { canPublish: false, canSubscribe: true, canPublishData: false });
-  for (const p of ["mascote", "aluno"]) {
-    assert.deepEqual(permissoesDe(p), { canPublish: true, canSubscribe: true, canPublishData: true });
+  assert.deepEqual(permissoesDe("mascote"), { canPublish: true, canSubscribe: true, canPublishData: false });
+  assert.deepEqual(permissoesDe("aluno"), { canPublish: true, canSubscribe: true, canPublishData: true });
+});
+
+test("pedido com t opcional: guarda a assinatura; rejeita tipo errado ou longo demais", () => {
+  assert.deepEqual(validarPedidoToken({ aula_id: "a1", papel: "mascote", t: "123.abc" }), {
+    ok: true,
+    pedido: { aula_id: "a1", papel: "mascote", t: "123.abc" },
+  });
+  for (const t of [undefined, null, ""]) {
+    assert.deepEqual(validarPedidoToken({ aula_id: "a1", papel: "quadro", t }), { ok: true, pedido: { aula_id: "a1", papel: "quadro" } });
   }
+  for (const t of [1, {}, ["x"], "x".repeat(129)]) {
+    assert.equal(validarPedidoToken({ aula_id: "a1", papel: "quadro", t }).erro, "t_invalido", String(t));
+  }
+});
+
+test("dados de quadro/mascote: em produção só do agente ou do servidor; fora dela, de qualquer um", () => {
+  assert.equal(aceitarDadosDe({ isAgent: true }, true), true);
+  assert.equal(aceitarDadosDe(undefined, true), true);
+  assert.equal(aceitarDadosDe({ isAgent: false }, true), false);
+  assert.equal(aceitarDadosDe({ isAgent: false }, false), true);
 });
 
 test("validade: 10 min para as páginas do bot, 1 h para o aluno", () => {

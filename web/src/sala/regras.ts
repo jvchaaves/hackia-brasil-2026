@@ -7,21 +7,35 @@ export type Papel = (typeof PAPEIS)[number];
 /** Letras, números, `_` e `-`, até 64 caracteres (cabe um UUID e o `teste` das páginas de teste). */
 const AULA_SEGURA = /^[A-Za-z0-9_-]{1,64}$/;
 
-export type PedidoToken = { aula_id: string; papel: Papel };
+/** `t`: assinatura curta das páginas do bot (`<expira>.<hmac>`), vinda da query da página. */
+export type PedidoToken = { aula_id: string; papel: Papel; t?: string };
 export type ResultadoPedido = { ok: true; pedido: PedidoToken } | { ok: false; erro: string; mensagem: string };
 
 export function validarPedidoToken(bruto: unknown): ResultadoPedido {
   if (typeof bruto !== "object" || bruto === null || Array.isArray(bruto)) {
     return { ok: false, erro: "corpo_invalido", mensagem: "Envie um JSON com aula_id e papel." };
   }
-  const { aula_id, papel } = bruto as Record<string, unknown>;
+  const { aula_id, papel, t } = bruto as Record<string, unknown>;
   if (typeof aula_id !== "string" || !AULA_SEGURA.test(aula_id)) {
     return { ok: false, erro: "aula_id_invalido", mensagem: "aula_id precisa ter de 1 a 64 letras, números, _ ou -." };
   }
   if (typeof papel !== "string" || !PAPEIS.includes(papel as Papel)) {
     return { ok: false, erro: "papel_invalido", mensagem: `papel precisa ser um de: ${PAPEIS.join(", ")}.` };
   }
-  return { ok: true, pedido: { aula_id, papel: papel as Papel } };
+  if (t !== undefined && t !== null && t !== "" && (typeof t !== "string" || t.length > 128)) {
+    return { ok: false, erro: "t_invalido", mensagem: "t precisa ser o texto de assinatura da página." };
+  }
+  const pedido: PedidoToken = { aula_id, papel: papel as Papel };
+  if (typeof t === "string" && t) pedido.t = t;
+  return { ok: true, pedido };
+}
+
+/**
+ * Mensagens dos tópicos `quadro` e `mascote` só valem do agente (ou do servidor, sem remetente).
+ * Fora de produção aceita qualquer remetente, para as páginas de teste.
+ */
+export function aceitarDadosDe(remetente: { isAgent: boolean } | undefined, producao: boolean): boolean {
+  return !remetente || remetente.isAgent || !producao;
 }
 
 export const nomeDaSala = (aulaId: string) => `aula_${aulaId}`;
@@ -39,11 +53,14 @@ export interface Permissoes {
   canPublishData: boolean;
 }
 
-/** `mascote` e `aluno` publicam e assinam; `quadro` só assina e recebe dados. */
+/**
+ * `aluno` publica e assina; `mascote` publica só mídia (o áudio da reunião), sem dados, para não poder
+ * mandar comandos ao quadro se passando pelo tutor; `quadro` só assina e recebe dados.
+ */
 export function permissoesDe(papel: Papel): Permissoes {
-  return papel === "quadro"
-    ? { canPublish: false, canSubscribe: true, canPublishData: false }
-    : { canPublish: true, canSubscribe: true, canPublishData: true };
+  if (papel === "quadro") return { canPublish: false, canSubscribe: true, canPublishData: false };
+  if (papel === "mascote") return { canPublish: true, canSubscribe: true, canPublishData: false };
+  return { canPublish: true, canSubscribe: true, canPublishData: true };
 }
 
 export type ConfigLiveKit =

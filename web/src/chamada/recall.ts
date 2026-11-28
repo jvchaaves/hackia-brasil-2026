@@ -82,8 +82,8 @@ function urlDaPagina(base: string, pagina: "tutor" | "quadro", aulaId: string, c
 }
 
 export function corpoCriarBot(pedido: PedidoEntrada, config: Pick<ConfigRecall, "urlPublica" | "nome">) {
-  const camera = urlDaPagina(config.urlPublica, "tutor", pedido.aulaId, pedido.consulta);
-  const tela = urlDaPagina(config.urlPublica, "quadro", pedido.aulaId, pedido.consulta);
+  const camera = urlDaPagina(config.urlPublica, "tutor", pedido.aulaId, pedido.consultas?.mascote);
+  const tela = urlDaPagina(config.urlPublica, "quadro", pedido.aulaId, pedido.consultas?.quadro);
   return {
     meeting_url: pedido.meetingUrl,
     bot_name: config.nome || "Tutor",

@@ -12,7 +12,12 @@ const json = (status, corpo) => new Response(corpo === undefined ? null : JSON.s
 
 test("corpo do Create Bot: variante, câmera, tela, retenção zero e metadata", () => {
   const corpo = corpoCriarBot(
-    { aulaId: "abc 1", meetingUrl: "https://meet.google.com/aaa-bbbb-ccc", joinAt: "2026-11-28T15:00:00.000Z", consulta: "?t=xyz" },
+    {
+      aulaId: "abc 1",
+      meetingUrl: "https://meet.google.com/aaa-bbbb-ccc",
+      joinAt: "2026-11-28T15:00:00.000Z",
+      consultas: { mascote: "?t=xyz", quadro: "t=abc" },
+    },
     { urlPublica: "https://tutor.exemplo.app/", nome: "Lumi" },
   );
   assert.deepEqual(corpo, {
@@ -22,7 +27,7 @@ test("corpo do Create Bot: variante, câmera, tela, retenção zero e metadata",
     variant: { google_meet: "web_4_core" },
     output_media: {
       camera: { kind: "webpage", config: { url: "https://tutor.exemplo.app/tutor/abc%201?t=xyz" } },
-      screenshare: { kind: "webpage", config: { url: "https://tutor.exemplo.app/quadro/abc%201?t=xyz" } },
+      screenshare: { kind: "webpage", config: { url: "https://tutor.exemplo.app/quadro/abc%201?t=abc" } },
     },
     recording_config: { retention: null },
     metadata: { aula_id: "abc 1" },
