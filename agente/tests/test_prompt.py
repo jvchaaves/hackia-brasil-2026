@@ -64,7 +64,7 @@ def test_instrucoes_tem_aluno_tema_ferramentas_e_cvv():
         assert f in t, f
     assert "CVV" in t and "188" in t
     assert "capítulo 4" in t
-    assert 1200 <= len(t.split()) <= 2200, len(t.split())
+    assert 1200 <= len(t.split()) <= 2300, len(t.split())
 
 
 def test_ferramentas_do_prompt_existem_no_agente():
@@ -92,7 +92,7 @@ def test_aluno_aponta_para_o_quadro():
 def test_outro_tema_na_mesma_chamada():
     t = tutor_prompt.montar_instrucoes(preferencias.carregar_plano(), _aluno())
     assert "marcar outra aula" not in t
-    assert "mesmo de outra matéria" in t and "novo_tema" in t and "resuma em uma frase" in t
+    assert "mesmo de outra matéria" in t and "novo_tema" in t and "troque na hora" in t
     novo = tutor_prompt.montar_instrucoes({"tema": "frações", "disciplina": "Matemática", "sem_material": True}, _aluno())
     assert "Sem material da escola" in novo and "não invente capítulo nem página" in novo
     assert "Ponte com a escola" not in novo and "frações" in novo
