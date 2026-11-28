@@ -308,7 +308,8 @@ function marcas(a: number, b: number): number[] {
   const p = Math.pow(10, Math.floor(Math.log10(bruto)));
   const passo = [1, 2, 5, 10].map((k) => k * p).find((k) => k >= bruto) ?? p * 10;
   const out: number[] = [];
-  for (let v = Math.ceil(a / passo) * passo; v <= b + 1e-9; v += passo) out.push(Number(v.toFixed(6)));
+  // teto de marcas: faixa enorme e deslocada (1e20 a 1e20+10) faz `v += passo` não andar e trava a aba
+  for (let v = Math.ceil(a / passo) * passo; v <= b + 1e-9 && out.length < 40; v += passo) out.push(Number(v.toFixed(6)));
   return out;
 }
 /** "x^2 - 4" → "x² − 4" para o rótulo. */

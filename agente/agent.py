@@ -68,8 +68,11 @@ def ligar_quadro(ctx: agents.JobContext, agente: Tutor) -> None:
     """Republica o quadro inteiro (estado_completo, D15) quando a página do quadro entra ou reconecta."""
     ctx.room.on("participant_connected", agente.quadro_entrou)
     ctx.room.on("participant_attributes_changed", lambda mudou, p: agente.quadro_entrou(p, mudou))
-    for p in list(ctx.room.remote_participants.values()):
-        agente.quadro_entrou(p)
+    # Quem já estava na sala só recebe a foto se o agente tem o que mostrar. Um agente novo (a chamada caiu e
+    # voltou) tem o espelho vazio: a foto vazia da folha 1 apagaria a folha 1 real da página, que segue aberta.
+    if not agente.espelho.virgem:
+        for p in list(ctx.room.remote_participants.values()):
+            agente.quadro_entrou(p)
 
 
 def ligar_banco(ctx: agents.JobContext, banco: Banco | None, transcricao: Transcricao) -> None:

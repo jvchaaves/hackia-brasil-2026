@@ -432,12 +432,6 @@ class TutorComRedacao(Tutor):
             " depois chame ver_redacao." + ("" if redacao.tema else " Ela veio sem tema: pergunte o tema da proposta.")
         )
 
-    def _avisar(self, instrucoes: str) -> None:
-        try:
-            self.session.generate_reply(instructions=instrucoes)
-        except Exception as e:
-            log.debug("aviso da redação não falado: %s", type(e).__name__)
-
     async def _carregar(self, rid: str | None) -> Redacao | None:
         if self.cliente is None:
             raise ErroRedacao("chamada sem ligação com o site da aula")

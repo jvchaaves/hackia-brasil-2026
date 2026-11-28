@@ -115,6 +115,11 @@ class Quadro:
         return self.paginas[self.foco - 1]
 
     @property
+    def virgem(self) -> bool:
+        """Nada foi desenhado nem configurado: o agente acabou de entrar na sala."""
+        return len(self.paginas) == 1 and not self.paginas[0] and self.roteiro is None and not self.preferencias
+
+    @property
     def atual(self) -> int:
         """Número da folha onde vai o próximo desenho novo (a última)."""
         return len(self.paginas)

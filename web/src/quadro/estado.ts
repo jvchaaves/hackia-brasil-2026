@@ -159,11 +159,44 @@ function comPagina(ev: Record<string, unknown>, bruto: unknown): EventoQuadro | 
   return pagina === null ? null : ({ ...ev, pagina } as unknown as EventoQuadro);
 }
 
+const ausente = (v: unknown) => v === undefined || v === null;
+const soTexto = (v: unknown) => ausente(v) || typeof v === "string";
+const finito = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const faixa = (v: unknown) => ausente(v) || (Array.isArray(v) && v.length === 2 && v.every(finito));
+const listaDe = (v: unknown, ok: (x: unknown) => boolean) => Array.isArray(v) && v.every(ok);
+
+/**
+ * Tipos que o Quadro.tsx assume sem checar. Um objeto, número ou lista no lugar de texto (ou `ligacoes` que não
+ * é lista) derruba a renderização da página inteira, e a página é o que o Meet transmite: o elemento é descartado
+ * e o resto do quadro segue. Espelha agente/ferramentas.py::_validar_tipos_do_conteudo.
+ */
+function conteudoValido(tipo: TipoElemento, c: Record<string, unknown>): boolean {
+  switch (tipo) {
+    case "titulo": return typeof c.texto === "string";
+    case "texto": return soTexto(c.texto) && (ausente(c.itens) || listaDe(c.itens, (i) => typeof i === "string"));
+    case "formula": return typeof c.tex === "string" && soTexto(c.legenda);
+    case "grafico_funcao":
+      return typeof c.expressao === "string" && soTexto(c.rotulo) && faixa(c.x) && faixa(c.y)
+        && (ausente(c.pontos) || listaDe(c.pontos, (p) => ehObjeto(p) && finito(p.x) && finito(p.y) && soTexto(p.rotulo)));
+    case "diagrama":
+      return listaDe(c.nos, (n) => ehObjeto(n) && typeof n.id === "string" && typeof n.texto === "string")
+        && (ausente(c.ligacoes) || listaDe(c.ligacoes, (l) => ehObjeto(l) && typeof l.de === "string" && typeof l.para === "string" && soTexto(l.rotulo)));
+    case "figura":
+      return soTexto(c.legenda)
+        && (ausente(c.rotulos) || (ehObjeto(c.rotulos) && Object.values(c.rotulos).every((v) => typeof v === "string")))
+        && (ausente(c.partes) || finito(c.partes)) && (ausente(c.pintadas) || finito(c.pintadas));
+    case "seta": return typeof c.de === "string" && typeof c.para === "string" && soTexto(c.rotulo);
+    case "destaque": return typeof c.alvo === "string";
+    default: return true; // ilustracao é remontada do zero em validarIlustracao
+  }
+}
+
 function validarElemento(bruto: unknown): Elemento | null {
   if (!ehObjeto(bruto)) return null;
   if (typeof bruto.id !== "string" || !bruto.id) return null;
   if (!TIPOS.includes(bruto.tipo as TipoElemento)) return null;
   if (!ehObjeto(bruto.conteudo)) return null;
+  if (!conteudoValido(bruto.tipo as TipoElemento, bruto.conteudo)) return null;
   let v = bruto;
   if (v.tipo === "ilustracao") {
     // campos fora do catálogo não passam: o elemento é remontado do zero

@@ -37,6 +37,8 @@ OBRIGATORIOS = {
 RESULTADOS = {"certa", "parcial", "errada"}
 MODOS = {"guiado", "socratico", "explicativo"}
 ATRASO_REPUBLICAR = 0.5
+ATRASO_RESSINCRONIZAR = 2.0
+MAX_RESSINCRONIZACOES = 5  # falhas seguidas de publicação; depois disso espera o quadro reconectar
 
 # Ilustração (plano do caderno): caminhos, círculos, linhas e rótulos em 0 a 100, cor de paleta fixa.
 CORES = {"tinta", "azul", "verde", "vermelho", "amarelo", "rosa"}
@@ -146,6 +148,62 @@ def validar_elemento(el: Any) -> str | None:
         return f"{id_}: estilo deve ser circulo, caixa ou sublinhado"
     if tipo == "ilustracao" and (erro := _validar_ilustracao(conteudo)):
         return f"{id_}: {erro}"
+    if erro := _validar_tipos_do_conteudo(tipo, conteudo):
+        return f"{id_}: {erro}"
+    return None
+
+
+def _finito(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _so_texto(v: Any) -> bool:
+    return v is None or isinstance(v, str)
+
+
+def _faixa(v: Any) -> bool:
+    return v is None or (isinstance(v, list) and len(v) == 2 and all(_finito(n) for n in v))
+
+
+def _validar_tipos_do_conteudo(tipo: str, c: dict) -> str | None:
+    """Tipos que a página do quadro assume sem checar (web/src/quadro/Quadro.tsx): um objeto, número ou lista
+    no lugar de texto derruba a renderização do quadro inteiro, que é o que o Meet está transmitindo."""
+    if tipo == "titulo" and not isinstance(c["texto"], str):
+        return "texto do titulo deve ser texto"
+    if tipo == "formula" and not (isinstance(c["tex"], str) and _so_texto(c.get("legenda"))):
+        return "tex e legenda da formula devem ser texto"
+    if tipo == "grafico_funcao":
+        if not isinstance(c["expressao"], str) or not _so_texto(c.get("rotulo")):
+            return "expressao e rotulo do grafico devem ser texto"
+        if not (_faixa(c.get("x")) and _faixa(c.get("y"))):
+            return "x e y do grafico devem ser [min, max] com números"
+        pontos = c.get("pontos")
+        if pontos is not None and not (
+            isinstance(pontos, list)
+            and all(isinstance(p, dict) and _finito(p.get("x")) and _finito(p.get("y")) and _so_texto(p.get("rotulo")) for p in pontos)
+        ):
+            return "pontos do grafico devem ser lista de {x, y, rotulo?} com números"
+    if tipo == "diagrama":
+        if not all(isinstance(n["id"], str) and isinstance(n["texto"], str) for n in c["nos"]):
+            return "id e texto de cada no devem ser texto"
+        ligacoes = c.get("ligacoes")
+        if ligacoes is not None and not (
+            isinstance(ligacoes, list)
+            and all(isinstance(li, dict) and isinstance(li.get("de"), str) and isinstance(li.get("para"), str) and _so_texto(li.get("rotulo")) for li in ligacoes)
+        ):
+            return "ligacoes deve ser lista de {de, para, rotulo?} com ids de nos"
+    if tipo == "figura":
+        rotulos = c.get("rotulos")
+        if not _so_texto(c.get("legenda")) or not (
+            rotulos is None or (isinstance(rotulos, dict) and all(isinstance(v, str) for v in rotulos.values()))
+        ):
+            return "legenda deve ser texto e rotulos um objeto de textos"
+        if any(c.get(k) is not None and not _finito(c[k]) for k in ("partes", "pintadas")):
+            return "partes e pintadas devem ser números"
+    if tipo == "seta" and not (isinstance(c["de"], str) and isinstance(c["para"], str) and _so_texto(c.get("rotulo"))):
+        return "de, para e rotulo da seta devem ser texto"
+    if tipo == "destaque" and not isinstance(c["alvo"], str):
+        return "alvo do destaque deve ser o id de um elemento"
     return None
 
 
@@ -226,6 +284,18 @@ def limpar_elemento(el: dict) -> dict:
     return limpo
 
 
+def _encolher(el: dict) -> dict:
+    """Tira os caminhos maiores até o desenho caber num pacote; rótulos e formas pequenas ficam.
+    (Cortar a lista ao meio perdia os rótulos, que vêm no fim, e ainda podia passar do limite.)"""
+    formas = el["conteudo"]["formas"]
+    while tamanho(el) > LIMITE_ELEMENTO and len(formas) > 1:
+        maior = max(range(len(formas)), key=lambda i: tamanho(formas[i]))
+        if formas[maior]["tipo"] == "rotulo":
+            break
+        del formas[maior]
+    return el
+
+
 def partir(evento: dict) -> list[dict]:
     """Divide desenhar ou estado_completo grande em pacotes que cabem no canal.
 
@@ -257,6 +327,8 @@ class Canal:
         self.sala = sala
         self._seq = 0
         self._tarefas: set[asyncio.Task] = set()
+        self.ao_falhar: Any = None  # chamado quando um pacote do quadro não chega à sala
+        self._falhas_seguidas = 0
 
     def proximo_seq(self) -> int:
         self._seq = max(self._seq + 1, int(time.time() * 1000))
@@ -282,8 +354,12 @@ class Canal:
     async def _enviar(self, topico: str, dados: str) -> None:
         try:
             await asyncio.wait_for(self.sala.local_participant.publish_data(dados, reliable=True, topic=topico), 5)
+            self._falhas_seguidas = 0
         except Exception as e:
-            log.debug("publicar em %s falhou: %s", topico, e)
+            log.warning("publicar em %s falhou: %s", topico, type(e).__name__)
+            self._falhas_seguidas += 1
+            if topico == "quadro" and self.ao_falhar is not None and self._falhas_seguidas <= MAX_RESSINCRONIZACOES:
+                self.ao_falhar()
 
     def quadro(self, evento: dict) -> list[dict]:
         """Publica e grava o evento, em mais de um pacote se não couber num só."""
@@ -309,6 +385,38 @@ class Tutor(Agent):
         self.encerrando = False
         self.espelho = Quadro()
         self._estado_mascote: str | None = None
+        self.ilustracoes_a_caminho: set[str] = set()
+        self.ilustracoes_falhas: dict[str, str] = {}
+        self._ressinc_agendada = False
+        self.canal.ao_falhar = self._ressincronizar_quadro
+
+    def _avisar(self, instrucoes: str) -> None:
+        """Fala uma orientação ao modelo agora, sem esperar o aluno (a fala em curso não é cortada)."""
+        try:
+            self.session.generate_reply(instructions=instrucoes)
+        except Exception as e:
+            log.debug("aviso ao tutor não falado: %s", type(e).__name__)
+
+    def _avisar_falha_do_desenho(self, id_: str, pedido: str) -> None:
+        self._avisar(
+            f"O desenho {id_} ({pedido}) não saiu no quadro. Diga ao aluno em uma frase que não deu para desenhar agora,"
+            " não aponte para ele e explique falando ou com desenhar, usando um diagrama, texto ou figura simples."
+        )
+
+    def _ressincronizar_quadro(self) -> None:
+        """Um pacote do quadro não chegou à sala: em instantes manda a foto da folha, para a página e o espelho voltarem a ser iguais."""
+        if self._ressinc_agendada:
+            return
+        self._ressinc_agendada = True
+
+        def foto() -> None:
+            self._ressinc_agendada = False
+            self.republicar_quadro()
+
+        try:
+            asyncio.get_running_loop().call_later(ATRASO_RESSINCRONIZAR, foto)
+        except RuntimeError:
+            self._ressinc_agendada = False
 
     def _mascote(self, estado: str) -> None:
         if estado != self._estado_mascote:
@@ -346,7 +454,7 @@ class Tutor(Agent):
             try:
                 await self.update_instructions(montar_instrucoes(self.plano, self.aluno))
             except Exception as e:
-                log.debug("instruções não atualizadas: %s", e)
+                log.warning("instruções não atualizadas (modo, tema ou redação ficam como estavam): %s", type(e).__name__)
 
         try:
             tarefa = asyncio.get_running_loop().create_task(atualizar())
@@ -418,18 +526,22 @@ class Tutor(Agent):
                 bruto["descricao"] = (str(bruto.get("descricao") or pedido)).strip()[:MAX_DESCRICAO] or pedido[:MAX_DESCRICAO]
                 if erro := validar_elemento(el):
                     raise RuntimeError(erro)
-                limpo = limpar_elemento(el)
-                if tamanho(limpo) > LIMITE_ELEMENTO:
-                    limpo["conteudo"]["formas"] = limpo["conteudo"]["formas"][: max(1, len(limpo["conteudo"]["formas"]) // 2)]
+                limpo = _encolher(limpar_elemento(el))
                 self._no_quadro({"tipo": "desenhar", "elementos": [limpo]})
                 registrar({"evento": "ilustracao", "id": id_, "formas": len(limpo["conteudo"]["formas"])})
             except Exception as e:
                 log.warning("ilustração %s não saiu: %s", id_, e)
+                self.ilustracoes_falhas[id_] = pedido
+                self._avisar_falha_do_desenho(id_, pedido)
+            finally:
+                self.ilustracoes_a_caminho.discard(id_)
 
         try:
             tarefa = asyncio.get_running_loop().create_task(fazer())
         except RuntimeError:
             raise ToolError("sem laço de eventos para desenhar")
+        self.ilustracoes_a_caminho.add(id_)
+        self.ilustracoes_falhas.pop(id_, None)
         self.canal._tarefas.add(tarefa)
         tarefa.add_done_callback(self.canal._tarefas.discard)
         return f"desenho {id_} encomendado; aparece no quadro em alguns segundos. Continue a explicação e só aponte para ele quando ele aparecer."
@@ -442,7 +554,12 @@ class Tutor(Agent):
     @function_tool
     async def ver_quadro(self) -> str:
         """Mostra o caderno: as folhas que existem e, da folha em foco, id, tipo, posição e conteúdo de cada elemento. Use quando o aluno apontar para algo do quadro."""
-        return self.espelho.resumo()
+        linhas = [self.espelho.resumo()]
+        if self.ilustracoes_a_caminho:
+            linhas.append(f"Desenhos a caminho, ainda não aparecem: {', '.join(sorted(self.ilustracoes_a_caminho))}.")
+        if self.ilustracoes_falhas:
+            linhas.append("Desenhos que não saíram, não estão no quadro: " + "; ".join(f"{i} ({p})" for i, p in self.ilustracoes_falhas.items()) + ".")
+        return "\n".join(linhas)
 
     @function_tool
     async def focar_pagina(self, pagina: int) -> str:
