@@ -44,5 +44,6 @@
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
 | M3 | Ligar quadro e mascote à sala do LiveKit (canal de dados, voz, microfone), contrato D08 + extensões a confirmar com o João | livre | Marcello | `web/src/quadro/canal-livekit*`, `web/src/mascote/sala*` | 13h00 |
 | M4 | Personagem final (Rive `.riv` Canvas 2D) + `DESIGN.md` + exportações 64/256/512 | livre | Marcello | `web/public/mascote/**`, `DESIGN.md` | 14h30 |
+| M5 | Visual do quadro: caderno manuscrito, traço à mão (destaques, setas, diagramas), figuras em esboço; contratos D15 intactos | em andamento | Marcello/Claude | `web/src/quadro/**`, `web/app/quadro/**`, `web/tests/quadro/**` | 13h30 |
 
 T04 e T06 divididas; T19 espera o mascote/quadro do Marcello; o contrato dos eventos já está fechado na D08. O componente `Quadro` (`web/src/quadro/Quadro.tsx`) serve também para a sala própria (T19).
