@@ -12,6 +12,7 @@ from openai.types.realtime import AudioTranscription
 from openai.types.realtime.realtime_audio_input_turn_detection import SemanticVad
 
 import ferramentas
+import material
 from banco import Banco
 from ferramentas import Canal, Tutor
 from medicao import Medicao
@@ -121,6 +122,7 @@ async def tutor(ctx: agents.JobContext):
     if not console:
         ligar_ouvinte(ctx, session, alvo)
         ligar_quadro(ctx, agente)
+        material.ligar(ctx.room, session, agente)
     await session.generate_reply(instructions=saudacao(plano, aluno))
 
 

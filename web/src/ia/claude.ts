@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { statusRetentavel } from "./retry";
-import { ErroIA, type Provedor } from "./tipos";
+import { ErroIA, type Anexo, type Mensagem, type Provedor } from "./tipos";
 
 const MODELO = "claude-opus-5-5";
 
@@ -11,11 +11,28 @@ function obterCliente(): Anthropic {
   return cliente;
 }
 
+function blocoDe(a: Anexo): Anthropic.ContentBlockParam {
+  return a.mime === "application/pdf"
+    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: a.base64 } }
+    : { type: "image", source: { type: "base64", media_type: a.mime, data: a.base64 } };
+}
+
+/** Sem anexos, idêntico ao de antes; com anexos, eles entram antes do texto da última mensagem do usuário. */
+function montarMensagens(mensagens: Mensagem[], anexos: Anexo[] | undefined): Anthropic.MessageParam[] {
+  const ultimaUser = anexos?.length ? mensagens.map((m) => m.papel).lastIndexOf("user") : -1;
+  return mensagens.map((m, i) =>
+    i === ultimaUser
+      ? { role: m.papel, content: [...anexos!.map(blocoDe), { type: "text" as const, text: m.conteudo }] }
+      : { role: m.papel, content: m.conteudo },
+  );
+}
+
 export const claude: Provedor = {
   nome: "anthropic",
   disponivel: () => Boolean(process.env.ANTHROPIC_API_KEY),
+  aceitaAnexos: true,
 
-  async gerarTexto({ sistema, mensagens, jsonSchema, maxTokens, esforco }) {
+  async gerarTexto({ sistema, mensagens, anexos, jsonSchema, maxTokens, esforco }) {
     // Opus 5.5: sem temperature (400) e sem desligar thinking; usa adaptive.
     let resp;
     try {
@@ -24,7 +41,7 @@ export const claude: Provedor = {
         max_tokens: maxTokens,
         thinking: { type: "adaptive" },
         ...(sistema ? { system: sistema } : {}),
-        messages: mensagens.map((m) => ({ role: m.papel, content: m.conteudo })),
+        messages: montarMensagens(mensagens, anexos),
         ...(jsonSchema || esforco ? {
           output_config: {
             ...(jsonSchema ? { format: { type: "json_schema" as const, schema: jsonSchema } } : {}),
