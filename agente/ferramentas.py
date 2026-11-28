@@ -35,6 +35,7 @@ MODOS = {"guiado", "socratico", "explicativo"}
 ATRASO_REPUBLICAR = 0.5
 
 _arquivo_aula: Path | None = None
+_banco: Any = None
 
 
 def abrir_registro(caminho: Path) -> None:
@@ -43,14 +44,23 @@ def abrir_registro(caminho: Path) -> None:
     _arquivo_aula = caminho
 
 
+def ligar_banco(banco: Any) -> None:
+    global _banco
+    _banco = banco
+
+
 def registrar(evento: dict) -> None:
-    if _arquivo_aula is None:
-        return
-    try:
-        with _arquivo_aula.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"ts": round(time.time(), 3), **evento}, ensure_ascii=False) + "\n")
-    except OSError as e:
-        log.warning("registro da aula falhou: %s", e)
+    if _arquivo_aula is not None:
+        try:
+            with _arquivo_aula.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": round(time.time(), 3), **evento}, ensure_ascii=False) + "\n")
+        except OSError as e:
+            log.warning("registro da aula falhou: %s", e)
+    if _banco is not None:
+        try:
+            _banco.enviar(evento)
+        except Exception as e:
+            log.warning("envio ao banco falhou: %s", e)
 
 
 def validar_elemento(el: Any) -> str | None:

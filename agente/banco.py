@@ -85,10 +85,12 @@ class Banco:
         try:
             pedido = self._mapear(nome, evento)
         except Exception as e:
-            log.warning("evento %s não mapeado para o banco: %s", nome, e)
+            (log.warning if nome == "alerta" else log.debug)("evento %s não mapeado para o banco: %s", nome, e)
             return
         if pedido:
             self._enfileirar(PRIORIDADE_ALERTA if nome == "alerta" else PRIORIDADE_COMUM, pedido)
+        else:
+            log.debug("evento %s fica só no log local", nome)
 
     def fala(self, quem: str, texto: str, instante_ms: int) -> None:
         if quem not in ("aluno", "tutor") or not texto:
@@ -132,6 +134,8 @@ class Banco:
                 },
             })
         if nome == "checagem":
+            if ev.get("resultado") == "certa":
+                return None  # aula_duvidas é a lista de dúvidas do aluno: acerto não entra
             partes = [str(ev.get("resultado") or "?"), f"dicas usadas: {ev.get('dicas_usadas', 0)}"]
             if ev.get("nota"):
                 partes.append(str(ev["nota"]))

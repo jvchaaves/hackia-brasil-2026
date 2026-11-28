@@ -12,6 +12,7 @@ from openai.types.realtime import AudioTranscription
 from openai.types.realtime.realtime_audio_input_turn_detection import SemanticVad
 
 import ferramentas
+from banco import Banco
 from ferramentas import Canal, Tutor
 from medicao import Medicao
 from preferencias import aluno_padrao, carregar_plano, eagerness
@@ -69,6 +70,21 @@ def ligar_quadro(ctx: agents.JobContext, agente: Tutor) -> None:
         agente.quadro_entrou(p)
 
 
+def ligar_banco(ctx: agents.JobContext, banco: Banco | None, transcricao: Transcricao) -> None:
+    """Ferramentas e transcrição também gravam no Supabase; a fila é esvaziada no fim do job."""
+    if banco is None:
+        return
+    ferramentas.ligar_banco(banco)
+    transcricao.banco = banco
+
+    async def fechar_banco() -> None:
+        ferramentas.ligar_banco(None)
+        transcricao.banco = None
+        await banco.fechar()
+
+    ctx.add_shutdown_callback(fechar_banco)
+
+
 server = AgentServer()
 
 
@@ -82,8 +98,10 @@ async def tutor(ctx: agents.JobContext):
 
     session = montar_sessao(abordagem, aluno)
     Medicao(LOGS / f"medicao-{carimbo}.jsonl", abordagem).ligar(session)
-    Transcricao(LOGS / f"transcricao-{carimbo}.jsonl", inicio).ligar(session)
+    transcricao = Transcricao(LOGS / f"transcricao-{carimbo}.jsonl", inicio)
+    transcricao.ligar(session)
     ferramentas.abrir_registro(LOGS / f"aula-{carimbo}.jsonl")
+    ferramentas.ligar_banco(None)
 
     console = ctx.is_fake_job()
     opcoes: dict = {}
@@ -93,6 +111,7 @@ async def tutor(ctx: agents.JobContext):
         aula_id = aula_id_da_sala(ctx.room.name)
         alvo = escolher_ouvinte(ctx.room.remote_participants.values()) or (f"mascote-{aula_id}" if aula_id else None)
         log.info("sala %s, aula %s, ouvinte inicial %s", ctx.room.name, aula_id, alvo)
+        ligar_banco(ctx, Banco.do_ambiente(aula_id), transcricao)
         filtro = {"participant_identity": alvo} if alvo else {}
         opcoes["room_options"] = room_io.RoomOptions(close_on_disconnect=False, **filtro)
 

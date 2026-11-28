@@ -122,6 +122,21 @@ def test_checagem_vira_duvida():
     assert corpo["nota"] == "parcial · dicas usadas: 2 · confundiu com cromossomos"
 
 
+def test_checagem_certa_nao_vira_duvida():
+    pedidos = enviar_e_fechar([
+        {"evento": "checagem", "pergunta": "a", "resultado": "certa", "dicas_usadas": 0},
+        {"evento": "checagem", "pergunta": "b", "resultado": "errada", "dicas_usadas": 3},
+    ])
+    assert [p[3]["topico"] for p in pedidos] == ["b"]
+
+
+def test_evento_nao_mapeado_nao_gera_warning(caplog):
+    with caplog.at_level(logging.WARNING, logger="tutor.banco"):
+        pedidos = enviar_e_fechar([{"evento": "novo_tema", "disciplina": "Matemática", "tema": "frações"}] * 3
+                                  + [{"evento": "modo", "modo": "guiado"}])
+    assert pedidos == [] and caplog.text == ""
+
+
 def test_progresso_atualiza_a_aula():
     [(metodo, url, _, corpo)] = enviar_e_fechar([{"evento": "progresso", "bloco_id": "b2", "instante_s": 312}])
     assert (metodo, url) == ("PATCH", f"{URL}/rest/v1/aulas?id=eq.{AULA}")
@@ -162,7 +177,7 @@ def test_enviar_nao_bloqueia():
     async def corpo():
         inicio = time.perf_counter()
         for _ in range(20):
-            b.enviar({"evento": "checagem", "pergunta": "p", "resultado": "certa", "dicas_usadas": 0})
+            b.enviar({"evento": "checagem", "pergunta": "p", "resultado": "errada", "dicas_usadas": 0})
         gasto = time.perf_counter() - inicio
         await b.fechar(limite_s=0.1)
         return gasto
@@ -178,7 +193,7 @@ def test_sem_loop_nao_quebra():
 
 def test_alerta_sai_antes_dos_itens_comuns():
     pedidos = enviar_e_fechar(
-        [{"evento": "checagem", "pergunta": "p", "resultado": "certa", "dicas_usadas": 0},
+        [{"evento": "checagem", "pergunta": "p", "resultado": "errada", "dicas_usadas": 0},
          {"evento": "progresso", "bloco_id": "b1", "instante_s": 1},
          {"evento": "alerta", "tipo": "violencia", "trecho": "x"}],
         [("aluno", "oi", 10)])
@@ -218,7 +233,7 @@ def test_retry_recupera_e_409_conta_como_gravado(caplog):
 
 def test_4xx_nao_repete():
     t = Transporte([400])
-    rodar(_um(novo(t), {"evento": "checagem", "pergunta": "p", "resultado": "certa", "dicas_usadas": 0}))
+    rodar(_um(novo(t), {"evento": "checagem", "pergunta": "p", "resultado": "errada", "dicas_usadas": 0}))
     assert len(t.pedidos) == 1
 
 

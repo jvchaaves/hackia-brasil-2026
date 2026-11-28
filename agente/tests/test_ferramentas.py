@@ -46,6 +46,7 @@ def aula(tmp_path):
     tutor = Tutor(instructions="x", canal=Canal(sala), plano={"roteiro": [{"bloco_id": "b1"}]}, aluno={"preferencias": []})
     yield tutor, sala, tmp_path / "aula.jsonl"
     ferramentas._arquivo_aula = None
+    ferramentas.ligar_banco(None)
 
 
 ELEMENTOS = [
@@ -263,6 +264,107 @@ def test_agent_liga_quadro_nos_eventos_da_sala(aula, monkeypatch):
 
     rodar(principal)
     assert [p["tipo"] for _, _, p in sala.enviados] == ["estado_completo", "estado_completo"]
+
+
+class BancoFalso:
+    def __init__(self, falha: bool = False):
+        self.falha, self.eventos, self.falas, self.fechado = falha, [], [], False
+
+    def enviar(self, evento):
+        if self.falha:
+            raise RuntimeError("banco caiu")
+        self.eventos.append(evento)
+
+    def fala(self, quem, texto, instante_ms):
+        if self.falha:
+            raise RuntimeError("banco caiu")
+        self.falas.append((quem, texto, instante_ms))
+
+    async def fechar(self):
+        self.fechado = True
+
+
+@pytest.fixture
+def banco():
+    b = BancoFalso()
+    ferramentas.ligar_banco(b)
+    yield b
+    ferramentas.ligar_banco(None)
+
+
+def test_alerta_chega_ao_banco(aula, banco):
+    tutor, _, arquivo = aula
+    rodar(lambda: tutor.alertar_responsavel("autolesao", "eu queria sumir"))
+    rodar(lambda: tutor.registrar_checagem("p", "errada", 2, "travou"))
+    assert banco.eventos[0] == {"evento": "alerta", "tipo": "autolesao", "trecho": "eu queria sumir", "revisao_humana": True}
+    assert banco.eventos[1]["evento"] == "checagem"
+    assert [json.loads(ln)["evento"] for ln in arquivo.read_text().splitlines()] == ["alerta", "checagem"]
+
+
+def test_banco_sem_arquivo_e_banco_com_falha_nao_quebram(banco, tmp_path):
+    ferramentas._arquivo_aula = None
+    ferramentas.registrar({"evento": "progresso", "bloco_id": "b1"})
+    assert banco.eventos == [{"evento": "progresso", "bloco_id": "b1"}]
+    ferramentas.ligar_banco(BancoFalso(falha=True))
+    tutor = Tutor(instructions="x")
+    assert rodar(lambda: tutor.alertar_responsavel("sofrimento", "x")).startswith("responsável")
+    t = Transcricao(tmp_path / "t.jsonl", inicio=0.0, banco=BancoFalso(falha=True))
+    t.item_adicionado(ev(item=ev(role="user", text_content="oi", created_at=1.0)))
+    assert (tmp_path / "t.jsonl").read_text().strip()
+
+
+def test_alerta_da_ferramenta_vira_post_em_eventos_com_banco_real():
+    from banco import Banco
+
+    pedidos = []
+
+    async def transporte(metodo, url, cabecalhos, corpo):
+        pedidos.append((metodo, url, corpo))
+        return 201
+
+    async def principal():
+        b = Banco("https://x.supabase.co", "chave", "3f2b8c1e-6a4d-4e2b-9c1a-7d5e8f9a0b1c", transporte=transporte)
+        ferramentas.ligar_banco(b)
+        tutor = Tutor(instructions="x")
+        await tutor.registrar_checagem("p", "certa", 0)
+        await tutor.alertar_responsavel("violencia", "ele me bate")
+        await b.fechar()
+
+    try:
+        asyncio.run(principal())
+    finally:
+        ferramentas.ligar_banco(None)
+    ((metodo, url, corpo),) = pedidos
+    assert (metodo, url) == ("POST", "https://x.supabase.co/rest/v1/eventos")
+    assert corpo["tipo"] == "aula.alerta_responsavel" and corpo["dados"]["tipo"] == "seguranca"
+    assert corpo["dados"]["trecho"] == "ele me bate"
+
+
+def test_fala_chega_ao_banco(tmp_path):
+    b = BancoFalso()
+    t = Transcricao(tmp_path / "t.jsonl", inicio=100.0, banco=b)
+    t.item_adicionado(ev(item=ev(role="user", text_content="não entendi", created_at=101.5)))
+    t.item_adicionado(ev(item=ev(role="assistant", text_content="Vamos ver.", created_at=102.0)))
+    t.item_adicionado(ev(item=ev(role="system", text_content="x", created_at=103.0)))
+    assert b.falas == [("aluno", "não entendi", 1500), ("tutor", "Vamos ver.", 2000)]
+
+
+def test_agent_liga_e_fecha_o_banco(tmp_path, monkeypatch):
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    import agent
+
+    callbacks = []
+    ctx = SimpleNamespace(add_shutdown_callback=callbacks.append)
+    t = Transcricao(tmp_path / "t.jsonl")
+    agent.ligar_banco(ctx, None, t)
+    assert callbacks == [] and ferramentas._banco is None and t.banco is None
+    b = BancoFalso()
+    agent.ligar_banco(ctx, b, t)
+    assert ferramentas._banco is b and t.banco is b
+    ((fechar,),) = [callbacks]
+    assert fechar.__code__.co_argcount == 0
+    asyncio.run(fechar())
+    assert b.fechado and ferramentas._banco is None and t.banco is None
 
 
 def ev(**kw):
