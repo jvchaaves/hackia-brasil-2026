@@ -10,7 +10,7 @@
 | T02 | Esqueleto da stack rodando localmente + `.env` copiado | feito | Bruno/Devin-frontend | `web/package.json`, `web/tsconfig.json`, `web/next.config.*`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/src/lib/**`, `.env.example`, `web/tailwind*`, `web/components.json` | 9h50 |
 | T03 | Adaptador de IA (Claude → OpenAI → Ollama) com retry | feito | Bruno/Claude | `web/src/ia/**`, `web/src/prompts/**` | 10h20 |
 | T04 | Fluxo principal da demo, ponta a ponta (feio) — dividida em T12–T14 | dividida | Bruno | ver T12–T14 | 12h30 |
-| T05 | Dados fictícios realistas para a demo | feito | Meireles/Devin | `supabase/seed.sql` | 11h30 |
+| T05 | Dados fictícios da demo e aula entregue de meiose | em andamento | Meireles/Devin | `supabase/seed.sql` | 11h30 |
 | T06 | Interface da demo — dividida em T15–T18 | dividida | Bruno | ver T15–T18 | 14h30 |
 | T07 | Deploy (Vercel) ou túnel (ngrok) testado | livre | | _definir_ | 15h00 |
 | T08 | README para jurado (3 comandos) + declaração de ferramentas | em andamento | Bruno/Claude | `README.md` | 15h30 |
