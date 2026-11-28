@@ -51,7 +51,7 @@
 | N03 | Consentimento, acesso e resumo semanal do responsável (spec 08) | bloqueado: validação no chip | Meireles/Devin | `supabase/migrations/*responsavel.sql`, `web/src/responsavel/**`, `web/app/responsavel/**`, `web/src/whatsapp/**`, `whatsapp/README.md` | |
 | N03-UI | Integrar o protótipo da área do responsável | feito | Meireles/Codex | `web/app/responsavel/**` | |
 | N04 | Reconciliar o histórico da CLI no Supabase da demo | feito | Meireles/Devin | histórico remoto de migrações do Supabase | |
-| N05 | Validar agendamento pelo site com Google Calendar, link do Meet e cancelamento | bloqueado: configuração da Vercel | Meireles/Devin | ambiente da demo, sem reserva de código | |
+| N05 | Validar agendamento pelo site com Google Calendar, link do Meet e cancelamento | feito | Meireles/Devin | ambiente da demo, sem reserva de código | |
 | N06 | Enfileirar duas perguntas de revisão dois dias após a aula (spec 10) | feito | Meireles/Devin | `web/src/whatsapp/{contatos,envios,revisao-espacada}.ts`, `web/tests/whatsapp/**`, `whatsapp/README.md` | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
