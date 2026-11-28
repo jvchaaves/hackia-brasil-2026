@@ -2,6 +2,8 @@
 
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { usaSala } from "../quadro/canal-livekit";
+import { useSalaDoBot } from "../quadro/canal-livekit-bot";
 import { MascoteSvg } from "./MascoteSvg";
 import { PainelTesteMascote } from "./PainelTesteMascote";
 import { validarEventoMascote, type EstadoMascote } from "./tipos";
@@ -9,26 +11,33 @@ import { validarEventoMascote, type EstadoMascote } from "./tipos";
 /**
  * /tutor/<aula>: a câmera do bot no Meet (spec 09), 1280×720.
  * /tutor/teste: o mesmo palco + painel de teste embaixo.
- * Na M3 a página entra na sala do LiveKit: toca a voz do agente (que move a boca) e publica o microfone.
- * Até lá, recebe eventos `{ "v": 1, "tipo": "estado", "estado": "..." }` pelo BroadcastChannel `mascote:<aula>`.
+ * Outras aulas entram sozinhas na sala `aula_<aula>` como `mascote`: tocam a voz do agente e publicam o microfone
+ * (no Meet, o áudio da reunião que o Recall entrega). Estado por `estadoMascote`, boca por `medirBoca` do useSala.
+ * `teste` recebe `{ "v": 1, "tipo": "estado", "estado": "..." }` pelo BroadcastChannel `mascote:<aula>` e pelo painel.
  */
 export function TelaTutor() {
   const { aula } = useParams<{ aula: string }>();
   const busca = useSearchParams();
   const teste = aula === "teste" && !busca.has("limpo");
   const inicial = validarEventoMascote({ estado: busca.get("estado") })?.estado ?? "parado"; // /tutor/teste?estado=pensando
-  const [estado, setEstado] = useState<EstadoMascote>(inicial);
-  const [medidor, setMedidor] = useState<(() => number) | undefined>();
+  const [estadoLocal, setEstado] = useState<EstadoMascote>(inicial);
+  const [medidorLocal, setMedidor] = useState<(() => number) | undefined>();
   const [menosEstimulo, setMenosEstimulo] = useState(false);
+  const naSala = usaSala(aula);
+  const sala = useSalaDoBot({ aula, papel: "mascote" });
+  // Sem sala (sem LiveKit, sem rede, agente fora), o useSala devolve `parado` e nenhuma boca.
+  const estado = naSala ? sala.estadoMascote : estadoLocal;
+  const medidor = naSala ? sala.medirBoca : medidorLocal;
 
   useEffect(() => {
+    if (naSala) return;
     const bc = new BroadcastChannel(`mascote:${aula}`);
     bc.onmessage = (m) => {
       const ev = validarEventoMascote(m.data);
       if (ev) setEstado(ev.estado);
     };
     return () => bc.close();
-  }, [aula]);
+  }, [aula, naSala]);
 
   return (
     <main style={{ margin: 0, background: "#0d1411", minHeight: "100vh", width: "fit-content" }}>

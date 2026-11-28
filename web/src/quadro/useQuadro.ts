@@ -2,35 +2,27 @@
 
 import { useEffect, useMemo, useReducer, useRef } from "react";
 import { canalLocal, type CanalQuadro } from "./canal";
-import { aplicarEvento, estadoInicial, validarEvento } from "./estado";
-import type { EstadoQuadro } from "./tipos";
-
-function redutor(estado: EstadoQuadro, bruto: unknown): EstadoQuadro {
-  const ev = validarEvento(bruto);
-  if (!ev) {
-    console.warn("[quadro] evento ignorado", bruto);
-    return estado;
-  }
-  return aplicarEvento(estado, ev);
-}
+import { canalSala, reduzirQuadro, usaSala } from "./canal-livekit";
+import { estadoInicial } from "./estado";
 
 /**
- * Assina o canal da aula e devolve o estado do quadro.
- * Por enquanto só o canal local (BroadcastChannel); o LiveKit entra na M3 sem mudar a página.
+ * Abre o canal da aula e devolve o estado do quadro.
+ * `teste`: canal local (BroadcastChannel). Outras aulas: canal da sala; a página liga `canal.enviar`
+ * no `aoQuadro` do useSala (ver TelaQuadro e sala-aluno.tsx). Os dois passam pelo mesmo redutor.
  */
 export function useQuadro(aula: string) {
-  const [estado, despachar] = useReducer(redutor, undefined, estadoInicial);
+  const [estado, despachar] = useReducer(reduzirQuadro, undefined, estadoInicial);
   const atual = useRef<CanalQuadro | null>(null);
 
   useEffect(() => {
-    const c = canalLocal(aula, despachar);
+    const c = usaSala(aula) ? canalSala(despachar) : canalLocal(aula, despachar);
     atual.current = c;
     // atalho de depuração: quadro.enviar({...}) no console do navegador
     (window as unknown as { quadro: CanalQuadro }).quadro = c;
     return () => { c.fechar(); atual.current = null; };
   }, [aula]);
 
-  /** Fachada estável: o painel de teste envia por aqui sem depender de quando o canal abriu. */
+  /** Fachada estável: o painel de teste e a sala enviam por aqui sem depender de quando o canal abriu. */
   const canal = useMemo<CanalQuadro>(() => ({
     enviar: (ev) => atual.current?.enviar(ev),
     fechar: () => atual.current?.fechar(),
