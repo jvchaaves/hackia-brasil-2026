@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { supabaseServer } from "@/src/lib/supabase";
+import { agendarBotDaAula, retirarBot } from "./bot";
 import { ErroCalendario, googleCalendar, type SalaDeAula } from "./calendario";
 
 export const DURACAO_AULA_MS = 30 * 60 * 1000;
@@ -171,7 +172,7 @@ type AulaParaAlteracao = {
 
 export async function cancelar(aulaId: string, alunoId: string, sala: SalaDeAula = googleCalendar) {
   const db = supabaseServer();
-  const anterior = await db.from("aulas").select("estado, sala, calendar_event_id")
+  const anterior = await db.from("aulas").select("estado, sala, calendar_event_id, recall_bot_id")
     .eq("id", aulaId).eq("aluno_id", alunoId).maybeSingle();
   if (anterior.error) throw interpretarErroBanco(anterior.error);
   if (!anterior.data || !["solicitada", "agendada", "preparada", "cancelada"].includes(anterior.data.estado)) {
@@ -185,6 +186,8 @@ export async function cancelar(aulaId: string, alunoId: string, sala: SalaDeAula
     if (cancelada.error) throw interpretarErroBanco(cancelada.error);
     if (!cancelada.data) throw new ErroAgendamento("conflito");
   }
+  // D27: o bot agendado não pode entrar numa aula cancelada.
+  if (anterior.data.recall_bot_id) await retirarBot(anterior.data.recall_bot_id);
 
   // Um novo pedido de cancelamento pode repetir a exclusão de um evento ainda pendente.
   if (anterior.data.sala === "meet" || anterior.data.calendar_event_id) {
@@ -220,4 +223,6 @@ export async function remarcar(aulaId: string, alunoId: string, horario: Date, s
   const confirmada = await db.rpc("confirmar_remarcacao", argumentos);
   if (confirmada.error) throw interpretarErroBanco(confirmada.error);
   if (!confirmada.data) throw new ErroAgendamento("conflito");
+  // D11/D27: aula remarcada recria o bot com o novo join_at (só se já estiver preparada).
+  await agendarBotDaAula(aulaId, { substituir: true });
 }

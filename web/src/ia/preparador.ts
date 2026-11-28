@@ -14,6 +14,7 @@ import {
   type Evento,
   type Resultado,
 } from "@/src/ia/workers";
+import { agendarBotDaAula } from "@/src/nucleo/bot";
 import type { Area, Elemento, PecaFigura } from "@/src/quadro/tipos";
 import {
   montarContextoAgente,
@@ -486,7 +487,8 @@ export async function prepararAula(db: SupabaseClient, ev: Evento): Promise<{ re
 
   const ctx = await carregarContexto(db, aula);
   const plano = await gerarPlano(ctx);
-  await transicionarProvisorio(db, ROTULO, ev.aula_id, "agendada", "preparada", { plano });
+  // D11/D27: aula preparada agenda o Sápio no Meet (nunca lança; o resultado vai para o log).
+  if (await transicionarProvisorio(db, ROTULO, ev.aula_id, "agendada", "preparada", { plano })) await agendarBotDaAula(ev.aula_id);
 
   return plano.meta.minimo
     ? { resultado: "plano_minimo", detalhe: plano.meta.aviso }
