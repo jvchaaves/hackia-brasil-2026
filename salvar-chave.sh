@@ -20,7 +20,7 @@ case "$n" in
   3) VAR=OPENAI_API_KEY ;;
   4) VAR=GROQ_API_KEY ;;
   5) VAR=RECALL_API_KEY ;;
-  6) VAR=ELEVENLABS_API_KEY ;;
+  6) VAR=ELEVEN_API_KEY ;;
   7) VAR=LIVEKIT_API_KEY ;;
   8) VAR=LIVEKIT_API_SECRET ;;
   *) echo "Opção inválida"; exit 1 ;;
