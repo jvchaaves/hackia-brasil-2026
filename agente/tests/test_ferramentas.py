@@ -198,7 +198,7 @@ def test_novo_tema_abre_folha_limpa_guarda_as_anteriores_e_registra(aula):
     rodar(lambda: tutor.mostrar_roteiro(["Ponte", "Bloco 1"], 1))
     sala.enviados.clear()
     resultado = rodar(lambda: tutor.novo_tema("Matemática", "frações"))
-    sem_seq = [{k: v for k, v in p.items() if k != "seq"} for _, _, p in sala.enviados]
+    sem_seq = [{k: v for k, v in p.items() if k != "seq"} for t, _, p in sala.enviados if t == "quadro"]
     assert sem_seq == [
         {"tipo": "limpar_quadro"},
         {"tipo": "focar_pagina", "pagina": 2},

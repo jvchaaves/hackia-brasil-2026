@@ -4,6 +4,7 @@ import logging
 import math
 import re
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +36,15 @@ OBRIGATORIOS = {
     "destaque": ("alvo",),
 }
 RESULTADOS = {"certa", "parcial", "errada"}
+# Cenário atrás da coruja na câmera do bot (web/src/mascote/tipos.ts, FUNDOS): sai no tópico `mascote`.
+FUNDOS = ("lousa", "quadro_branco", "projetor", "biblioteca", "nenhum")
+_CENARIO_POR_DISCIPLINA = {
+    **dict.fromkeys(("matematica", "fisica", "quimica"), "lousa"),
+    **dict.fromkeys(("biologia", "ciencias"), "projetor"),
+    **dict.fromkeys(
+        ("portugues", "redacao", "literatura", "historia", "geografia", "filosofia", "sociologia", "ingles"), "biblioteca"
+    ),
+}
 MODOS = {"guiado", "socratico", "explicativo"}
 ATRASO_REPUBLICAR = 0.5
 ATRASO_RESSINCRONIZAR = 2.0
@@ -320,6 +330,15 @@ def partir(evento: dict) -> list[dict]:
     return partes
 
 
+def _nome_da_disciplina(disciplina: Any) -> str:
+    return unicodedata.normalize("NFD", str(disciplina or "")).encode("ascii", "ignore").decode().strip().lower()
+
+
+def cenario_da_disciplina(disciplina: Any) -> str:
+    """Fundo atrás do tutor pela matéria: exatas na lousa, biologia no projetor, humanas e línguas na biblioteca."""
+    return _CENARIO_POR_DISCIPLINA.get(_nome_da_disciplina(disciplina), "quadro_branco")
+
+
 class Canal:
     """Publica no canal de dados da sala sem bloquear a fala; sem sala, só registra."""
 
@@ -374,6 +393,9 @@ class Canal:
     def mascote(self, estado: str) -> None:
         self.publicar("mascote", {"estado": estado})
 
+    def cenario(self, fundo: str) -> None:
+        self.publicar("mascote", {"tipo": "cenario", "fundo": fundo})
+
 
 class Tutor(Agent):
     def __init__(self, *, instructions: str, canal: Canal | None = None, plano: dict | None = None, aluno: dict | None = None):
@@ -385,6 +407,7 @@ class Tutor(Agent):
         self.encerrando = False
         self.espelho = Quadro()
         self._estado_mascote: str | None = None
+        self.cenario = cenario_da_disciplina(self.plano.get("disciplina"))
         self.ilustracoes_a_caminho: set[str] = set()
         self.ilustracoes_falhas: dict[str, str] = {}
         self._ressinc_agendada = False
@@ -422,6 +445,28 @@ class Tutor(Agent):
         if estado != self._estado_mascote:
             self._estado_mascote = estado
             self.canal.mascote(estado)
+
+    def publicar_cenario(self) -> None:
+        """Manda o cenário atual: ao entrar na sala e quando a página do mascote entra ou reconecta."""
+        self.canal.cenario(self.cenario)
+
+    def _trocar_cenario(self, fundo: str) -> bool:
+        if fundo == self.cenario:
+            return False
+        self.cenario = fundo
+        registrar({"evento": "cenario", "fundo": fundo, "instante_s": round(time.time() - self.inicio)})
+        self.publicar_cenario()
+        return True
+
+    def mascote_entrou(self, participante: Any, mudou: dict | None = None) -> bool:
+        """Agenda o cenário quando a página do mascote entra, reconecta ou ganha o papel."""
+        if papel(participante) != "mascote" or (mudou is not None and "papel" not in mudou):
+            return False
+        try:
+            asyncio.get_running_loop().call_later(ATRASO_REPUBLICAR, self.publicar_cenario)
+        except RuntimeError:
+            self.publicar_cenario()
+        return True
 
     def _no_quadro(self, evento: dict) -> str:
         """Publica, aplica no espelho e, se a escrita mudou a folha em foco, avisa com
@@ -667,6 +712,8 @@ class Tutor(Agent):
         if not disciplina or not tema:
             raise ToolError("informe a disciplina e o tema")
         registrar({"evento": "novo_tema", "disciplina": disciplina, "tema": tema, "instante_s": round(time.time() - self.inicio)})
+        if _nome_da_disciplina(disciplina) != _nome_da_disciplina(self.plano.get("disciplina")):
+            self._trocar_cenario(cenario_da_disciplina(disciplina))
         # Folha nova e roteiro limpo; as folhas do tema anterior continuam no caderno.
         self._no_quadro({"tipo": "limpar_quadro"})
         self.espelho.roteiro = None
@@ -686,6 +733,21 @@ class Tutor(Agent):
             f" Recomece o método pela sondagem: pergunte o que ele já sabe de {tema} e parta da resposta, uma ideia por vez, com desenho e checagem."
             + roteiro
         )
+
+    @function_tool
+    async def mudar_cenario(self, fundo: str) -> str:
+        """Troca o cenário atrás do tutor na câmera quando a conversa pedir, por exemplo: redação → biblioteca,
+        slide ou gráfico → projetor, conta no quadro → lousa. Não anuncie a troca.
+
+        Args:
+            fundo: lousa, quadro_branco, projetor, biblioteca ou nenhum.
+        """
+        fundo = (fundo or "").strip().lower()
+        if fundo not in FUNDOS:
+            raise ToolError(f"fundo deve ser {', '.join(FUNDOS)}")
+        if not self._trocar_cenario(fundo):
+            return f"o cenário já é {fundo}"
+        return f"cenário agora: {fundo}"
 
     @function_tool
     async def alertar_responsavel(self, tipo: str, trecho: str) -> str:

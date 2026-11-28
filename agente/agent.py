@@ -75,6 +75,13 @@ def ligar_quadro(ctx: agents.JobContext, agente: Tutor) -> None:
             agente.quadro_entrou(p)
 
 
+def ligar_cenario(ctx: agents.JobContext, agente: Tutor) -> None:
+    """Cenário da matéria atrás do tutor: agora e sempre que a página do mascote entra ou reconecta."""
+    ctx.room.on("participant_connected", agente.mascote_entrou)
+    ctx.room.on("participant_attributes_changed", lambda mudou, p: agente.mascote_entrou(p, mudou))
+    agente.publicar_cenario()
+
+
 def ligar_banco(ctx: agents.JobContext, banco: Banco | None, transcricao: Transcricao) -> None:
     """Ferramentas e transcrição também gravam no Supabase; a fila é esvaziada no fim do job."""
     if banco is None:
@@ -144,6 +151,7 @@ async def tutor(ctx: agents.JobContext):
     if not console:
         ligar_ouvinte(ctx, session, alvo)
         ligar_quadro(ctx, agente)
+        ligar_cenario(ctx, agente)
         ligar_redacao(ctx, agente)
         material.ligar(ctx.room, session, agente)
     await session.generate_reply(instructions=saudacao(plano, aluno, dados_aula.get("progresso")))
