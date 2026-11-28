@@ -33,7 +33,7 @@
 - Rive `.riv` do mascote pendente: só sai do editor do Rive (ferramenta visual), com o Marcello. As exportações SVG/PNG da M4 usam a reserva em SVG+CSS.
 - **Deploy (T07):** `CHAMADA_CHAVE` e `CRON_SECRET` agora existem em produção, então quem chama `/api/chamada/*` no site publicado precisa do cabeçalho `x-chamada-chave` (valor com o Bruno). Falta `RECALL_WEBHOOK_SECRET` na Vercel: sem ele o webhook do Recall recusa. O cron do Hobby roda uma vez por dia; preparador e pós-aula precisam de gatilho na hora (T30, livre) ou de POST manual com `CRON_SECRET`. Redeploy é manual: `vercel deploy --prod` em `web/`.
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
-- Agendamento real da demo: configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite. `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo.
+- Agendamento real da demo (N05): o OAuth do Calendar já foi validado fora do site. Falta confirmar as variáveis `GOOGLE_CALENDAR_*` no deploy da Vercel e obter um e-mail de teste do time para receber o convite. Os e-mails do seed são fictícios.
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
 - (Resolvido 28/11) Meet: alguém admite o tutor na reunião.
 
@@ -42,6 +42,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Meireles/Devin · N05: o site publicado respondeu e apresentou os alunos da demo. A validação do agendamento aguarda acesso à configuração da Vercel e um destinatário de teste.
 - 28/11 · Meireles/Devin · Schema da demo comparado com Postgres 17 limpo. As cinco migrações já aplicadas foram registradas com `supabase migration repair --status applied`. Alerta da V16 verificado do agente até a fila local do WhatsApp.
 - 28/11 · Marcello/Devin-frontend · M3 feita: `/quadro/<aula>` e `/tutor/<aula>` entram sozinhas em `aula_<aula>` pelo `useSala` (quadro só assina; mascote publica o mic, estado por `estadoMascote`, boca por `medirBoca`). Reentrada com backoff 1→30 s que só zera após 15 s estável (anti-ping-pong de identidade duplicada, achado do revisor). Teste novo da ponte LiveKit→redutor; 45 testes, build e lint verdes; sem prova com sala real nesta máquina. Pendente no agente: republicar `estado_completo` (D15).
 - 28/11 · Marcello/Devin-frontend · M4 feita: seção "Mascote e quadro" no `web/DESIGN.md` (paleta com hex, tipografia, tabela dos 6 estados com gatilhos D08, legibilidade no Meet, faça/não faça) + `web/scripts/exportar-mascote.mjs` gerando 6 SVG (CSS embutido) e 3 PNG em `web/public/mascote/` sem pacote novo, offline e determinístico. Rive `.riv` pendente: Marcello no editor. Reexportar depois do M6 (`node web/scripts/exportar-mascote.mjs`) e conferir os hex do DESIGN.md.
