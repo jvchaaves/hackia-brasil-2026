@@ -20,6 +20,7 @@ export async function entrarProfessor(formData: FormData) {
   store.set(COOKIE_PROFESSOR, valorCookieProfessor(id), {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24, // 1 dia, como a sessão do aluno
   });

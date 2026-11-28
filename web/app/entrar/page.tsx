@@ -1,12 +1,25 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Button } from "@/src/components/ui/button";
-import { Carregando, Erro, Vazio } from "@/src/components/estado";
-import { BannerDemo } from "@/src/components/nav";
+import { CalendarCheck, HeartHandshake, ListChecks, Presentation, Video } from "lucide-react";
+import { Erro, Vazio } from "@/src/components/estado";
+import {
+  CartaoEntrada,
+  Inicial,
+  ListaCarregando,
+  PessoaEntrada,
+  TelaEntrada,
+  type Passo,
+  type Porta,
+} from "@/src/components/entrada/entrada";
+import { detalhesDosAlunos } from "@/src/components/entrada/dados";
 import { entrarAluno } from "@/src/lib/acoes";
 import { listarAlunos } from "@/src/lib/dados";
 
 // Login da demo (spec 07): sem senha — a lista vem de `alunos`, escolheu, entrou.
+// T48: é também a porta de entrada do site: diz o que o Sapio é e leva às áreas
+// do professor e do responsável.
+
+export const metadata: Metadata = { title: "Entrar" };
 
 const ERROS: Record<string, string> = {
   escolha: "Escolha um aluno para entrar.",
@@ -14,31 +27,60 @@ const ERROS: Record<string, string> = {
   banco: "Não foi possível falar com o banco. Tente de novo.",
 };
 
+const PASSOS: Passo[] = [
+  {
+    rotulo: "Antes",
+    texto: "Você marca a aula. Ele estuda o cronograma da turma, o livro da escola e o que o professor registrou.",
+    Icone: CalendarCheck,
+    cor: "bg-tutor-lilas-fundo text-tutor-azul-forte",
+  },
+  {
+    rotulo: "Durante",
+    texto: "Ele entra no Google Meet e ensina por voz, desenhando num quadro.",
+    Icone: Video,
+    cor: "bg-tutor-teal-fundo text-tutor-teal-forte",
+  },
+  {
+    rotulo: "Depois",
+    texto: "A aula vira tópicos com o minuto da fala, resumo, slides, exercícios e uma conversa que cita o trecho.",
+    Icone: ListChecks,
+    cor: "bg-tutor-creme text-amber-700",
+  },
+];
+
+const PORTAS: Porta[] = [
+  { href: "/professor/entrar", rotulo: "Sou professor", Icone: Presentation },
+  { href: "/responsavel", rotulo: "Sou responsável", Icone: HeartHandshake },
+];
+
 export default function EntrarPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <>
-    <BannerDemo />
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">Sapio</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Demo: escolha um aluno de teste para entrar.
-        </p>
-      </div>
-      <Suspense fallback={<Carregando texto="Buscando alunos…" />}>
-        <ListaAlunos searchParams={searchParams} />
-      </Suspense>
-      <p className="text-center text-sm text-muted-foreground">
-        <Link href="/professor" className="underline-offset-4 hover:text-foreground hover:underline">
-          Sou professor
-        </Link>
-      </p>
-    </main>
-    </>
+    <TelaEntrada
+      descricao="Tutor digital de reforço escolar"
+      titulo={
+        <>
+          O tutor que não espera você <span className="risco-urucum">perguntar</span>.
+        </>
+      }
+      texto="Não é um chatbot. O Sapio é um tutor com IA que trabalha antes, durante e depois da aula, do 6º ano ao 3º do médio."
+      rotuloPassos="Como o Sapio trabalha"
+      passos={PASSOS}
+    >
+      <CartaoEntrada
+        titulo="Entrar como aluno"
+        texto="Aqui não tem senha: escolha um aluno. Os alunos, os professores e a escola são fictícios."
+        perguntaPortas="Não é aluno?"
+        portas={PORTAS}
+      >
+        <Suspense fallback={<ListaCarregando texto="Buscando alunos…" />}>
+          <ListaAlunos searchParams={searchParams} />
+        </Suspense>
+      </CartaoEntrada>
+    </TelaEntrada>
   );
 }
 
@@ -50,7 +92,7 @@ async function ListaAlunos({
   const sp = await searchParams;
   const codigoErro = typeof sp.erro === "string" ? sp.erro : undefined;
 
-  const res = await listarAlunos();
+  const [res, detalhes] = await Promise.all([listarAlunos(), detalhesDosAlunos()]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -59,26 +101,26 @@ async function ListaAlunos({
       ) : null}
       {!res.ok ? (
         <Erro
-          titulo="Banco indisponível"
+          titulo="Não conseguimos carregar os alunos agora. Tente de novo em instantes."
           detalhe={`Não foi possível listar os alunos (a tabela ainda pode não existir). ${res.erro}`}
         />
       ) : res.dados.length === 0 ? (
         <Vazio titulo="Nenhum aluno de teste cadastrado">
-          O seed da demo ainda não rodou.
+          Os alunos da demonstração ainda não foram carregados.
         </Vazio>
       ) : (
         res.dados.map((aluno) => (
-          <form key={aluno.id} action={entrarAluno}>
-            <input type="hidden" name="aluno_id" value={aluno.id} />
-            <Button
-              type="submit"
-              variant="outline"
-              className="h-auto w-full flex-col items-start gap-0.5 px-4 py-3"
-            >
-              {/* Só o nome (pentest #6): e-mail de menor não aparece na lista pública. */}
-              <span className="font-medium">{aluno.nome}</span>
-            </Button>
-          </form>
+          // Só o nome e a série (pentest #6): e-mail de menor não aparece na lista pública.
+          <PessoaEntrada
+            key={aluno.id}
+            acao={entrarAluno}
+            campo="aluno_id"
+            valor={aluno.id}
+            nome={aluno.nome}
+            detalhe={(aluno.turma_id && detalhes.series.get(aluno.turma_id)) || "Estudante"}
+            selo={detalhes.comAulaEntregue.has(aluno.id) ? "Tem aula para rever" : null}
+            icone={<Inicial nome={aluno.nome} />}
+          />
         ))
       )}
     </div>
