@@ -1,0 +1,6 @@
+# Caderno de aula
+
+- Preservar a grade como uma folha. Colisao de area entre ids novos ou falta de espaco inicia outra folha, sem apagar a anterior. Mesmo id corrige no lugar. Limpar inicia folha limpa. O Meet acompanha a folha em foco; no site o aluno pode rolar sem ser puxado de volta.
+- Evento `focar_pagina {pagina}` com paginas numeradas a partir de 1. Desenhos continuam usando `desenhar`. Nova ilustracao `tipo: "ilustracao"`, `conteudo: {descricao, formas}`: cada forma `{tipo:"linha", pontos:[[x,y],...], cor?}` ou `{tipo:"rotulo", x,y,texto}`. Coordenadas 0 a 100, maximo 20 formas, 32 pontos por linha, descricao ate 120 caracteres, texto ate 40, cor opcional de paleta `tinta|azul|verde|vermelho`. Sem markup, URL ou estilos gerados pelo modelo.
+- Pos-aula: reconstruir as folhas dos eventos persistidos em ordem, servir na pagina privada da aula com impressao para PDF. O link normal da aula entregue ao aluno leva ao caderno. Nao enviar documentos privados para terceiros.
+- Provas: colisao preserva desenho anterior, mesmo id corrige, reconexao e revisao preservam ordem, aluno sem acesso nao le o documento, desenho fora do catalogo e mudanca de foco. Medir tempo ate primeira fala util em chamada separadamente dos testes locais.

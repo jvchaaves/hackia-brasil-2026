@@ -6,6 +6,7 @@
 
 | ID | Tarefa | Estado | Dono | Arquivos reservados | Prazo |
 | --- | --- | --- | --- | --- | --- |
+| V18 | Caderno contínuo, ilustração contextual, revisão imprimível e fluidez | em andamento (branch `quadro-caderno`, extensão V14) | João | `agente/{ferramentas,quadro_estado,tutor_prompt}.py`, `web/src/quadro/**`, `web/app/aulas/[id]/{caderno,sala}/**`, link na página da aula e testes relacionados | demo |
 | T01 | Criar repo no GitHub, primeiro commit com as specs, convidar o time | feito | João/Claude | `/` | 9h30 |
 | T02 | Esqueleto da stack rodando localmente + `.env` copiado | feito | Bruno/Devin-frontend | `web/package.json`, `web/tsconfig.json`, `web/next.config.*`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/src/lib/**`, `.env.example`, `web/tailwind*`, `web/components.json` | 9h50 |
 | T03 | Adaptador de IA (Claude → OpenAI → Ollama) com retry | feito | Bruno/Claude | `web/src/ia/**`, `web/src/prompts/**` | 10h20 |
