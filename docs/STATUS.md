@@ -12,11 +12,13 @@
 - `/quadro/teste` e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
 - Schema e dados fictícios do núcleo validados em Postgres 17. A migração e o seed estão prontos para o Supabase da demo.
 - `POST /api/agendar` usa o núcleo. Consentimento, conflito de horários, reenvio, cancelamento, remarcação e transições dos workers foram verificados com Postgres 17, PostgREST e Google Calendar simulado.
+- A triagem de WhatsApp usa o cronograma e o agendamento do núcleo. A conversa e a fila de avisos passaram pelo teste da API com Postgres e Calendar simulado.
 
 ## Em andamento
 - T12+T13 workers preparador/pós-aula (Bruno/Claude)  · banco/seed do Meireles é pré-requisito das telas mostrarem dados
 
 ## Bloqueios / precisa de alguém
+- WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
 - Agendamento real da demo: aplicar as migrações no Supabase da demo, configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite.
 - Calendário: `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo. Seed sem nenhuma aula `entregue` (Meireles incluir a da meiose?).
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
@@ -31,6 +33,7 @@
 - 28/11 · Bruno/Claude · T21+T22 feitas: modo demo sem banco (`demoSemBanco()`, dataset da Ana/meiose espelhando o seed, auto-login) e `docs/revisao-web.md` com 15 achados — 5 🔴: workers sem gatilho, marcar depende do Calendar, seed sem aula, rotas de IA fora do modo demo, vazamento sem sessão. Correções viraram T24/T25 (Bruno/Claude).
 - 28/11 · Bruno/Devin-frontend · T23 feito: tema próprio inspirado no Teachy — `web/DESIGN.md` com a pesquisa real (Quicksand, azul/teal/amarelo, gradiente de marca), `globals.css` com tokens `--tutor-*` e utilitários `.cartao`/`.selo`/`.campo`/`.titulo-secao`/`.grad-tutor`, Quicksand via `next/font`, botões em pill, hero da próxima aula em gradiente, passos numerados em `/marcar`, seções em cards na tela da aula. tsc + build verdes (18 rotas).
 - 28/11 · Bruno/Devin · T20 feito: `docs/pesquisa-mentoedu.md` — achados úteis para João (voz em cascata por turnos Deepgram→SSE→TTS = plano B sem LiveKit; eco por overlap léxico) e Marcello (shapes semânticas com refs relativas + golden tests; animação stroke-dashoffset; `text_to_match`). Mock de demo offline com SSE cronometrado.
+- 28/11 · Meireles/Devin · implementação da N02 pronta: triagem, agendamento, cancelamento e remarcação, avisos por evento, lembrete e oferta de revisão com limites por contato.
 - 28/11 · Meireles/Devin · implementação da N01 pronta: rota do site, consultas do núcleo e Google Calendar; workers usam a RPC atômica. Validação a dois canais depende da N02 e da configuração da demo.
 - 28/11 · João/Devin · V1 feita: no console, o tutor cumprimentou e respondeu em voz a uma fala do João (10:02). Ainda sem medição de demora (V2) e sem teste de interrupção (V3).
 - 28/11 · João/Devin · método da spec 10 virou tutoria guiada com base científica (escada de dicas, "eu faço, fazemos, você faz", revisão espaçada, modo guiado como padrão); plano ganhou campos opcionais na D08. Pendente com o time: revisão espaçada no WhatsApp (Meireles) e campos opcionais no preparador (Bruno).

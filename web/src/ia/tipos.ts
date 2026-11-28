@@ -16,6 +16,7 @@ export interface EntradaGerar<S extends z.ZodType | undefined = undefined> {
   schema?: S;
   /** Ignorada no Claude Opus 5.5 (a API rejeita sampling); vale para OpenAI e Ollama. */
   temperatura?: number;
+  esforco?: "low";
   /** Padrão: 16000. */
   maxTokens?: number;
 }
@@ -40,6 +41,7 @@ export interface RequisicaoProvedor {
   mensagens: Mensagem[];
   jsonSchema?: Record<string, unknown>;
   temperatura?: number;
+  esforco?: "low";
   maxTokens: number;
 }
 

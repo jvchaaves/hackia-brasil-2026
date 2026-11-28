@@ -10,3 +10,5 @@ __pycache__/
 .DS_Store
 .claude/settings.local.json
 agente/logs/
+.wwebjs_auth/
+.wwebjs_cache/

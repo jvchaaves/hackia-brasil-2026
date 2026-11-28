@@ -15,7 +15,7 @@ export const claude: Provedor = {
   nome: "anthropic",
   disponivel: () => Boolean(process.env.ANTHROPIC_API_KEY),
 
-  async gerarTexto({ sistema, mensagens, jsonSchema, maxTokens }) {
+  async gerarTexto({ sistema, mensagens, jsonSchema, maxTokens, esforco }) {
     // Opus 5.5: sem temperature (400) e sem desligar thinking; usa adaptive.
     let resp;
     try {
@@ -25,9 +25,12 @@ export const claude: Provedor = {
         thinking: { type: "adaptive" },
         ...(sistema ? { system: sistema } : {}),
         messages: mensagens.map((m) => ({ role: m.papel, content: m.conteudo })),
-        ...(jsonSchema
-          ? { output_config: { format: { type: "json_schema" as const, schema: jsonSchema } } }
-          : {}),
+        ...(jsonSchema || esforco ? {
+          output_config: {
+            ...(jsonSchema ? { format: { type: "json_schema" as const, schema: jsonSchema } } : {}),
+            ...(esforco ? { effort: esforco } : {}),
+          },
+        } : {}),
       });
     } catch (e) {
       if (e instanceof Anthropic.APIError) {

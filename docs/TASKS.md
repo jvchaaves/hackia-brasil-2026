@@ -38,7 +38,7 @@
 | T25 | Correções da revisão — auth+dados: sessão nas rotas, modo demo nas APIs, redações, 22P02 (rev #4,#6,#7,#8,#14,#15) | feito | Bruno/Claude | `web/app/api/aulas/**`, `web/app/redacao/**`, `web/src/redacao/**`, `web/app/progresso/**`, `web/src/components/aula/dados.ts` | 13h00 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | em andamento | Bruno/Claude | `web/app/aulas/[id]/sala/**` | 15h00 |
 | N01 | Banco, estados, consentimento e código do agendamento compartilhado (spec 01) | feito | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` | |
-| N02 | Triagem, agendamento via WhatsApp e avisos da aula (spec 02) | em andamento | Meireles/Devin | `whatsapp/**`, `web/src/whatsapp/**`, `web/app/api/whatsapp/**`, `web/tests/whatsapp/**`, migração de WhatsApp, `web/src/ia/{index,tipos,claude}.ts` (opção de esforço), `.env.example`, `.gitignore` | |
+| N02 | Código de triagem, agendamento via WhatsApp e avisos da aula (spec 02) | feito | Meireles/Devin | `whatsapp/**`, `web/src/whatsapp/**`, `web/app/api/whatsapp/**`, migração de WhatsApp | |
 | N03 | Consentimento, acesso e resumo semanal do responsável (spec 08) | livre | Meireles | — | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
