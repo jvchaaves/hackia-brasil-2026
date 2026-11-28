@@ -49,6 +49,7 @@
 | N01 | Banco, estados, consentimento e código do agendamento compartilhado (spec 01) | feito | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` | |
 | N02 | Código de triagem, agendamento via WhatsApp e avisos da aula (spec 02) | feito | Meireles/Devin | `whatsapp/**`, `web/src/whatsapp/**`, `web/app/api/whatsapp/**`, migração de WhatsApp | |
 | N03 | Consentimento, acesso e resumo semanal do responsável (spec 08) | bloqueado: validação no chip | Meireles/Devin | `supabase/migrations/*responsavel.sql`, `web/src/responsavel/**`, `web/app/responsavel/**`, `web/src/whatsapp/**`, `whatsapp/README.md` | |
+| N03-UI | Integrar o protótipo da área do responsável | em andamento | Meireles/Codex | `web/app/responsavel/**` | |
 | N04 | Reconciliar o histórico da CLI no Supabase da demo | feito | Meireles/Devin | histórico remoto de migrações do Supabase | |
 | N05 | Validar agendamento pelo site com Google Calendar, link do Meet e cancelamento | bloqueado: configuração da Vercel e e-mail de teste | Meireles/Devin | ambiente da demo, sem reserva de código | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
