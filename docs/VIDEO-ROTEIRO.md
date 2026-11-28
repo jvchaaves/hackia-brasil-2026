@@ -73,3 +73,8 @@ ALUNO_COOKIE="<id>.<hmac>" node docs/video/capturar-shots.mjs         # cookie a
 ```
 
 Telas: `01-entrar`, `02-aula-topo`, `03-aula-slides`, `04-marcar`, `05-minhas-aulas`, `06-quadro-meiose`, `07-progresso`, `09-professor-entrar`, `10-professor-painel`.
+
+### Vídeo montado (T49)
+
+Projeto em `docs/video/video-sapio/` (ver o README de lá): `npm run capturar` grava clipes reais do site,
+`npm run narracao` gera a voz (ElevenLabs) e `npm run render` sai em `docs/video/demo-sapio.mp4` (fora do git).

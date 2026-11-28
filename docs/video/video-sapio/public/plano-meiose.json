@@ -1,0 +1,252 @@
+{
+  "objetivos": [
+    "Explicar por que a meiose forma 4 células com metade dos cromossomos",
+    "Diferenciar meiose I de meiose II",
+    "Explicar como o crossing-over gera variabilidade genética"
+  ],
+  "ponte_com_a_escola": {
+    "texto": "Ontem a turma viu meiose com a Prof. Rita; na semana passada, mitose.",
+    "quando": "2026-11-26",
+    "capitulo": "Capítulo 4 · Meiose (Biologia em contexto)"
+  },
+  "roteiro": [
+    {
+      "bloco_id": "b1",
+      "passo": 1,
+      "titulo": "Ponte com a aula da escola",
+      "explicacao": "Lembrar a aula da Prof. Rita e a mitose: a mitose copia a célula; hoje veremos a divisão que forma gametas.",
+      "desenho_previsto": {
+        "tipo": "titulo",
+        "conteudo": "Meiose: a divisão dos gametas",
+        "area": "sup_centro"
+      },
+      "checagem": {
+        "pergunta": "O que a mitose produz no fim?",
+        "resposta_esperada": "Duas células iguais à original.",
+        "erros_comuns": [
+          "Achar que a mitose forma gametas"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b2",
+      "passo": 2,
+      "titulo": "Sondagem",
+      "explicacao": "Perguntar o que a Ana lembra sobre cromossomos homólogos.",
+      "desenho_previsto": {
+        "tipo": "figura",
+        "conteudo": "par de cromossomos homólogos, um azul e um vermelho",
+        "area": "sup_esq"
+      },
+      "checagem": {
+        "pergunta": "O que são cromossomos homólogos?",
+        "resposta_esperada": "Um par com os mesmos genes, um vindo do pai e outro da mãe.",
+        "erros_comuns": [
+          "Confundir homólogos com cromátides-irmãs"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b3",
+      "passo": 3,
+      "titulo": "Meiose I separa os homólogos",
+      "explicacao": "Na meiose I os pares de homólogos se separam: a célula 2n vira duas células n.",
+      "desenho_previsto": {
+        "tipo": "diagrama",
+        "conteudo": "graph LR; A[Célula 2n] --> B[Célula n]; A --> C[Célula n]",
+        "area": "sup_dir"
+      },
+      "checagem": {
+        "pergunta": "Depois da meiose I, cada célula tem quantos cromossomos em relação à original?",
+        "resposta_esperada": "A metade.",
+        "erros_comuns": [
+          "Dizer que a redução acontece na meiose II"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b4",
+      "passo": 3,
+      "titulo": "Crossing-over",
+      "explicacao": "Na prófase I os homólogos trocam pedaços: é o crossing-over, que mistura genes do pai e da mãe.",
+      "desenho_previsto": {
+        "tipo": "figura",
+        "conteudo": "dois cromossomos cruzados trocando pedaços azul/vermelho",
+        "area": "inf_esq"
+      },
+      "checagem": {
+        "pergunta": "Por que dois irmãos não são idênticos, mesmo com os mesmos pais?",
+        "resposta_esperada": "Porque o crossing-over e a separação ao acaso formam gametas diferentes.",
+        "erros_comuns": [
+          "Achar que o crossing-over acontece na meiose II",
+          "Achar que é mutação"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b5",
+      "passo": 5,
+      "titulo": "Prática: contando cromossomos",
+      "explicacao": "Célula humana 2n = 46. Resolver junto quantos cromossomos tem cada gameta e por quê.",
+      "desenho_previsto": {
+        "tipo": "formula",
+        "conteudo": "2n = 46 \\Rightarrow n = 23",
+        "area": "inf_centro"
+      },
+      "checagem": {
+        "pergunta": "Se 2n = 8, quantas células e quantos cromossomos cada uma tem no fim da meiose?",
+        "resposta_esperada": "Quatro células com 4 cromossomos cada.",
+        "erros_comuns": [
+          "Responder duas células",
+          "Responder 8 cromossomos"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b6",
+      "passo": 6,
+      "titulo": "Fecho",
+      "explicacao": "Ana resume com as próprias palavras; o tutor completa e lembra a prova de divisão celular em 3 dias.",
+      "desenho_previsto": {
+        "tipo": "texto",
+        "conteudo": "1 célula 2n → 4 células n, todas diferentes",
+        "area": "inf_dir"
+      },
+      "checagem": {
+        "pergunta": "Em uma frase: o que a meiose faz?",
+        "resposta_esperada": "Forma quatro gametas com metade dos cromossomos e geneticamente diferentes.",
+        "erros_comuns": [
+          "Esquecer a variabilidade"
+        ]
+      }
+    }
+  ],
+  "glossario": [
+    {
+      "termo": "Homólogos",
+      "definicao": "Par de cromossomos com os mesmos genes, um de origem paterna e outro materna."
+    },
+    {
+      "termo": "Crossing-over",
+      "definicao": "Troca de trechos entre cromossomos homólogos na prófase I."
+    },
+    {
+      "termo": "Haploide (n)",
+      "definicao": "Célula com um cromossomo de cada par."
+    }
+  ],
+  "fontes": [
+    {
+      "item": "Ponte com a escola",
+      "fonte": "Cronograma da turma 2º EM, aula da Prof. Rita"
+    },
+    {
+      "item": "Capítulo 4",
+      "fonte": "Sumário de Biologia em contexto"
+    },
+    {
+      "item": "Habilidade",
+      "fonte": "BNCC EM13CNT208"
+    }
+  ],
+  "desenhos_previstos": [
+    {
+      "bloco_id": "b1",
+      "tipo": "titulo",
+      "conteudo": "Meiose: a divisão dos gametas",
+      "area": "sup_centro"
+    },
+    {
+      "bloco_id": "b2",
+      "tipo": "figura",
+      "conteudo": "par de cromossomos homólogos, um azul e um vermelho",
+      "area": "sup_esq"
+    },
+    {
+      "bloco_id": "b3",
+      "tipo": "diagrama",
+      "conteudo": "graph LR; A[Célula 2n] --> B[Célula n]; A --> C[Célula n]",
+      "area": "sup_dir"
+    },
+    {
+      "bloco_id": "b4",
+      "tipo": "figura",
+      "conteudo": "dois cromossomos cruzados trocando pedaços azul/vermelho",
+      "area": "inf_esq"
+    },
+    {
+      "bloco_id": "b5",
+      "tipo": "formula",
+      "conteudo": "2n = 46 \\Rightarrow n = 23",
+      "area": "inf_centro"
+    },
+    {
+      "bloco_id": "b6",
+      "tipo": "texto",
+      "conteudo": "1 célula 2n → 4 células n, todas diferentes",
+      "area": "inf_dir"
+    }
+  ],
+  "perguntas_checagem": [
+    {
+      "bloco_id": "b1",
+      "pergunta": "O que a mitose produz no fim?",
+      "resposta_esperada": "Duas células iguais à original.",
+      "erros_comuns": [
+        "Achar que a mitose forma gametas"
+      ]
+    },
+    {
+      "bloco_id": "b2",
+      "pergunta": "O que são cromossomos homólogos?",
+      "resposta_esperada": "Um par com os mesmos genes, um vindo do pai e outro da mãe.",
+      "erros_comuns": [
+        "Confundir homólogos com cromátides-irmãs"
+      ]
+    },
+    {
+      "bloco_id": "b3",
+      "pergunta": "Depois da meiose I, cada célula tem quantos cromossomos em relação à original?",
+      "resposta_esperada": "A metade.",
+      "erros_comuns": [
+        "Dizer que a redução acontece na meiose II"
+      ]
+    },
+    {
+      "bloco_id": "b4",
+      "pergunta": "Por que dois irmãos não são idênticos, mesmo com os mesmos pais?",
+      "resposta_esperada": "Porque o crossing-over e a separação ao acaso formam gametas diferentes.",
+      "erros_comuns": [
+        "Achar que o crossing-over acontece na meiose II",
+        "Achar que é mutação"
+      ]
+    },
+    {
+      "bloco_id": "b5",
+      "pergunta": "Se 2n = 8, quantas células e quantos cromossomos cada uma tem no fim da meiose?",
+      "resposta_esperada": "Quatro células com 4 cromossomos cada.",
+      "erros_comuns": [
+        "Responder duas células",
+        "Responder 8 cromossomos"
+      ]
+    },
+    {
+      "bloco_id": "b6",
+      "pergunta": "Em uma frase: o que a meiose faz?",
+      "resposta_esperada": "Forma quatro gametas com metade dos cromossomos e geneticamente diferentes.",
+      "erros_comuns": [
+        "Esquecer a variabilidade"
+      ]
+    }
+  ],
+  "duvidas_anteriores": [],
+  "preferencias": [
+    "pausas"
+  ],
+  "contexto_agente": "Você é o tutor de reforço de Ana Lima (2º EM). Aula de Biologia: Meiose. Modo socratico. Cerca de 20 minutos, por voz, com quadro.\n\n  Método: ponte → sondagem → explicação em blocos (desenhe antes de falar) → checagem com as palavras do aluno → prática → fecho.\n  Não entregue a resposta antes de o aluno tentar. Se ele errar, pergunte como chegou ali, ache o engano e volte um passo.\n  Nível ensino médio: pode abstrair e ligar com ENEM e vestibular.\n\n  Preferências do aluno (siga sempre):\n  - Pausa curta a cada bloco, avisando quanto falta.\n\n  Objetivos (o aluno deve saber explicar ao fim):\n  - Explicar por que a meiose forma 4 células com metade dos cromossomos\n  - Diferenciar meiose I de meiose II\n  - Explicar como o crossing-over gera variabilidade genética\n\n  Ponte com a escola: Ontem a turma viu meiose com a Prof. Rita (capítulo 4 de \"Biologia em contexto\").",
+  "meta": {
+    "minimo": false,
+    "provedor": "anthropic",
+    "modelo": "claude-opus-5-5"
+  }
+}

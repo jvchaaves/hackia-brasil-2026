@@ -12,3 +12,7 @@ __pycache__/
 agente/logs/
 .wwebjs_auth/
 .wwebjs_cache/
+# T49 · vídeo (Remotion): dependências, render e mp4 ficam fora do git
+docs/video/video-sapio/node_modules/
+docs/video/video-sapio/out/
+docs/video/*.mp4

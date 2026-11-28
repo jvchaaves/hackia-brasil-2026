@@ -1,0 +1,24 @@
+{
+  "name": "video-sapio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "narracao": "node scripts/narracao.mjs",
+    "capturar": "node scripts/capturar.mjs",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts DemoSapio out/demo-sapio.mp4 --codec=h264 --crf=18 && cp out/demo-sapio.mp4 ../demo-sapio.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.547",
+    "@remotion/google-fonts": "^4.0.547",
+    "@types/react": "^19.3.3",
+    "playwright-core": "^1.65.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.547",
+    "typescript": "^7.0.2"
+  },
+  "devDependencies": {
+    "@types/webpack-env": "^1.18.8"
+  }
+}
