@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/workers/preparador", "schedule": "* * * * *" },
-    { "path": "/api/workers/pos-aula", "schedule": "* * * * *" }
+    { "path": "/api/workers/preparador", "schedule": "0 9 * * *" },
+    { "path": "/api/workers/pos-aula", "schedule": "30 9 * * *" }
   ]
 }
