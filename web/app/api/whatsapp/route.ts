@@ -1,7 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
 import { z } from "zod";
+import { processarFilaPreparador } from "@/src/ia/preparador";
+import { dispararFila } from "@/src/ia/workers";
 import { buscarEnvios, confirmarEnvio } from "@/src/whatsapp/envios";
 import { tratarMensagem } from "@/src/whatsapp/triagem";
+
+export const maxDuration = 300;
 
 const entrada = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("mensagem"), telefone: z.string().regex(/^\+[1-9][0-9]{7,14}$/), texto: z.string().trim().min(1).max(1500) }),
@@ -22,7 +27,10 @@ export async function POST(request: Request) {
   try {
     const dados = comando.data;
     if (dados.tipo === "mensagem") {
-      return Response.json({ resposta: await tratarMensagem(dados.telefone, dados.texto) });
+      const resposta = await tratarMensagem(dados.telefone, dados.texto, () => {
+        after(() => dispararFila("aula.agendada", processarFilaPreparador));
+      });
+      return Response.json({ resposta });
     }
     if (dados.tipo === "buscar") return Response.json({ envios: await buscarEnvios() });
     await confirmarEnvio(dados.chave);

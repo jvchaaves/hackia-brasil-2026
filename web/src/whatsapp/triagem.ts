@@ -85,7 +85,7 @@ function textoHorarios(horarios: string[]) {
     : "Não encontrei horário nessa data. Qual outro dia funciona para você?";
 }
 
-export async function tratarMensagem(telefone: string, mensagem: string): Promise<string> {
+export async function tratarMensagem(telefone: string, mensagem: string, aoAgendar?: () => void): Promise<string> {
   const db = supabaseServer();
   const { alunos, menor, responsavelId } = await identificarContato(telefone);
   if (menor) return "Para sua faixa etária, o responsável pode conversar com o tutor pelo número cadastrado na escola.";
@@ -204,6 +204,7 @@ export async function tratarMensagem(telefone: string, mensagem: string): Promis
         alunoId: aluno.id, disciplinaId: estado.disciplinaId!, tema: estado.tema!,
         horario: new Date(horario), modo: "socratico", origem: "whatsapp",
       });
+      aoAgendar?.();
       return registrar(inicio, `Aula marcada para ${horarioEscola.format(new Date(horario))}. Link do Meet: ${aula.link}`);
     }
   } catch (falha) {
