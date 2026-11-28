@@ -1,0 +1,138 @@
+// Tipos do núcleo (spec 01). Convenção assumida para as colunas enquanto o
+// banco do Meireles não existe: FKs `<entidade>_id`, `horario` timestamptz,
+// `data` date em cronograma_itens. Contrato registrado em DECISIONS.md (D08).
+
+export interface Aluno {
+  id: string;
+  nome: string;
+  email: string | null;
+  turma_id: string | null;
+}
+
+export interface Disciplina {
+  id: string;
+  nome: string;
+}
+
+export interface Aula {
+  id: string;
+  aluno_id: string;
+  disciplina_id: string | null;
+  tema: string | null;
+  horario: string; // ISO timestamptz
+  estado: string;
+  link: string | null;
+  modo: string | null;
+  sala: string | null;
+  origem: string | null;
+}
+
+export interface CronogramaItem {
+  id: string;
+  turma_id: string;
+  disciplina_id: string | null;
+  data: string; // date ISO (YYYY-MM-DD)
+  topico: string;
+}
+
+export type Resultado<T> =
+  | { ok: true; dados: T }
+  | { ok: false; erro: string };
+
+export function ok<T>(dados: T): Resultado<T> {
+  return { ok: true, dados };
+}
+
+export function falha<T>(erro: unknown): Resultado<T> {
+  return { ok: false, erro: erro instanceof Error ? erro.message : String(erro) };
+}
+
+// Máquina de estados da spec 01 → rótulo para o aluno.
+export const ROTULOS_ESTADO: Record<string, string> = {
+  solicitada: "Solicitada",
+  agendada: "Agendada",
+  preparada: "Preparada",
+  aguardando_aluno: "Aguardando você",
+  em_andamento: "Em andamento",
+  interrompida: "Interrompida",
+  concluida: "Concluída",
+  entregue: "Material disponível",
+  ausente: "Você faltou",
+  cancelada: "Cancelada",
+  falhou: "Falhou",
+};
+
+export function rotuloEstado(estado: string | null | undefined): string {
+  if (!estado) return "—";
+  return ROTULOS_ESTADO[estado] ?? estado;
+}
+
+export function corEstado(estado: string | null | undefined): string {
+  switch (estado) {
+    case "agendada":
+    case "preparada":
+    case "solicitada":
+      return "bg-blue-500/10 text-blue-700 dark:text-blue-300";
+    case "aguardando_aluno":
+    case "em_andamento":
+      return "bg-green-500/10 text-green-700 dark:text-green-300";
+    case "concluida":
+    case "entregue":
+      return "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300";
+    case "ausente":
+    case "cancelada":
+    case "falhou":
+    case "interrompida":
+      return "bg-red-500/10 text-red-700 dark:text-red-300";
+    default:
+      return "bg-muted text-muted-foreground";
+  }
+}
+
+export function formatarDataHora(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// Próxima aula: a primeira futura ainda válida. Tolerância de 15 min: uma aula
+// que começou agorinha ainda aparece como "próxima".
+export const ESTADOS_AULA_FUTURA = new Set([
+  "solicitada",
+  "agendada",
+  "preparada",
+  "aguardando_aluno",
+  "em_andamento",
+]);
+
+export function escolherProximaAula(aulas: Aula[]): Aula | null {
+  const limite = Date.now() - 15 * 60 * 1000;
+  return (
+    aulas
+      .filter(
+        (a) =>
+          ESTADOS_AULA_FUTURA.has(a.estado) &&
+          new Date(a.horario).getTime() > limite,
+      )
+      .sort(
+        (x, y) => new Date(x.horario).getTime() - new Date(y.horario).getTime(),
+      )[0] ?? null
+  );
+}
+
+export function formatarDia(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+  });
+}
