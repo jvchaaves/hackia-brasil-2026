@@ -11,6 +11,7 @@
 - `web/` sobe com `npm run dev`; build e lint verdes
 - `/quadro/teste` (visual de caderno manuscrito) e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
 - Schema e dados fictícios do núcleo validados em Postgres 17. O seed inclui a aula entregue de meiose da Ana, com plano D08, transcrição, cinco artefatos, dúvidas e respostas.
+- Supabase da demo com quatro migrações e seed aplicados pelo SQL Editor. As 19 tabelas têm RLS e a aula de meiose foi conferida no banco remoto. O histórico da CLI ainda está vazio.
 - `POST /api/agendar` usa o núcleo. Consentimento, conflito de horários, reenvio, cancelamento, remarcação e transições dos workers foram verificados com Postgres 17, PostgREST e Google Calendar simulado.
 - A triagem de WhatsApp usa o cronograma e o agendamento do núcleo. A conversa e a fila de avisos passaram pelo teste da API com Postgres e Calendar simulado.
 
@@ -19,7 +20,6 @@
 
 ## Bloqueios / precisa de alguém
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
-- Supabase da demo: projeto criado, ainda precisa aplicar as migrações e o seed com acesso de escrita ao banco.
 - Agendamento real da demo: configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite. `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo.
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
 - (Resolvido 28/11) Meet: alguém admite o tutor na reunião.
