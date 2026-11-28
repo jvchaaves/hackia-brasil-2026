@@ -249,6 +249,36 @@ def _texto(v: Any, limite: int) -> str:
     return v.strip()[:limite] if isinstance(v, str) else ""
 
 
+def _lista_texto(v: Any) -> list[str]:
+    """Campo do TutorIA que pode vir como lista, texto de lista ("['a', 'b']") ou texto simples."""
+    if isinstance(v, list):
+        return [str(x).strip() for x in v if str(x).strip()]
+    if isinstance(v, str):
+        t = v.strip()
+        if t.startswith("[") and t.endswith("]"):
+            import ast
+            try:
+                lido = ast.literal_eval(t)
+                if isinstance(lido, list):
+                    return [str(x).strip() for x in lido if str(x).strip()]
+            except (ValueError, SyntaxError):
+                pass
+        return [t] if t else []
+    return []
+
+
+def _comentario_tutoria(c: dict) -> str:
+    """Formato simples {comentario} ou o do TutorIA {pontos_fortes, areas_melhoria, sugestoes}."""
+    if _texto(c.get("comentario"), LIMITE_COMENTARIO):
+        return _texto(c.get("comentario"), LIMITE_COMENTARIO)
+    partes = []
+    for chave, rotulo in (("areas_melhoria", "A melhorar"), ("sugestoes", "Sugestões"), ("pontos_fortes", "Pontos fortes")):
+        itens = _lista_texto(c.get(chave))
+        if itens:
+            partes.append(f"{rotulo}: " + " ".join(itens))
+    return " ".join(partes)[:LIMITE_COMENTARIO]
+
+
 def _nota(v: Any, maximo: int) -> int | None:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= maximo:
         return None
@@ -304,7 +334,7 @@ def ler_redacao(dados: Any, aula_id: str, esperado: str | None = None) -> Redaca
     for n in COMPETENCIAS:
         c = brutas.get(n)
         if isinstance(c, dict):
-            competencias.append((n, _nota(c.get("nota"), 200), _texto(c.get("comentario"), LIMITE_COMENTARIO)))
+            competencias.append((n, _nota(c.get("nota", c.get("pontuacao")), 200), _comentario_tutoria(c)))
     ocr = correcao.get("ocr_text")
     de_foto = isinstance(ocr, str) and bool(ocr.strip())
     return Redacao(

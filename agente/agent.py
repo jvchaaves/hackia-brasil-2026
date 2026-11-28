@@ -154,6 +154,18 @@ async def tutor(ctx: agents.JobContext):
         ligar_cenario(ctx, agente)
         ligar_redacao(ctx, agente)
         material.ligar(ctx.room, session, agente)
+    piloto = os.getenv("TUTOR_REDACAO_PILOTO")
+    if piloto:
+        # Ensaio de aula de correção: redação de teste já corrigida pelo TutorIA, carregada sem o site.
+        from redacao_aula import ler_redacao
+        import json as _json
+        agente._abrir(ler_redacao(_json.loads(Path(piloto).read_text(encoding="utf-8")), aula_id or "piloto"))
+        await session.generate_reply(instructions=(
+            "Aula de correção de redação. Cumprimente em uma frase, avise que a aula é gravada, diga que a redação dele "
+            "já chegou corrigida e pergunte o que ele quer melhorar primeiro. Não leia notas nem a correção inteira; "
+            "depois chame ver_redacao e trabalhe um trecho por vez com grifar_redacao."
+        ))
+        return
     await session.generate_reply(instructions=saudacao(plano, aluno, dados_aula.get("progresso")))
 
 
