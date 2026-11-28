@@ -15,7 +15,10 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
-const ANA = "30000000-0000-4000-8000-000000000001";
+// Depois do cookie assinado (sessao.ts), o valor precisa ser `id.hmac`. Passe o valor
+// pronto em ALUNO_COOKIE (gerado com a service role); sem ele cai no id cru (só funciona
+// em ambiente sem segredo configurado).
+const ANA = process.env.ALUNO_COOKIE ?? "30000000-0000-4000-8000-000000000001";
 const AULA = "90000000-0000-4000-8000-000000000001";
 const SAIDA = join(import.meta.dirname, "shots");
 
