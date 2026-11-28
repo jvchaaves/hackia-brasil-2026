@@ -1,33 +1,38 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  animacaoDaCamada,
+  TRANSICAO_CENARIO_MS,
+  trocarCenario,
+  type AnimacaoCamada,
+  type CamadaCenario,
+  type Fundo,
+} from "./tipos";
 
 /**
- * Fundos de escola atrás da coruja na câmera do bot (/tutor/<aula>?fundo=X), 1280×720.
- * Um SVG parado, sem filtro e sem animação: o bot roda a 15 fps e sem GPU. O "desfoque" é de desenho:
+ * Fundos de escola atrás da coruja na câmera do bot (/tutor/<aula>), 1280×720. O padrão vem de `?fundo=`;
+ * depois, o agente troca pelo evento `{ "tipo": "cenario", "fundo": ... }` do tópico `mascote` (matéria da aula).
+ * Um SVG parado, sem filtro: o bot roda a 15 fps e sem GPU. A única animação é o crossfade da troca (opacidade).
+ * O "desfoque" é de desenho:
  * contraste baixo, nada de traço fino duro, tinta de giz/caneta fraca e uma névoa clara atrás do mascote.
  * Fica atrás do mascote por `z-index: -1` (o palco precisa de `isolation: isolate`); as mesas do quadro branco
  * e da biblioteca ficam na frente (`z-index: 1`), em baixo, cobrindo só o fim do busto.
  */
-export const FUNDOS = ["lousa", "quadro_branco", "projetor", "biblioteca", "nenhum"] as const;
-export type Fundo = (typeof FUNDOS)[number];
-
-/** Valor da query `?fundo=`; qualquer coisa fora da lista cai em "nenhum" (o palco creme de hoje). */
-export function lerFundo(valor: string | null | undefined): Fundo {
-  return FUNDOS.find((f) => f === valor) ?? "nenhum";
-}
-
 const LARGURA = 1280;
 const ALTURA = 720;
 
-/** Névoa clara atrás da coruja: separa o personagem do fundo sem filtro. */
-function Nevoa({ cor, forca }: { cor: string; forca: number }) {
+/** Névoa clara atrás da coruja: separa o personagem do fundo sem filtro. Cada fundo usa ids próprios:
+ * no crossfade dois fundos ficam na página juntos, e `url(#id)` repetido pegaria o gradiente do outro. */
+function Nevoa({ id, cor, forca }: { id: string; cor: string; forca: number }) {
   return (
     <>
-      <radialGradient id="fs-nevoa" cx="640" cy="370" r="470" gradientUnits="userSpaceOnUse">
+      <radialGradient id={id} cx="640" cy="370" r="470" gradientUnits="userSpaceOnUse">
         <stop offset="0" stopColor={cor} stopOpacity={forca} />
         <stop offset="0.6" stopColor={cor} stopOpacity={forca * 0.45} />
         <stop offset="1" stopColor={cor} stopOpacity={0} />
       </radialGradient>
-      <rect width={LARGURA} height={ALTURA} fill="url(#fs-nevoa)" />
+      <rect width={LARGURA} height={ALTURA} fill={`url(#${id})`} />
     </>
   );
 }
@@ -40,7 +45,7 @@ function Lousa() {
   return (
     <>
       <defs>
-        <linearGradient id="fs-parede" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="fs-parede-lousa" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ece4d2" />
           <stop offset="1" stopColor="#ddd2bb" />
         </linearGradient>
@@ -53,7 +58,7 @@ function Lousa() {
           <stop offset="1" stopColor="#ffffff" stopOpacity={0} />
         </radialGradient>
       </defs>
-      <rect width={LARGURA} height={ALTURA} fill="url(#fs-parede)" />
+      <rect width={LARGURA} height={ALTURA} fill="url(#fs-parede-lousa)" />
       {/* moldura de madeira, lousa (desce até onde o busto termina de esmaecer), calha do giz */}
       <rect x={62} y={30} width={1156} height={622} rx={16} fill="#a4825c" />
       <rect x={80} y={48} width={1120} height={590} rx={8} fill="url(#fs-lousa)" />
@@ -84,7 +89,7 @@ function Lousa() {
         <text x={1004} y={228} fontSize={32}>π ≈ 3,14</text>
         <text x={970} y={546} fontSize={32}>√49 = 7</text>
       </g>
-      <Nevoa cor="#f3eedd" forca={0.2} />
+      <Nevoa id="fs-nevoa-lousa" cor="#f3eedd" forca={0.2} />
     </>
   );
 }
@@ -95,7 +100,7 @@ function QuadroBranco() {
   return (
     <>
       <defs>
-        <linearGradient id="fs-parede" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="fs-parede-qb" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#eef1f5" />
           <stop offset="1" stopColor="#dfe5ec" />
         </linearGradient>
@@ -104,7 +109,7 @@ function QuadroBranco() {
           <stop offset="1" stopColor="#eef2f7" />
         </linearGradient>
       </defs>
-      <rect width={LARGURA} height={ALTURA} fill="url(#fs-parede)" />
+      <rect width={LARGURA} height={ALTURA} fill="url(#fs-parede-qb)" />
       {/* quadro branco, moldura de alumínio, brilho, calha com canetas e apagador */}
       <rect x={150} y={50} width={980} height={446} rx={10} fill="url(#fs-quadro)" stroke="#c7ced8" strokeWidth={12} />
       <path d="M760 56 L900 56 L640 490 L500 490 Z" fill="#ffffff" opacity={0.45} />
@@ -131,7 +136,7 @@ function QuadroBranco() {
         </g>
         <path d="M560 380 q120 -40 260 -6" stroke="#8a94a2" strokeWidth={26} opacity={0.05} />
       </g>
-      <Nevoa cor="#ffffff" forca={0.45} />
+      <Nevoa id="fs-nevoa-qb" cor="#ffffff" forca={0.45} />
     </>
   );
 }
@@ -167,7 +172,7 @@ function Projetor() {
   return (
     <>
       <defs>
-        <linearGradient id="fs-parede" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="fs-parede-proj" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#dde2ea" />
           <stop offset="1" stopColor="#c9d0db" />
         </linearGradient>
@@ -180,7 +185,7 @@ function Projetor() {
           <stop offset="1" stopColor="#28324a" stopOpacity={0.22} />
         </radialGradient>
       </defs>
-      <rect width={LARGURA} height={ALTURA} fill="url(#fs-parede)" />
+      <rect width={LARGURA} height={ALTURA} fill="url(#fs-parede-proj)" />
       {/* caixa da tela, tela com borda preta, barra de peso embaixo */}
       <rect x={108} y={30} width={1064} height={26} rx={13} fill="#6f7884" />
       <rect x={146} y={56} width={988} height={576} fill="url(#fs-luz)" stroke="#3b4450" strokeWidth={12} />
@@ -204,7 +209,7 @@ function Projetor() {
         <circle cx={1076} cy={580} r={5} opacity={0.5} />
       </g>
       <rect width={LARGURA} height={ALTURA} fill="url(#fs-sombra)" />
-      <Nevoa cor="#ffffff" forca={0.35} />
+      <Nevoa id="fs-nevoa-proj" cor="#ffffff" forca={0.35} />
     </>
   );
 }
@@ -260,7 +265,7 @@ function Biblioteca() {
       ))}
       {/* véu de profundidade: empurra a estante para trás */}
       <rect width={LARGURA} height={ALTURA} fill="#f3eadb" opacity={0.4} />
-      <Nevoa cor="#fbf5ea" forca={0.55} />
+      <Nevoa id="fs-nevoa-bib" cor="#fbf5ea" forca={0.55} />
     </>
   );
 }
@@ -290,7 +295,13 @@ const DESENHOS: Record<Exclude<Fundo, "nenhum">, { atras: () => ReactNode; frent
   biblioteca: { atras: Biblioteca, frente: MesaLeitura },
 };
 
-function Camada({ fundo, z, children }: { fundo: Fundo; z: number; children: ReactNode }) {
+const ANIMACAO: Record<Exclude<AnimacaoCamada, null>, string> = { entra: "fs-entra", sai: "fs-sai" };
+
+function Camada({ fundo, z, animacao, duracao, children }: {
+  fundo: Fundo; z: number; animacao: AnimacaoCamada; duracao: number; children: ReactNode;
+}) {
+  const estilo: CSSProperties = { position: "absolute", inset: 0, zIndex: z, pointerEvents: "none" };
+  if (animacao && duracao > 0) estilo.animation = `${ANIMACAO[animacao]} ${duracao}ms ease-in-out both`;
   return (
     <svg
       viewBox={`0 0 ${LARGURA} ${ALTURA}`}
@@ -299,20 +310,54 @@ function Camada({ fundo, z, children }: { fundo: Fundo; z: number; children: Rea
       preserveAspectRatio="xMidYMid slice"
       aria-hidden
       data-fundo={fundo}
-      style={{ position: "absolute", inset: 0, zIndex: z, pointerEvents: "none" }}
+      data-animacao={animacao ?? undefined}
+      style={estilo}
     >
       {children}
     </svg>
   );
 }
 
-export function FundoSala({ fundo }: { fundo: Fundo }) {
+/** Um fundo parado (sem troca). `animar` decide a animação de cada parte durante o crossfade. */
+export function FundoSala({ fundo, animar, duracao = 0 }: {
+  fundo: Fundo;
+  animar?: (parte: "atras" | "frente") => AnimacaoCamada;
+  duracao?: number;
+}) {
   if (fundo === "nenhum") return null;
   const { atras: Atras, frente: Frente } = DESENHOS[fundo];
   return (
     <>
-      <Camada fundo={fundo} z={-1}><Atras /></Camada>
-      {Frente && <Camada fundo={fundo} z={1}><Frente /></Camada>}
+      <Camada fundo={fundo} z={-1} animacao={animar?.("atras") ?? null} duracao={duracao}><Atras /></Camada>
+      {Frente && <Camada fundo={fundo} z={1} animacao={animar?.("frente") ?? null} duracao={duracao}><Frente /></Camada>}
+    </>
+  );
+}
+
+const KEYFRAMES = "@keyframes fs-entra{from{opacity:0}to{opacity:1}}@keyframes fs-sai{from{opacity:1}to{opacity:0}}";
+
+/**
+ * O cenário que segue a aula: quando `fundo` muda, o novo aparece por cima do antigo em `duracao` ms
+ * (crossfade) e o antigo sai da árvore no fim. `duracao` 0 (menos estímulo) troca na hora.
+ */
+export function CenarioSala({ fundo, duracao = TRANSICAO_CENARIO_MS }: { fundo: Fundo; duracao?: number }) {
+  const [camadas, setCamadas] = useState<CamadaCenario[]>(() => [{ fundo, n: 0 }]);
+  // Estado derivado da prop, ajustado no próprio render (padrão do React para "valor anterior").
+  const proximas = trocarCenario(camadas, fundo);
+  if (proximas !== camadas) setCamadas(duracao > 0 ? proximas : proximas.slice(-1));
+
+  useEffect(() => {
+    if (camadas.length < 2) return;
+    const t = setTimeout(() => setCamadas((c) => c.slice(-1)), duracao);
+    return () => clearTimeout(t);
+  }, [camadas, duracao]);
+
+  return (
+    <>
+      {camadas.length > 1 && <style>{KEYFRAMES}</style>}
+      {camadas.map((c, i) => (
+        <FundoSala key={c.n} fundo={c.fundo} duracao={duracao} animar={(parte) => animacaoDaCamada(camadas, i, parte)} />
+      ))}
     </>
   );
 }

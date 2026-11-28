@@ -14,7 +14,7 @@ import {
   type RemoteTrack,
 } from "livekit-client";
 import { criarMedidorBoca } from "../mascote/boca";
-import { DO_AGENTE_LIVEKIT, validarEventoMascote, type EstadoMascote } from "../mascote/tipos";
+import { DO_AGENTE_LIVEKIT, validarEventoCenario, validarEventoMascote, type EstadoMascote, type Fundo } from "../mascote/tipos";
 import { aceitarDadosDe, decodificarMensagem, mensagemMicrofone, type Papel } from "./regras";
 
 export type EstadoConexao = "desconectado" | "conectando" | "conectado" | "reconectando" | "erro";
@@ -72,6 +72,8 @@ export function useSala({ aula, papel, aoQuadro, autoConectar = false }: Opcoes)
   const [estadoAgente, setEstadoAgente] = useState<string | null>(null);
   /** O que vale para o mascote: o último entre o tópico `mascote` e o `lk.agent.state`. */
   const [estadoMascote, setEstadoMascote] = useState<EstadoMascote>("parado");
+  /** Último `{ tipo: "cenario", fundo }` do tópico `mascote`; null até o agente mandar (vale o `?fundo=`). */
+  const [cenario, setCenario] = useState<Fundo | null>(null);
   const [faixaAgente, setFaixaAgente] = useState<RemoteAudioTrack | null>(null);
   const [medirBoca, setMedirBoca] = useState<(() => number) | undefined>();
   const [mensagens, setMensagens] = useState<MensagemSala[]>([]);
@@ -200,6 +202,8 @@ export function useSala({ aula, papel, aoQuadro, autoConectar = false }: Opcoes)
         if (t === "mascote") {
           const ev = validarEventoMascote(dados);
           if (ev) setEstadoMascote(ev.estado);
+          const cena = validarEventoCenario(dados);
+          if (cena) setCenario(cena.fundo);
         }
       });
 
@@ -269,6 +273,7 @@ export function useSala({ aula, papel, aoQuadro, autoConectar = false }: Opcoes)
     agentePresente,
     estadoAgente,
     estadoMascote,
+    cenario,
     faixaAgente,
     medirBoca,
     mensagens,
