@@ -83,7 +83,8 @@ A mesma lista do `README.md`, seção "Ferramentas, modelos e APIs usados":
   - Ollama local (`qwen3:1.7b` / `gemma4:e2b`);
   - ElevenLabs (`eleven_flash_v2_5`).
 - **APIs e serviços:** LiveKit, Recall.ai, Google Calendar/Meet, Supabase, Vercel, TutorIA (API externa, sem código copiado), whatsapp-web.js e Rive (o mascote ainda é provisório em SVG).
-- **Ferramentas de código com IA:** Claude Code, Cursor e Devin.
+- **Ferramentas de código com IA:** Claude Code, Cursor, Codex e Devin.
+- **Claude Design:** protótipo da área do responsável.
 
 ## 7. Cuidados com menores (LGPD art. 14 + ECA Digital)
 

@@ -21,10 +21,11 @@ export async function salvarConsentimento(form: FormData) {
   const aluno = z.uuid().safeParse(form.get("aluno_id"));
   const acao = form.get("acao");
   if (!aluno.success || (acao !== "aceitar" && acao !== "revogar")) redirect("/responsavel");
+  if (acao === "aceitar" && form.get("confirmar") !== "sim") redirect(`/responsavel/${aluno.data}?erro=consentimento`);
   try {
     await alterarConsentimento(responsavel, aluno.data, acao === "aceitar");
   } catch {
-    redirect(`/responsavel/${aluno.data}?erro=consentimento`);
+    redirect(`/responsavel/${aluno.data}?erro=consentimento${acao === "revogar" ? "&painel=autorizacao" : ""}`);
   }
-  redirect(`/responsavel/${aluno.data}`);
+  redirect(`/responsavel/${aluno.data}?resultado=${acao === "aceitar" ? "aceita" : "revogada"}`);
 }

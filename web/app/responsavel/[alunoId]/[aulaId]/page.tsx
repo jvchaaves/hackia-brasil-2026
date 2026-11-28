@@ -25,8 +25,8 @@ async function Materiais({ params }: Props) {
   return (
     <>
       <Link className="underline" href={`/responsavel/${filho.id}`}>{filho.nome}</Link>
-      <h1 className="text-3xl font-semibold">{aula.tema}</h1>
-      <p>{aula.disciplinas.nome} · {horarioEscola.format(new Date(aula.horario))} · {aula.estado.replaceAll("_", " ")}</p>
+      <h1 className="text-3xl font-semibold">{autorizacao.podeLer ? aula.tema : "Registro de presença"}</h1>
+      <p>{autorizacao.podeLer && `${aula.disciplinas.nome} · `}{horarioEscola.format(new Date(aula.horario))} · {aula.estado.replaceAll("_", " ")}</p>
       {!autorizacao.podeLer ? <p>Os materiais ficam disponíveis enquanto houver consentimento válido.</p> : (
         <>
           <section className="cartao space-y-3 p-5">

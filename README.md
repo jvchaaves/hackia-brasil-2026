@@ -115,7 +115,9 @@ Declaração obrigatória pelo regulamento. A lista sai de `docs/DECISIONS.md`.
 
 **Bibliotecas principais:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, zod e os SDKs oficiais `@anthropic-ai/sdk`, `openai`, `@supabase/supabase-js`, `livekit-client`, `livekit-server-sdk` e `livekit-agents` (Python).
 
-**Ferramentas de código com IA:** Claude Code, Cursor e Devin (CLI, com gerente e especialistas em `.devin/`, D09).
+**Ferramentas de código com IA:** Claude Code, Cursor, Codex e Devin (CLI, com gerente e especialistas em `.devin/`, D09).
+
+**Prototipagem:** Claude Design na área do responsável.
 
 ## Cuidados com menores
 

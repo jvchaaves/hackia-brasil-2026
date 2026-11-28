@@ -42,6 +42,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Meireles · N03-UI integrada ao portal: aceite, confirmação com escola pendente, resumo da semana e revogação. Build e ensaio HTTP com PostgREST simulado passaram. A validação no chip segue pendente.
 - 28/11 · Meireles/Devin · N05: o site publicado respondeu e apresentou os alunos da demo. A validação do agendamento aguarda acesso à configuração da Vercel e um destinatário de teste.
 - 28/11 · Bruno/Claude · T31 feita: slides de revisão renderizam em React (sem iframe, HTML da IA por allowlist sem atributos) e cada `data-desenho` usa o `<Quadro>` real recortado na área do elemento. Conferido em `/aulas/9000…0001` no banco real: título, 2 cromossomos, fluxo, fórmula TeX e texto. Conteúdo em texto livre continua como cartão. Pós-aula passa o conteúdo D15 adiante e ganhou `desenhos_novos` (mesmo schema/normalizador do preparador). tsc, build e 63 testes verdes.
 - 28/11 · Meireles/Devin · Schema da demo comparado com Postgres 17 limpo. As cinco migrações já aplicadas foram registradas com `supabase migration repair --status applied`. Alerta da V16 verificado do agente até a fila local do WhatsApp.
