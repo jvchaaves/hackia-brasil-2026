@@ -1,0 +1,400 @@
+{
+  "tema": "Meiose",
+  "disciplina": "Biologia",
+  "serie": "1º ano do ensino médio",
+  "modo": "guiado",
+  "objetivos": [
+    "Para que serve a meiose: formar gametas n a partir de uma célula 2n.",
+    "O que se separa em cada divisão: homólogos na meiose um, cromátides-irmãs na meiose dois.",
+    "Diferença entre meiose e mitose."
+  ],
+  "ponte_com_a_escola": {
+    "texto": "Ontem a turma viu meiose com a professora Rita, no capítulo 4 do livro Biologia em contexto; antes, mitose no capítulo 3.",
+    "quando": "ontem",
+    "capitulo": "4"
+  },
+  "roteiro": [
+    {
+      "bloco_id": "b1",
+      "passo": 1,
+      "titulo": "Ponte: o que ficou de ontem",
+      "explicacao": "Peça que o aluno conte o que lembra da aula de ontem. Não reconte: escute e parta do que ele disser.",
+      "desenho_previsto": {
+        "tipo": "titulo",
+        "conteudo": {
+          "texto": "Meiose"
+        },
+        "area": "topo"
+      },
+      "checagem": {
+        "pergunta": "O que ficou para você da aula de meiose de ontem?",
+        "resposta_esperada": "Qualquer lembrança vale: divisão celular, forma gametas, metade dos cromossomos.",
+        "erros_comuns": [
+          "Confundir meiose com mitose."
+        ],
+        "dicas": [
+          "Que tipo de célula a meiose forma?",
+          "Tem a ver com reprodução ou crescimento?",
+          "Ela forma espermatozoide e óvulo. E os cromossomos deles?"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b2",
+      "passo": 2,
+      "titulo": "Sondagem: cromossomos e mitose",
+      "explicacao": "Célula do corpo humano: 46 cromossomos em 23 pares de homólogos, diploide, 2n. Na mitose, uma célula 2n forma duas 2n iguais a ela.",
+      "desenho_previsto": {
+        "tipo": "figura",
+        "conteudo": {
+          "peca": "celula",
+          "legenda": "célula do corpo: 2n = 46",
+          "rotulos": {
+            "nucleo": "núcleo"
+          }
+        },
+        "area": "sup_esq"
+      },
+      "checagem": {
+        "pergunta": "Na mitose, uma célula com 46 cromossomos forma quantas células, com quantos cromossomos cada?",
+        "resposta_esperada": "Duas células com 46 cada, iguais à célula-mãe.",
+        "erros_comuns": [
+          "Dizer que cada célula fica com 23.",
+          "Achar que a mitose forma gametas."
+        ],
+        "dicas": [
+          "A mitose serve para crescer e repor células.",
+          "A célula nova da pele precisa dos mesmos cromossomos?",
+          "Ela copia e divide em duas. Cada uma fica com quantos?"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b3",
+      "passo": 3,
+      "titulo": "Para que serve a meiose",
+      "explicacao": "A meiose forma gametas com metade dos cromossomos: n, 23 no ser humano. Na fecundação, n mais n volta a 2n; sem meiose, o número dobraria a cada geração.",
+      "desenho_previsto": {
+        "tipo": "diagrama",
+        "conteudo": {
+          "forma": "fluxo",
+          "nos": [
+            {
+              "id": "a",
+              "texto": "Célula 2n"
+            },
+            {
+              "id": "b",
+              "texto": "Meiose"
+            },
+            {
+              "id": "c",
+              "texto": "Gametas n"
+            },
+            {
+              "id": "d",
+              "texto": "Fecundação"
+            },
+            {
+              "id": "e",
+              "texto": "Zigoto 2n"
+            }
+          ]
+        },
+        "area": "inferior"
+      },
+      "checagem": {
+        "pergunta": "Por que os gametas precisam ter só metade dos cromossomos?",
+        "resposta_esperada": "Na fecundação dois gametas se juntam: n mais n dá 2n. Se fossem 2n, dobraria a cada geração.",
+        "erros_comuns": [
+          "Achar que é para a célula gastar menos energia.",
+          "Dizer que o zigoto fica com 4n."
+        ],
+        "dicas": [
+          "Olhe o que vem depois da meiose no quadro.",
+          "Na fecundação, quantos gametas se juntam?",
+          "23 mais 23 dá quanto? E 46 mais 46?"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b4",
+      "passo": 3,
+      "titulo": "Duas divisões: meiose um e meiose dois",
+      "explicacao": "Duplica uma vez, divide duas. Prófase um: homólogos pareiam e trocam pedaços, o crossing-over. Meiose um separa os homólogos: duas células n. Meiose dois separa as cromátides-irmãs, como a mitose: quatro células n, todas diferentes.",
+      "desenho_previsto": {
+        "tipo": "figura",
+        "conteudo": {
+          "peca": "cromossomo",
+          "legenda": "par de homólogos trocando pedaços: crossing-over",
+          "rotulos": {
+            "centromero": "centrômero"
+          }
+        },
+        "area": "sup_esq"
+      },
+      "checagem": {
+        "pergunta": "O que se separa na meiose um: os cromossomos homólogos ou as cromátides-irmãs?",
+        "resposta_esperada": "Os homólogos; as cromátides-irmãs só se separam na meiose dois.",
+        "erros_comuns": [
+          "Dizer cromátides-irmãs.",
+          "Achar que as quatro células saem iguais."
+        ],
+        "dicas": [
+          "A meiose um é a que reduz pela metade.",
+          "Para ir de 2n a n, vai um de cada par ou metade de cada cromossomo?",
+          "Cada célula fica com um de cada par. O que se separou?"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b5",
+      "passo": 5,
+      "titulo": "Prática: contando cromossomos",
+      "explicacao": "Contar células e cromossomos ao fim da meiose, no estilo do ENEM.",
+      "desenho_previsto": {
+        "tipo": "formula",
+        "conteudo": {
+          "tex": "2n \\rightarrow n",
+          "legenda": "a meiose reduz os cromossomos pela metade"
+        },
+        "area": "sup_centro"
+      },
+      "pratica": {
+        "resolvido": "Cão, 2n = 78: quatro células com 39 cada.",
+        "guiado": "Mosca-da-fruta, 2n = 8: meiose um, duas células com 4; meiose dois, quatro células com 4.",
+        "sozinho": "Célula humana, 2n = 46: quatro células com 23, diferentes entre si."
+      },
+      "checagem": {
+        "pergunta": "Uma célula humana com quarenta e seis cromossomos faz meiose. Quantas células saem, com quantos cromossomos, e elas são iguais?",
+        "resposta_esperada": "Quatro células com 23 cada, diferentes.",
+        "erros_comuns": [
+          "Duas células com 23.",
+          "Quatro com 46.",
+          "Quatro iguais."
+        ],
+        "dicas": [
+          "São duas divisões.",
+          "Depois da meiose um são duas células. E depois da dois?",
+          "Metade de 46 é quanto? O crossing-over deixa elas iguais?"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b6",
+      "passo": 6,
+      "titulo": "Fecho: o aluno resume",
+      "explicacao": "Ele resume sem olhar o quadro; complete o que faltar. Próxima aula: variabilidade genética, outra seção do capítulo 4. O cronograma tem prova de divisão celular nos próximos dias.",
+      "desenho_previsto": {
+        "tipo": "texto",
+        "conteudo": {
+          "itens": [
+            "Mitose: 2 células iguais, 2n",
+            "Meiose: 4 células diferentes, n",
+            "Meiose forma gametas"
+          ]
+        },
+        "area": "direita"
+      },
+      "checagem": {
+        "pergunta": "Sem olhar o quadro, me conta o que a meiose faz e como ela é diferente da mitose.",
+        "resposta_esperada": "Meiose: 2n vira quatro células n diferentes, em duas divisões, e forma gametas. Mitose: duas células 2n iguais.",
+        "erros_comuns": [
+          "Esquecer que são quatro células."
+        ],
+        "dicas": [
+          "Comece pela célula que a meiose forma.",
+          "Quantas células saem em cada uma?",
+          "A mitose dá duas iguais com 2n. E a meiose?"
+        ]
+      }
+    }
+  ],
+  "desenhos_previstos": [
+    {
+      "bloco_id": "b1",
+      "tipo": "titulo",
+      "conteudo": {
+        "texto": "Meiose"
+      },
+      "area": "topo"
+    },
+    {
+      "bloco_id": "b2",
+      "tipo": "figura",
+      "conteudo": {
+        "peca": "celula",
+        "legenda": "célula do corpo: 2n = 46",
+        "rotulos": {
+          "nucleo": "núcleo"
+        }
+      },
+      "area": "sup_esq"
+    },
+    {
+      "bloco_id": "b3",
+      "tipo": "diagrama",
+      "conteudo": {
+        "forma": "fluxo",
+        "nos": [
+          {
+            "id": "a",
+            "texto": "Célula 2n"
+          },
+          {
+            "id": "b",
+            "texto": "Meiose"
+          },
+          {
+            "id": "c",
+            "texto": "Gametas n"
+          },
+          {
+            "id": "d",
+            "texto": "Fecundação"
+          },
+          {
+            "id": "e",
+            "texto": "Zigoto 2n"
+          }
+        ]
+      },
+      "area": "inferior"
+    },
+    {
+      "bloco_id": "b4",
+      "tipo": "figura",
+      "conteudo": {
+        "peca": "cromossomo",
+        "legenda": "par de homólogos trocando pedaços: crossing-over",
+        "rotulos": {
+          "centromero": "centrômero"
+        }
+      },
+      "area": "sup_esq"
+    },
+    {
+      "bloco_id": "b5",
+      "tipo": "formula",
+      "conteudo": {
+        "tex": "2n \\rightarrow n",
+        "legenda": "a meiose reduz os cromossomos pela metade"
+      },
+      "area": "sup_centro"
+    },
+    {
+      "bloco_id": "b6",
+      "tipo": "texto",
+      "conteudo": {
+        "itens": [
+          "Mitose: 2 células iguais, 2n",
+          "Meiose: 4 células diferentes, n",
+          "Meiose forma gametas"
+        ]
+      },
+      "area": "direita"
+    }
+  ],
+  "perguntas_checagem": [
+    {
+      "bloco_id": "b1",
+      "pergunta": "O que ficou para você da aula de meiose de ontem?",
+      "resposta_esperada": "Qualquer lembrança vale: divisão celular, forma gametas, metade dos cromossomos.",
+      "erros_comuns": [
+        "Confundir meiose com mitose."
+      ]
+    },
+    {
+      "bloco_id": "b2",
+      "pergunta": "Na mitose, uma célula com 46 cromossomos forma quantas células, com quantos cromossomos cada?",
+      "resposta_esperada": "Duas células com 46 cada, iguais à célula-mãe.",
+      "erros_comuns": [
+        "Dizer que cada célula fica com 23.",
+        "Achar que a mitose forma gametas."
+      ]
+    },
+    {
+      "bloco_id": "b3",
+      "pergunta": "Por que os gametas precisam ter só metade dos cromossomos?",
+      "resposta_esperada": "Na fecundação dois gametas se juntam: n mais n dá 2n. Se fossem 2n, dobraria a cada geração.",
+      "erros_comuns": [
+        "Achar que é para a célula gastar menos energia.",
+        "Dizer que o zigoto fica com 4n."
+      ]
+    },
+    {
+      "bloco_id": "b4",
+      "pergunta": "O que se separa na meiose um: os cromossomos homólogos ou as cromátides-irmãs?",
+      "resposta_esperada": "Os homólogos; as cromátides-irmãs só se separam na meiose dois.",
+      "erros_comuns": [
+        "Dizer cromátides-irmãs.",
+        "Achar que as quatro células saem iguais."
+      ]
+    },
+    {
+      "bloco_id": "b5",
+      "pergunta": "Uma célula humana com quarenta e seis cromossomos faz meiose. Quantas células saem, com quantos cromossomos, e elas são iguais?",
+      "resposta_esperada": "Quatro células com 23 cada, diferentes.",
+      "erros_comuns": [
+        "Duas células com 23.",
+        "Quatro com 46.",
+        "Quatro iguais."
+      ]
+    },
+    {
+      "bloco_id": "b6",
+      "pergunta": "Sem olhar o quadro, me conta o que a meiose faz e como ela é diferente da mitose.",
+      "resposta_esperada": "Meiose: 2n vira quatro células n diferentes, em duas divisões, e forma gametas. Mitose: duas células 2n iguais.",
+      "erros_comuns": [
+        "Esquecer que são quatro células."
+      ]
+    }
+  ],
+  "glossario": [
+    {
+      "termo": "Diploide, 2n",
+      "definicao": "dois conjuntos de cromossomos, um de cada genitor."
+    },
+    {
+      "termo": "Haploide, n",
+      "definicao": "um conjunto de cromossomos, como nos gametas."
+    },
+    {
+      "termo": "Homólogos",
+      "definicao": "par de cromossomos com os mesmos genes, um da mãe e um do pai."
+    },
+    {
+      "termo": "Cromátides-irmãs",
+      "definicao": "as duas cópias de um cromossomo duplicado, unidas pelo centrômero."
+    },
+    {
+      "termo": "Crossing-over",
+      "definicao": "troca de pedaços entre homólogos na prófase um; gera variabilidade."
+    }
+  ],
+  "fontes": [
+    {
+      "item": "Ponte com a escola",
+      "fonte": "Cronograma da turma: Meiose, capítulo 4, Prof. Rita, ontem"
+    },
+    {
+      "item": "Capítulos e seções",
+      "fonte": "Sumário do livro Biologia em contexto, capítulos 3 e 4"
+    },
+    {
+      "item": "Conteúdo da meiose, números de cromossomos e glossário",
+      "fonte": "conhecimento geral"
+    }
+  ],
+  "duvidas_anteriores": [
+    "Confundiu cromátides-irmãs com cromossomos homólogos na aula de mitose."
+  ],
+  "preferencias": [],
+  "contexto_agente": "Aula de Biologia: meiose, 1º ano do ensino médio. Ontem a turma viu meiose no capítulo 4 do livro Biologia em contexto. O aluno já confundiu cromátides-irmãs com homólogos: retome com cuidado no bloco das duas divisões.",
+  "meta": {
+    "gerado_em": "2026-11-28T00:00:00Z",
+    "minimo": false,
+    "provedor": "exemplo",
+    "aviso": "Plano de exemplo escrito à mão para o agente de voz, no formato do preparador (spec 03, D08)."
+  }
+}

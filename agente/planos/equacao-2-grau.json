@@ -1,0 +1,372 @@
+{
+  "tema": "Equação do 2º grau",
+  "disciplina": "Matemática",
+  "serie": "9º ano do ensino fundamental",
+  "modo": "guiado",
+  "objetivos": [
+    "Reconhecer a forma a x ao quadrado mais b x mais c igual a zero e achar a, b e c.",
+    "Explicar o que o delta diz sobre o número de raízes reais.",
+    "Resolver uma equação pela fórmula de Bhaskara, falando cada passo."
+  ],
+  "ponte_com_a_escola": {
+    "texto": "não encontrado",
+    "quando": "não encontrado",
+    "capitulo": "não encontrado"
+  },
+  "roteiro": [
+    {
+      "bloco_id": "b1",
+      "passo": 1,
+      "titulo": "Ponte: o que você já viu",
+      "explicacao": "Pergunte o que ele já viu na escola sobre o tema e escute antes de explicar.",
+      "desenho_previsto": {
+        "tipo": "titulo",
+        "conteudo": {
+          "texto": "Equação do 2º grau"
+        },
+        "area": "topo"
+      },
+      "checagem": {
+        "pergunta": "O que você já viu na escola sobre equação do segundo grau?",
+        "resposta_esperada": "Qualquer lembrança vale: x ao quadrado, Bhaskara, delta.",
+        "erros_comuns": [
+          "Confundir com equação do 1º grau."
+        ],
+        "dicas": [
+          "Segundo grau tem a ver com o expoente do x.",
+          "Já viu conta com x ao quadrado?",
+          "Tipo x ao quadrado igual a nove. Já resolveu uma assim?"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b2",
+      "passo": 2,
+      "titulo": "Sondagem: x ao quadrado igual a nove",
+      "explicacao": "Pré-requisito: quadrado e raiz. Um quadrado de área 9 tem lado 3. Na equação, menos 3 também serve: menos 3 vezes menos 3 dá 9.",
+      "desenho_previsto": {
+        "tipo": "formula",
+        "conteudo": {
+          "tex": "x^2 = 9",
+          "legenda": "quais números servem?"
+        },
+        "area": "sup_esq"
+      },
+      "checagem": {
+        "pergunta": "Quais números servem em x ao quadrado igual a nove?",
+        "resposta_esperada": "3 e -3.",
+        "erros_comuns": [
+          "Só 3.",
+          "Dividir 9 por 2."
+        ],
+        "dicas": [
+          "Que número vezes ele mesmo dá nove?",
+          "Negativo vezes negativo dá o quê?",
+          "Três vezes três dá nove. E menos três vezes menos três?"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b3",
+      "passo": 3,
+      "titulo": "Forma geral: os coeficientes",
+      "explicacao": "Forma geral: a x ao quadrado mais b x mais c igual a zero, com a diferente de zero. Raízes são os valores de x que zeram a conta. O sinal faz parte do coeficiente.",
+      "desenho_previsto": {
+        "tipo": "formula",
+        "conteudo": {
+          "tex": "ax^2 + bx + c = 0",
+          "legenda": "a diferente de zero"
+        },
+        "area": "sup_esq"
+      },
+      "checagem": {
+        "pergunta": "Em x ao quadrado menos cinco x mais seis igual a zero, quanto valem a, b e c?",
+        "resposta_esperada": "a = 1, b = -5, c = 6.",
+        "erros_comuns": [
+          "b = 5, sem o sinal.",
+          "a = 0 porque não aparece número."
+        ],
+        "dicas": [
+          "Compare termo por termo com a forma geral.",
+          "Sem número na frente do x ao quadrado, que número está escondido?",
+          "O a é um. O sinal antes do cinco x vai junto com o b."
+        ]
+      }
+    },
+    {
+      "bloco_id": "b4",
+      "passo": 3,
+      "titulo": "Delta e Bhaskara",
+      "explicacao": "Delta é b ao quadrado menos quatro a c. Positivo: duas raízes reais. Zero: uma. Negativo: nenhuma real, pois não há raiz quadrada real de negativo. Depois, x é menos b, mais ou menos raiz de delta, sobre dois a.",
+      "desenho_previsto": {
+        "tipo": "formula",
+        "conteudo": {
+          "tex": "\\Delta = b^2 - 4ac \\qquad x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}",
+          "legenda": "fórmula de Bhaskara"
+        },
+        "area": "superior"
+      },
+      "checagem": {
+        "pergunta": "Se o delta der um número negativo, o que acontece com as raízes?",
+        "resposta_esperada": "Não tem raiz real: não existe raiz quadrada real de número negativo.",
+        "erros_comuns": [
+          "Duas raízes negativas.",
+          "Tirar a raiz sem o sinal e seguir."
+        ],
+        "dicas": [
+          "O delta fica dentro de qual operação?",
+          "Algum número real vezes ele mesmo dá negativo?",
+          "Não há raiz real de negativo. Então dá para achar x real?"
+        ]
+      }
+    },
+    {
+      "bloco_id": "b5",
+      "passo": 5,
+      "titulo": "Prática: resolvendo com Bhaskara",
+      "explicacao": "As raízes são onde a parábola corta o eixo x.",
+      "desenho_previsto": {
+        "tipo": "grafico_funcao",
+        "conteudo": {
+          "expressao": "x^2 - 5x + 6",
+          "x": [
+            0,
+            5
+          ],
+          "y": [
+            -1,
+            7
+          ],
+          "pontos": [
+            {
+              "x": 2,
+              "y": 0,
+              "rotulo": "x = 2"
+            },
+            {
+              "x": 3,
+              "y": 0,
+              "rotulo": "x = 3"
+            }
+          ]
+        },
+        "area": "direita"
+      },
+      "pratica": {
+        "resolvido": "x^2 - 5x + 6 = 0: delta = 25 - 24 = 1; x = (5 ± 1)/2, raízes 3 e 2.",
+        "guiado": "x^2 - 4x + 4 = 0: delta = 16 - 16 = 0; uma raiz, x = 2.",
+        "sozinho": "x^2 + x - 6 = 0: delta = 1 + 24 = 25; x = (-1 ± 5)/2, raízes 2 e -3."
+      },
+      "checagem": {
+        "pergunta": "Resolva sozinho x ao quadrado mais x menos seis igual a zero, falando cada passo.",
+        "resposta_esperada": "Delta 25; raízes 2 e -3.",
+        "erros_comuns": [
+          "Fazer 1 - 24 no delta, errando o sinal de c.",
+          "Esquecer o menos de menos b."
+        ],
+        "dicas": [
+          "Comece por a, b e c.",
+          "Com c igual a menos seis, quanto é quatro a c?",
+          "Delta é vinte e cinco, a raiz é cinco. Faça menos um mais cinco e menos um menos cinco, sobre dois."
+        ]
+      }
+    },
+    {
+      "bloco_id": "b6",
+      "passo": 6,
+      "titulo": "Fecho: o aluno resume",
+      "explicacao": "Ele resume sem olhar o quadro: forma geral, delta e Bhaskara. Complete o que faltar. Próxima aula: a combinar; sugestão, gráfico da parábola.",
+      "desenho_previsto": {
+        "tipo": "texto",
+        "conteudo": {
+          "itens": [
+            "1. Ache a, b e c",
+            "2. Calcule o delta",
+            "3. Use Bhaskara"
+          ]
+        },
+        "area": "inf_esq"
+      },
+      "checagem": {
+        "pergunta": "Sem olhar o quadro, me explica com as suas palavras como resolver uma equação do segundo grau.",
+        "resposta_esperada": "Achar a, b e c, calcular o delta, ver quantas raízes tem e usar Bhaskara.",
+        "erros_comuns": [
+          "Pular o delta."
+        ],
+        "dicas": [
+          "O que você olha primeiro na equação?",
+          "Depois de a, b e c, o que calcula?",
+          "Primeiro a, b e c, depois o delta. E depois?"
+        ]
+      }
+    }
+  ],
+  "desenhos_previstos": [
+    {
+      "bloco_id": "b1",
+      "tipo": "titulo",
+      "conteudo": {
+        "texto": "Equação do 2º grau"
+      },
+      "area": "topo"
+    },
+    {
+      "bloco_id": "b2",
+      "tipo": "formula",
+      "conteudo": {
+        "tex": "x^2 = 9",
+        "legenda": "quais números servem?"
+      },
+      "area": "sup_esq"
+    },
+    {
+      "bloco_id": "b3",
+      "tipo": "formula",
+      "conteudo": {
+        "tex": "ax^2 + bx + c = 0",
+        "legenda": "a diferente de zero"
+      },
+      "area": "sup_esq"
+    },
+    {
+      "bloco_id": "b4",
+      "tipo": "formula",
+      "conteudo": {
+        "tex": "\\Delta = b^2 - 4ac \\qquad x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}",
+        "legenda": "fórmula de Bhaskara"
+      },
+      "area": "superior"
+    },
+    {
+      "bloco_id": "b5",
+      "tipo": "grafico_funcao",
+      "conteudo": {
+        "expressao": "x^2 - 5x + 6",
+        "x": [
+          0,
+          5
+        ],
+        "y": [
+          -1,
+          7
+        ],
+        "pontos": [
+          {
+            "x": 2,
+            "y": 0,
+            "rotulo": "x = 2"
+          },
+          {
+            "x": 3,
+            "y": 0,
+            "rotulo": "x = 3"
+          }
+        ]
+      },
+      "area": "direita"
+    },
+    {
+      "bloco_id": "b6",
+      "tipo": "texto",
+      "conteudo": {
+        "itens": [
+          "1. Ache a, b e c",
+          "2. Calcule o delta",
+          "3. Use Bhaskara"
+        ]
+      },
+      "area": "inf_esq"
+    }
+  ],
+  "perguntas_checagem": [
+    {
+      "bloco_id": "b1",
+      "pergunta": "O que você já viu na escola sobre equação do segundo grau?",
+      "resposta_esperada": "Qualquer lembrança vale: x ao quadrado, Bhaskara, delta.",
+      "erros_comuns": [
+        "Confundir com equação do 1º grau."
+      ]
+    },
+    {
+      "bloco_id": "b2",
+      "pergunta": "Quais números servem em x ao quadrado igual a nove?",
+      "resposta_esperada": "3 e -3.",
+      "erros_comuns": [
+        "Só 3.",
+        "Dividir 9 por 2."
+      ]
+    },
+    {
+      "bloco_id": "b3",
+      "pergunta": "Em x ao quadrado menos cinco x mais seis igual a zero, quanto valem a, b e c?",
+      "resposta_esperada": "a = 1, b = -5, c = 6.",
+      "erros_comuns": [
+        "b = 5, sem o sinal.",
+        "a = 0 porque não aparece número."
+      ]
+    },
+    {
+      "bloco_id": "b4",
+      "pergunta": "Se o delta der um número negativo, o que acontece com as raízes?",
+      "resposta_esperada": "Não tem raiz real: não existe raiz quadrada real de número negativo.",
+      "erros_comuns": [
+        "Duas raízes negativas.",
+        "Tirar a raiz sem o sinal e seguir."
+      ]
+    },
+    {
+      "bloco_id": "b5",
+      "pergunta": "Resolva sozinho x ao quadrado mais x menos seis igual a zero, falando cada passo.",
+      "resposta_esperada": "Delta 25; raízes 2 e -3.",
+      "erros_comuns": [
+        "Fazer 1 - 24 no delta, errando o sinal de c.",
+        "Esquecer o menos de menos b."
+      ]
+    },
+    {
+      "bloco_id": "b6",
+      "pergunta": "Sem olhar o quadro, me explica com as suas palavras como resolver uma equação do segundo grau.",
+      "resposta_esperada": "Achar a, b e c, calcular o delta, ver quantas raízes tem e usar Bhaskara.",
+      "erros_comuns": [
+        "Pular o delta."
+      ]
+    }
+  ],
+  "glossario": [
+    {
+      "termo": "Coeficientes",
+      "definicao": "os números a, b e c da forma geral, cada um com seu sinal."
+    },
+    {
+      "termo": "Raiz",
+      "definicao": "valor de x que torna a equação verdadeira."
+    },
+    {
+      "termo": "Discriminante ou delta",
+      "definicao": "b ao quadrado menos quatro a c; diz quantas raízes reais há."
+    }
+  ],
+  "fontes": [
+    {
+      "item": "Ponte com a escola",
+      "fonte": "não encontrado: o cronograma da demo não tem turma de 9º ano"
+    },
+    {
+      "item": "Habilidade",
+      "fonte": "BNCC EF09MA09"
+    },
+    {
+      "item": "Conteúdo, exemplos e glossário",
+      "fonte": "conhecimento geral"
+    }
+  ],
+  "duvidas_anteriores": [],
+  "preferencias": [],
+  "contexto_agente": "Aula de Matemática: equação do 2º grau, 9º ano do ensino fundamental. Sem ponte no cronograma: pergunte o que o aluno já viu. Use exemplos concretos e números pequenos.",
+  "meta": {
+    "gerado_em": "2026-11-28T00:00:00Z",
+    "minimo": false,
+    "provedor": "exemplo",
+    "aviso": "Plano de exemplo escrito à mão para o agente de voz, no formato do preparador (spec 03, D08)."
+  }
+}

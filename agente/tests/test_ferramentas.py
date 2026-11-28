@@ -1,0 +1,263 @@
+import asyncio
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import ferramentas  # noqa: E402
+from ferramentas import Canal, Tutor, validar_elemento  # noqa: E402
+from livekit.agents import ToolError  # noqa: E402
+from medicao import Medicao, percentil, tabela  # noqa: E402
+from transcricao import Transcricao  # noqa: E402
+
+
+class SalaFalsa:
+    def __init__(self, conectada: bool = True, falha: bool = False):
+        self.conectada, self.falha, self.enviados = conectada, falha, []
+        self.local_participant = self
+
+    def isconnected(self) -> bool:
+        return self.conectada
+
+    async def publish_data(self, payload, *, reliable=True, topic=""):
+        if self.falha:
+            raise ConnectionError("sem rede")
+        self.enviados.append((topic, reliable, json.loads(payload)))
+
+
+def rodar(coro_fn):
+    async def principal():
+        resultado = await coro_fn()
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        return resultado
+
+    return asyncio.run(principal())
+
+
+@pytest.fixture
+def aula(tmp_path):
+    ferramentas.abrir_registro(tmp_path / "aula.jsonl")
+    sala = SalaFalsa()
+    tutor = Tutor(instructions="x", canal=Canal(sala), plano={"roteiro": [{"bloco_id": "b1"}]}, aluno={"preferencias": []})
+    yield tutor, sala, tmp_path / "aula.jsonl"
+    ferramentas._arquivo_aula = None
+
+
+ELEMENTOS = [
+    {"id": "t", "tipo": "titulo", "conteudo": {"texto": "Meiose"}},
+    {"id": "fases", "tipo": "diagrama", "area": "esquerda", "conteudo": {"forma": "fluxo", "nos": [{"id": "a", "texto": "Prófase I"}, {"id": "b", "texto": "Metáfase I"}]}},
+    {"id": "cel", "tipo": "figura", "area": "sup_dir", "conteudo": {"peca": "celula", "legenda": "2n"}},
+    {"id": "eq", "tipo": "formula", "area": "inf_centro", "conteudo": {"tex": "2n \\to n"}},
+    {"id": "g", "tipo": "grafico_funcao", "area": "centro", "conteudo": {"expressao": "x^2 - 4", "x": [-3, 3]}},
+    {"id": "ideias", "tipo": "texto", "conteudo": {"itens": ["duas divisões", "quatro células"]}},
+    {"id": "s1", "tipo": "seta", "conteudo": {"de": "cel", "para": "fases"}},
+    {"id": "d1", "tipo": "destaque", "conteudo": {"alvo": "cel", "estilo": "circulo"}},
+]
+
+
+def test_elementos_validos_da_d15():
+    assert [validar_elemento(e) for e in ELEMENTOS] == [None] * len(ELEMENTOS)
+
+
+@pytest.mark.parametrize(
+    "elemento, trecho",
+    [
+        ({"tipo": "titulo", "conteudo": {"texto": "x"}}, "sem id"),
+        ({"id": "a", "tipo": "video", "conteudo": {}}, "tipo inválido"),
+        ({"id": "a", "tipo": "titulo", "area": "meio", "conteudo": {"texto": "x"}}, "área inválida"),
+        ({"id": "a", "tipo": "formula", "conteudo": {}}, "precisa de tex"),
+        ({"id": "a", "tipo": "texto", "conteudo": {"itens": ["1", "2", "3", "4", "5"]}}, "até 4"),
+        ({"id": "a", "tipo": "diagrama", "conteudo": {"forma": "arvore", "nos": [{"id": "x", "texto": "x"}]}}, "fluxo, ciclo ou mapa"),
+        ({"id": "a", "tipo": "figura", "conteudo": {"peca": "dna"}}, "peca deve ser"),
+        ({"id": "a", "tipo": "destaque", "conteudo": {"alvo": "b", "estilo": "brilho"}}, "estilo"),
+        ("texto solto", "objeto"),
+    ],
+)
+def test_elementos_invalidos(elemento, trecho):
+    assert trecho in validar_elemento(elemento)
+
+
+def test_desenhar_publica_payload_d08(aula):
+    tutor, sala, arquivo = aula
+    entrada = [{**ELEMENTOS[1], "extra": "lixo"}, ELEMENTOS[0]]
+    assert rodar(lambda: tutor.desenhar(entrada)) == "desenhado"
+    topico, confiavel, payload = sala.enviados[0]
+    assert (topico, confiavel) == ("quadro", True)
+    assert set(payload) == {"tipo", "elementos", "seq"}
+    assert payload["tipo"] == "desenhar"
+    assert payload["elementos"] == [
+        {"id": "fases", "tipo": "diagrama", "conteudo": ELEMENTOS[1]["conteudo"], "area": "esquerda"},
+        {"id": "t", "tipo": "titulo", "conteudo": {"texto": "Meiose"}},
+    ]
+    registro = [json.loads(ln) for ln in arquivo.read_text().splitlines()]
+    assert registro[0]["evento"] == "quadro" and registro[0]["payload"] == payload
+
+
+def test_desenhar_invalido_devolve_erro_e_nao_publica(aula):
+    tutor, sala, _ = aula
+    with pytest.raises(ToolError, match="área inválida"):
+        rodar(lambda: tutor.desenhar([{"id": "a", "tipo": "titulo", "area": "meio", "conteudo": {"texto": "x"}}]))
+    with pytest.raises(ToolError):
+        rodar(lambda: tutor.desenhar([]))
+    assert sala.enviados == []
+
+
+def test_limpar_destacar_roteiro(aula):
+    tutor, sala, _ = aula
+    rodar(lambda: tutor.limpar_quadro())
+    rodar(lambda: tutor.destacar("cel"))
+    rodar(lambda: tutor.destacar("cel", "caixa"))
+    rodar(lambda: tutor.mostrar_roteiro(["Ponte", "Bloco 1"], 1))
+    payloads = [p for _, _, p in sala.enviados]
+    sem_seq = [{k: v for k, v in p.items() if k != "seq"} for p in payloads]
+    assert sem_seq == [
+        {"tipo": "limpar_quadro"},
+        {"tipo": "destacar", "id": "cel"},
+        {"tipo": "destacar", "id": "cel", "estilo": "caixa"},
+        {"tipo": "roteiro", "passos": ["Ponte", "Bloco 1"], "atual": 1},
+    ]
+    seqs = [p["seq"] for p in payloads]
+    assert seqs == sorted(set(seqs))
+    with pytest.raises(ToolError):
+        rodar(lambda: tutor.destacar("cel", "brilho"))
+    with pytest.raises(ToolError):
+        rodar(lambda: tutor.mostrar_roteiro(["a"], 3))
+
+
+def test_checagem_alerta_e_mascote(aula):
+    tutor, sala, arquivo = aula
+    rodar(lambda: tutor.registrar_checagem("O que é meiose?", "certa", 1, "lembrou das duas divisões"))
+    rodar(lambda: tutor.alertar_responsavel("sofrimento", "disse que está muito triste"))
+    with pytest.raises(ToolError):
+        rodar(lambda: tutor.registrar_checagem("x", "quase", 0))
+    assert [(t, p) for t, _, p in sala.enviados] == [("mascote", {"estado": "comemorando"}), ("mascote", {"estado": "cuidado"})]
+    eventos = [json.loads(ln) for ln in arquivo.read_text().splitlines()]
+    assert eventos[0]["evento"] == "checagem" and eventos[0]["resultado"] == "certa" and eventos[0]["dicas_usadas"] == 1
+    assert eventos[1]["evento"] == "alerta" and eventos[1]["revisao_humana"] is True
+
+
+def test_progresso_modo_encerrar(aula):
+    tutor, _, arquivo = aula
+    assert rodar(lambda: tutor.salvar_progresso("b1")) == "progresso salvo"
+    with pytest.raises(ToolError, match="b1"):
+        rodar(lambda: tutor.salvar_progresso("b9"))
+    with pytest.raises(ToolError):
+        rodar(lambda: tutor.mudar_modo("rapido"))
+    rodar(lambda: tutor.encerrar_aula())
+    assert tutor.encerrando
+    eventos = [json.loads(ln)["evento"] for ln in arquivo.read_text().splitlines()]
+    assert eventos == ["progresso", "encerrar_aula"]
+
+
+def test_sem_sala_ou_com_falha_nao_quebra(tmp_path):
+    ferramentas.abrir_registro(tmp_path / "aula.jsonl")
+    for canal in (Canal(None), Canal(SalaFalsa(conectada=False)), Canal(SalaFalsa(falha=True))):
+        tutor = Tutor(instructions="x", canal=canal)
+        assert rodar(lambda: tutor.desenhar([ELEMENTOS[0]])) == "desenhado"
+        assert rodar(lambda: tutor.registrar_checagem("p", "certa", 0)) == "registrado"
+    ferramentas._arquivo_aula = None
+
+
+def ev(**kw):
+    return SimpleNamespace(**kw)
+
+
+def test_medicao_turno_e_interrupcao(tmp_path):
+    m = Medicao(tmp_path / "m.jsonl")
+    m.usuario_mudou(ev(old_state="listening", new_state="speaking", created_at=10.0))
+    m.usuario_mudou(ev(old_state="speaking", new_state="listening", created_at=11.0))
+    m.transcrito(ev(is_final=True, transcript="o que é meiose", created_at=11.4))
+    m.metrica(ev(metrics=ev(type="realtime_model_metrics", timestamp=11.1, ttft=0.5)))
+    m.agente_mudou(ev(old_state="thinking", new_state="speaking", created_at=12.0))
+    m.metrica(ev(metrics=ev(type="tts_metrics", ttfb=0.3)))
+    m.usuario_mudou(ev(old_state="listening", new_state="speaking", created_at=13.0))
+    m.agente_mudou(ev(old_state="speaking", new_state="listening", created_at=13.2))
+    m.item_adicionado(ev(item=ev(role="user", text_content="o que é meiose", metrics={})))
+    m.item_adicionado(ev(item=ev(role="assistant", text_content="Boa pergunta.", interrupted=True, metrics={"e2e_latency": 0.95})))
+    m.fechar_todos()
+    (linha,) = [json.loads(ln) for ln in (tmp_path / "m.jsonl").read_text().splitlines()]
+    assert linha["texto_aluno"] == "o que é meiose"
+    assert linha["ate_primeiro_texto_s"] == 0.6
+    assert linha["texto_ao_audio_s"] == 0.4
+    assert linha["total_s"] == 1.0
+    assert linha["tts_ttfb_s"] == 0.3
+    assert linha["transcricao_s"] == 0.4
+    assert linha["e2e_sdk_s"] == 0.95
+    assert linha["interrompida"] is True and linha["parada_s"] == 0.2
+
+
+def test_eventos_reais_do_sdk(tmp_path):
+    from livekit.agents import AgentSession, llm
+    from livekit.agents.metrics import RealtimeModelMetrics, TTSMetrics
+    from livekit.agents.voice.events import (
+        AgentStateChangedEvent,
+        ConversationItemAddedEvent,
+        MetricsCollectedEvent,
+        UserInputTranscribedEvent,
+        UserStateChangedEvent,
+    )
+
+    sala = SalaFalsa()
+
+    async def principal():
+        session = AgentSession()
+        m = Medicao(tmp_path / "m.jsonl")
+        m.ligar(session)
+        Transcricao(tmp_path / "t.jsonl", inicio=0.0).ligar(session)
+        tutor = Tutor(instructions="x", canal=Canal(sala))
+        session.on("user_state_changed", tutor._usuario_mudou)
+        session.on("agent_state_changed", tutor._agente_mudou)
+        session.emit("user_state_changed", UserStateChangedEvent(old_state="listening", new_state="speaking", created_at=10.0))
+        session.emit("user_state_changed", UserStateChangedEvent(old_state="speaking", new_state="listening", created_at=11.0))
+        session.emit("user_input_transcribed", UserInputTranscribedEvent(transcript="oi", is_final=True, created_at=11.3))
+        rt = RealtimeModelMetrics(
+            request_id="r", timestamp=11.1, ttft=0.5,
+            input_token_details=RealtimeModelMetrics.InputTokenDetails(),
+            output_token_details=RealtimeModelMetrics.OutputTokenDetails(),
+        )
+        session.emit("metrics_collected", MetricsCollectedEvent(metrics=rt))
+        session.emit("agent_state_changed", AgentStateChangedEvent(old_state="thinking", new_state="speaking", created_at=12.0))
+        tts = TTSMetrics(label="t", request_id="t", timestamp=12.0, ttfb=0.25, duration=1.0, audio_duration=1.0, cancelled=False, characters_count=5, streamed=True)
+        session.emit("metrics_collected", MetricsCollectedEvent(metrics=tts))
+        session.emit("agent_state_changed", AgentStateChangedEvent(old_state="speaking", new_state="listening", created_at=13.0))
+        usuario = llm.ChatMessage(role="user", content=["oi"], created_at=10.0)
+        tutor_msg = llm.ChatMessage(role="assistant", content=["Olá!"], created_at=12.0, metrics={"e2e_latency": 1.0})
+        session.emit("conversation_item_added", ConversationItemAddedEvent(item=usuario))
+        session.emit("conversation_item_added", ConversationItemAddedEvent(item=tutor_msg))
+        m.fechar_todos()
+        await asyncio.sleep(0)
+
+    asyncio.run(principal())
+    (linha,) = [json.loads(ln) for ln in (tmp_path / "m.jsonl").read_text().splitlines()]
+    assert (linha["ate_primeiro_texto_s"], linha["tts_ttfb_s"], linha["total_s"], linha["e2e_sdk_s"]) == (0.6, 0.25, 1.0, 1.0)
+    assert linha["texto_aluno"] == "oi" and linha["texto_tutor"] == "Olá!"
+    transcricao = [json.loads(ln) for ln in (tmp_path / "t.jsonl").read_text().splitlines()]
+    assert transcricao == [{"quem": "aluno", "texto": "oi", "instante_ms": 10000}, {"quem": "tutor", "texto": "Olá!", "instante_ms": 12000}]
+    assert [p["estado"] for _, _, p in sala.enviados] == ["ouvindo", "pensando", "falando", "ouvindo"]
+
+
+def test_tabela_mediana_p90():
+    linhas = [{"turno": i, "texto_aluno": f"fala {i}", "total_s": float(i), "parada_s": None} for i in range(1, 11)]
+    saida = tabela(linhas)
+    assert "fala 10" in saida
+    mediana = next(ln for ln in saida.splitlines() if "mediana" in ln)
+    p90 = next(ln for ln in saida.splitlines() if "P90" in ln)
+    assert "5.50" in mediana and "9.00" in p90
+    assert percentil([1, 2, 3], 90) == 3
+
+
+def test_transcricao(tmp_path):
+    t = Transcricao(tmp_path / "t.jsonl", inicio=100.0)
+    t.item_adicionado(ev(item=ev(role="user", text_content="oi", created_at=101.5)))
+    t.item_adicionado(ev(item=ev(role="assistant", text_content="Olá, Ana!", created_at=102.0)))
+    t.item_adicionado(ev(item=ev(role="system", text_content="x", created_at=103.0)))
+    linhas = [json.loads(ln) for ln in (tmp_path / "t.jsonl").read_text().splitlines()]
+    assert linhas == [
+        {"quem": "aluno", "texto": "oi", "instante_ms": 1500},
+        {"quem": "tutor", "texto": "Olá, Ana!", "instante_ms": 2000},
+    ]

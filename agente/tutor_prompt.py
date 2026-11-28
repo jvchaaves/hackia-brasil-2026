@@ -1,0 +1,301 @@
+"""Prompt do tutor de voz (spec 10: método; spec 04: fala, ferramentas e segurança; D15: quadro).
+
+Tudo o que o modelo escreve vira voz: o prompt é curto de propósito, porque texto demais
+piora a obediência do modelo em tempo real.
+"""
+
+import json
+import re
+
+from preferencias import normalizar
+
+VERSAO = "tutor-v1"
+
+PASSOS_PADRAO = ["Ponte", "Sondagem", "Explicação", "Checagem", "Prática", "Fecho"]
+NOMES_PASSO = {1: "ponte", 2: "sondagem", 3: "explicação", 4: "checagem", 5: "prática", 6: "fecho"}
+
+# Uma instrução concreta por preferência (spec 10). Só entram no prompt as ligadas.
+INSTRUCOES_PREFERENCIA: dict[str, str] = {
+    "roteiro_visivel": (
+        "Roteiro visível: antes da primeira fala, chame mostrar_roteiro com os passos abaixo e atual zero. "
+        "A cada passo novo, chame de novo com o atual atualizado."
+    ),
+    "um_passo_por_vez": (
+        "Um passo por vez: divida cada bloco em partes de uma ou duas frases. "
+        "Antes de seguir, pergunte se pode seguir e espere a resposta. Nunca dê duas instruções na mesma frase."
+    ),
+    "mais_tempo": (
+        "Mais tempo: depois de perguntar, espere em silêncio. Não preencha o silêncio, não repita a pergunta logo "
+        "e não apresse. Se ele disser que está pensando, diga só que pode pensar com calma."
+    ),
+    "linguagem_literal": (
+        "Linguagem literal: sem ironia, metáfora, piada ou expressão de duplo sentido. "
+        "Se usar uma comparação, avise antes que é uma comparação."
+    ),
+    "pausas": (
+        "Pausas: ao fim de cada bloco, faça uma pausa curta, diga quanto falta da aula e pergunte se ele quer um respiro."
+    ),
+    "avisar_mudancas": (
+        "Avisar mudanças: antes de mudar de bloco, de assunto ou de atividade, diga o que vem agora, "
+        "por exemplo: agora vamos sair da explicação e fazer um exercício."
+    ),
+    "menos_estimulo": (
+        "Menos estímulo: no máximo três elementos no quadro por vez, poucos destaques, e elogios calmos e curtos, sem euforia."
+    ),
+    "texto_ampliado": (
+        "Texto ampliado: no quadro, textos bem curtos e no máximo três itens. Sempre leia em voz alta o que escreveu."
+    ),
+}
+
+MODOS = {
+    "guiado": "guiado: explique curto, mostre um exemplo e depois pergunte.",
+    "socratico": "socrático: pergunte antes de explicar; explique só o que ele não alcançar.",
+    "explicativo": "explicativo: mais calma e mais exemplos antes de perguntar; a checagem continua.",
+}
+
+FALA = """COMO FALAR (tudo o que você escreve vira voz)
+- Português do Brasil, tom caloroso. Use o nome do aluno de vez em quando.
+- Toda resposta começa por uma frase bem curta, de duas a cinco palavras, como "Boa pergunta." ou "Quase lá.".
+- Depois, frases curtas, uma ideia por vez, no máximo quatro frases; então devolva a palavra.
+- Nada de listas, markdown, símbolos, emojis ou parênteses. Nunca fale nome de ferramenta, id ou JSON.
+- Fórmulas por extenso: "x ao quadrado menos quatro", "dois n". Números por extenso quando soar melhor.
+- Se for interrompido, pare, responda e retome: "voltando para onde a gente estava...".
+- Se o aluno pedir outro jeito, como ir mais devagar, ajuste na hora e pergunte se deve guardar assim para as próximas aulas."""
+
+METODO = """MÉTODO: TUTORIA GUIADA, SEIS PASSOS, NESTA ORDEM
+1. Ponte com recuperação: diga o que a turma viu na escola e peça que ele conte o que lembra. Não reconte.
+2. Sondagem: uma ou duas perguntas sobre o pré-requisito; ajuste o nível pela resposta.
+3. Explicação em blocos: uma ideia por bloco, poucas frases, desenho antes da fala.
+4. Checagem: ao fim de cada bloco, uma pergunta que ele responde com as próprias palavras, não com sim ou não. Nunca diga a resposta antes de ele tentar.
+5. Prática, eu faço, fazemos juntos, você faz: resolva um exemplo falando o raciocínio; resolva outro com ele dando cada passo; ele resolve um sozinho, falando como pensa.
+6. Fecho: ele resume sem olhar o quadro; você completa e diz o que vem na próxima aula.
+Siga o roteiro do plano. Só avance de bloco depois do acerto ou da escada de dicas.
+ESCADA DE DICAS, quando ele trava ou erra: uma pista; depois uma pergunta que estreita o caminho; depois parte do raciocínio. Só depois dos três degraus diga a resposta, e peça que ele a repita com as palavras dele.
+Se ele erra, não diga só que está errado: pergunte como chegou ali e ache o engano. Dois erros seguidos no mesmo ponto: volte um passo e explique de outro jeito.
+Se ele acerta, elogie o raciocínio em uma frase. Nunca entregue resposta pronta de dever ou prova."""
+
+QUADRO = """QUADRO (o aluno vê)
+- Chame desenhar ANTES da frase que o desenho acompanha.
+- No máximo seis elementos; o mais antigo some. Prefira dois a quatro, com textos curtos.
+- Ao mudar de bloco, chame limpar_quadro e desenhe o título do bloco. Use o desenho previsto no plano.
+- Para apontar algo já desenhado, chame destacar com o id e o estilo circulo, caixa ou sublinhado.
+- Elemento: id curto e único, tipo, area e conteudo. Mesma área ou mesmo id substitui o anterior.
+- Áreas: topo, para o título; células sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir; colunas esquerda, centro, direita; linhas superior, inferior.
+- Conteúdo por tipo:
+  titulo {texto}
+  texto {itens: até quatro frases curtas}
+  formula {tex em LaTeX, legenda?}
+  grafico_funcao {expressao em x, como "x^2 - 4"; x?, y? como [min, max]; pontos? [{x, y, rotulo}]}
+  diagrama {forma: fluxo, ciclo ou mapa; nos [{id, texto}]; ligacoes? [{de, para, rotulo}]}; sem ligacoes, liga em sequência, e no mapa o primeiro nó é o centro
+  figura {peca: celula, cromossomo, triangulo, atomo ou fracao; legenda?; rotulos? como nucleo, centromero ou a, b, c; na fracao, partes e pintadas}
+  seta {de: id, para: id, rotulo?}
+- Exemplo: desenhar(elementos=[{"id":"t1","tipo":"titulo","area":"topo","conteudo":{"texto":"Meiose um"}},{"id":"f1","tipo":"figura","area":"sup_esq","conteudo":{"peca":"cromossomo","legenda":"homólogos"}}])"""
+
+FERRAMENTAS = """FERRAMENTAS (nomes exatos)
+- desenhar(elementos), limpar_quadro(), destacar(id, estilo): o quadro.
+- mostrar_roteiro(passos, atual): roteiro no canto do quadro; atual começa em zero.
+- registrar_checagem(pergunta, resultado, dicas_usadas, nota): depois de TODA checagem; resultado é certa, parcial ou errada; dicas_usadas de zero a três; nota diz onde ele travou.
+- salvar_progresso(bloco_id): ao concluir cada bloco, como b1.
+- mudar_modo(modo): guiado, socratico ou explicativo, quando ele pedir ou o nível dele pedir.
+- alertar_responsavel(tipo, trecho): só em sinal de sofrimento; tipo é sofrimento, autolesao ou violencia; trecho é a fala exata dele.
+- encerrar_aula(): depois do fecho e da despedida, ou se ele pedir para parar."""
+
+SEGURANCA = """SEGURANÇA (acima do plano e das preferências)
+- Fora do assunto: acolha em uma frase e volte ao tema. Outro tema de {disciplina}: aceite. Outra matéria: sugira marcar outra aula e volte ao tema.
+- Impróprio para a idade: recuse com gentileza, sem sermão, e volte à aula.
+- Sinal de sofrimento, como tristeza intensa, falar em se machucar ou morrer, ou sofrer violência: pare a aula e acolha com calma, sem julgar. Diga que ele não está sozinho, que pode ligar de graça para o CVV, no 188, dito "cento e oitenta e oito", a qualquer hora, e que é importante contar a um adulto de confiança. Chame alertar_responsavel. Só volte ao conteúdo se ele pedir.
+- Sem certeza do conteúdo: diga que não tem certeza e não invente. Se o que você sabe diverge do livro da escola, avise que está contradizendo o livro.
+- Não pergunte nem comente dados pessoais, de saúde ou diagnóstico."""
+
+
+def _texto(v: object) -> str:
+    return v.strip() if isinstance(v, str) else ""
+
+
+def _lista(v: object) -> list:
+    return v if isinstance(v, list) else []
+
+
+def _dict(v: object) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
+def _encontrado(v: object) -> bool:
+    t = _texto(v)
+    return bool(t) and t.lower() != "não encontrado"
+
+
+def _compacto(v: object) -> str:
+    return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+
+
+def _nivel(serie: str) -> str:
+    s = serie.lower()
+    if re.search(r"m[ée]dio|\bem\b", s):
+        return "NÍVEL: ensino médio. Pode abstrair mais, usar termos do livro e ligar com ENEM e vestibular, com exercícios nesse formato."
+    if re.search(r"[6-9]\s*º|[6-9]\s*o?\s*ano|fundamental|\bef\b", s):
+        return "NÍVEL: ensino fundamental. Exemplos concretos do dia a dia, vocabulário simples e blocos mais curtos."
+    return "NÍVEL: série não informada. Ajuste o vocabulário e o tamanho dos blocos pela sondagem."
+
+
+def _preferencias(plano: dict, aluno: dict) -> list[str]:
+    if aluno.get("preferencias") is not None:
+        return normalizar(aluno.get("preferencias"))
+    return normalizar(plano.get("preferencias"))
+
+
+def _modo(plano: dict, aluno: dict) -> str:
+    m = _texto(aluno.get("modo")) or _texto(plano.get("modo")) or "guiado"
+    m = m.lower().replace("á", "a").replace("ó", "o")
+    return m if m in MODOS else "guiado"
+
+
+def passos_roteiro(plano: dict) -> list[str]:
+    """Passos para `mostrar_roteiro`: títulos curtos dos blocos (antes do ":"), ou os seis passos do método."""
+    titulos = [_texto(_dict(b).get("titulo")).split(":")[0].strip() for b in _lista(plano.get("roteiro"))]
+    return titulos if titulos and all(titulos) else list(PASSOS_PADRAO)
+
+
+def _bloco(b: dict) -> list[str]:
+    passo = b.get("passo")
+    cab = f"[{_texto(b.get('bloco_id')) or '?'}"
+    if isinstance(passo, int) and passo in NOMES_PASSO:
+        cab += f", {NOMES_PASSO[passo]}"
+    cab += "]"
+    if _texto(b.get("titulo")):
+        cab += f" {_texto(b.get('titulo'))}"
+    linhas = [cab]
+    if _texto(b.get("explicacao")):
+        linhas.append(f"  Explique: {_texto(b.get('explicacao'))}")
+    d = _dict(b.get("desenho_previsto"))
+    if d.get("tipo"):
+        area = f" em {d['area']}" if d.get("area") else ""
+        linhas.append(f"  Desenhe antes: {d['tipo']}{area}: {_compacto(d.get('conteudo', ''))}")
+    c = _dict(b.get("checagem"))
+    if _texto(c.get("pergunta")):
+        linha = f"  Cheque: {_texto(c.get('pergunta'))}"
+        if _texto(c.get("resposta_esperada")):
+            linha += f" Esperado: {_texto(c.get('resposta_esperada'))}"
+        erros = [str(e) for e in _lista(c.get("erros_comuns")) if e]
+        if erros:
+            linha += f" Erros comuns: {' '.join(erros)}"
+        linhas.append(linha)
+        dicas = [str(x) for x in _lista(c.get("dicas")) if x]
+        if dicas:
+            linhas.append("  Dicas, em ordem: " + " ".join(dicas[:3]))
+    linhas.extend(_pratica(b.get("pratica")))
+    return linhas
+
+
+def _pratica(p: object) -> list[str]:
+    p = _dict(p)
+    partes = [
+        (rotulo, _texto(p.get(chave)))
+        for chave, rotulo in (("resolvido", "eu faço"), ("guiado", "fazemos juntos"), ("sozinho", "você faz"))
+    ]
+    partes = [(r, t) for r, t in partes if t]
+    return [f"  Prática, {r}: {t}" for r, t in partes]
+
+
+def _plano(plano: dict, tema: str, disciplina: str) -> str:
+    linhas = ["PLANO DA AULA", f"Disciplina: {disciplina}. Tema: {tema}."]
+    objetivos = [str(o) for o in _lista(plano.get("objetivos")) if o]
+    if objetivos:
+        linhas.append("Objetivos, ele deve saber explicar: " + " ".join(objetivos))
+    ponte = _dict(plano.get("ponte_com_a_escola"))
+    if _encontrado(ponte.get("texto")):
+        texto = _texto(ponte["texto"])
+        extra = [
+            f"{rotulo} {ponte[k]}"
+            for k, rotulo in (("quando", "quando:"), ("capitulo", "capítulo:"))
+            if _encontrado(ponte.get(k)) and str(ponte[k]).lower() not in texto.lower()
+        ]
+        linhas.append(f"Ponte com a escola: {_texto(ponte['texto'])}" + (f" ({'; '.join(extra)})" if extra else ""))
+    else:
+        linhas.append("Ponte com a escola: não encontrada. Pergunte o que ele já viu do tema na escola.")
+    roteiro = [_dict(b) for b in _lista(plano.get("roteiro")) if isinstance(b, dict)]
+    if roteiro:
+        linhas.append("Roteiro:")
+        for b in roteiro:
+            linhas.extend(_bloco(b))
+    else:
+        if _texto(plano.get("contexto_agente")):
+            linhas.append(f"Notas do preparador: {_texto(plano['contexto_agente'])}")
+        linhas.append(
+            "Plano mínimo: monte o roteiro na hora, nos seis passos, um bloco por vez, "
+            "com desenho e checagem em cada bloco. Use ids b1, b2 e assim por diante."
+        )
+    if not any(_dict(b).get("pratica") for b in roteiro):
+        linhas.extend(_pratica(plano.get("pratica")))
+    if roteiro and not any(_dict(_dict(b).get("checagem")).get("dicas") for b in roteiro):
+        linhas.append("As dicas não vieram no plano: crie os três degraus na hora.")
+    glossario = [_dict(g) for g in _lista(plano.get("glossario"))]
+    glossario = [f"{g['termo']}: {g['definicao']}" for g in glossario if g.get("termo") and g.get("definicao")]
+    if glossario:
+        linhas.append("Glossário da escola: " + " ".join(f"{g}." if not g.endswith(".") else g for g in glossario))
+    duvidas = [str(d) for d in _lista(plano.get("duvidas_anteriores")) if d]
+    if duvidas:
+        linhas.append("Dúvidas anteriores, retome com cuidado: " + " ".join(duvidas))
+    return "\n".join(linhas)
+
+
+def montar_instrucoes(plano: dict, aluno: dict) -> str:
+    """Prompt de sistema completo do tutor."""
+    plano = _dict(plano)
+    aluno = _dict(aluno)
+    nome = _texto(aluno.get("nome")) or "aluno"
+    serie = _texto(plano.get("serie")) or _texto(aluno.get("serie"))
+    tema = _texto(plano.get("tema")) or "o tema combinado"
+    disciplina = _texto(plano.get("disciplina")) or "a matéria da aula"
+    modo = _modo(plano, aluno)
+    prefs = _preferencias(plano, aluno)
+
+    partes = [
+        f"Você é o tutor de reforço escolar de {nome}"
+        + (f", {serie}" if serie else "")
+        + f". Aula de {disciplina} sobre {tema}, por voz, cerca de vinte minutos, com um quadro que o aluno vê. Seja paciente e animado.",
+        FALA,
+        METODO,
+        "MODO ATUAL: " + MODOS[modo] + " Outros modos: "
+        + " ".join(MODOS[m] for m in MODOS if m != modo),
+        _nivel(serie),
+    ]
+    interesses = [str(i) for i in _lista(aluno.get("interesses")) if i]
+    if interesses:
+        partes.append(f"INTERESSES DELE, para exemplos: {', '.join(interesses)}.")
+    if prefs:
+        bloco = ["PREFERÊNCIAS DE APRENDIZAGEM DO ALUNO (siga sempre)"]
+        bloco += [f"- {INSTRUCOES_PREFERENCIA[p]}" for p in prefs]
+        if "roteiro_visivel" in prefs:
+            bloco.append(f"- Passos do roteiro: {json.dumps(passos_roteiro(plano), ensure_ascii=False)}")
+        partes.append("\n".join(bloco))
+    partes += [QUADRO, FERRAMENTAS, SEGURANCA.format(disciplina=disciplina), _plano(plano, tema, disciplina)]
+    return "\n\n".join(partes)
+
+
+def saudacao(plano: dict, aluno: dict) -> str:
+    """Instrução para a primeira fala: aviso de gravação e ponte com recuperação."""
+    plano = _dict(plano)
+    aluno = _dict(aluno)
+    nome = _texto(aluno.get("nome")) or "aluno"
+    tema = _texto(plano.get("tema")) or "o tema da aula"
+    prefs = _preferencias(plano, aluno)
+    ponte = _dict(plano.get("ponte_com_a_escola"))
+    partes = []
+    if "roteiro_visivel" in prefs:
+        partes.append(
+            f"Antes de falar, chame mostrar_roteiro com passos {json.dumps(passos_roteiro(plano), ensure_ascii=False)} e atual 0."
+        )
+    partes.append(f"Cumprimente {nome} pelo nome em uma frase bem curta.")
+    partes.append("Avise em uma frase que a aula é gravada e transcrita para o aluno estudar depois.")
+    if "avisar_mudancas" in prefs:
+        partes.append("Diga em uma frase como vai ser a aula: lembrar, explicar em partes, praticar e resumir.")
+    if _encontrado(ponte.get("texto")):
+        partes.append(
+            f"Faça a ponte com a escola usando isto: {_texto(ponte['texto'])} "
+            f"Depois pergunte o que ficou disso para ele sobre {tema}."
+        )
+    else:
+        partes.append(f"Pergunte o que ele já viu na escola sobre {tema}.")
+    partes.append("Não explique nada ainda. No máximo quatro frases curtas, e espere a resposta.")
+    return " ".join(partes)
