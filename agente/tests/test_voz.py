@@ -116,3 +116,12 @@ def test_preferencia_leitura_deixa_eagerness_low(monkeypatch):
     assert "mais_tempo" in aluno["preferencias"]
     assert sessao.llm._opts.turn_detection.eagerness == "low"
     assert isinstance(sessao.tts, openai.TTS)
+
+
+def test_texto_limpo_para_a_voz():
+    assert voz.limpar_para_voz("Fechado.\n\nPrimeiro passo: diga **a**, b e c… “repetida”  .") == "Fechado. Primeiro passo: diga a, b e c, repetida."
+
+
+def test_elevenlabs_com_voz_estavel():
+    t = voz.montar_tts("feminina", chaves=["sk_a_AAAA"])
+    assert t._opts.voice_settings.stability >= 0.5

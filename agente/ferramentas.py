@@ -475,6 +475,16 @@ class Tutor(Agent):
         except RuntimeError:
             self._ressinc_agendada = False
 
+    async def tts_node(self, text: Any, model_settings: Any) -> Any:
+        """Limpa o texto antes da voz (quebras de linha, markdown, reticências), pedaço a pedaço, sem atrasar."""
+        from voz import limpar_para_voz
+
+        async def limpo():
+            async for pedaco in text:
+                yield limpar_para_voz(pedaco) if "\n" not in pedaco or pedaco.strip() else " "
+
+        return Agent.default.tts_node(self, limpo(), model_settings)
+
     def _mascote(self, estado: str) -> None:
         if estado != self._estado_mascote:
             self._estado_mascote = estado

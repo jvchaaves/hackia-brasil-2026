@@ -48,7 +48,13 @@ def montar_tts(voz: str, chaves: list[str] | None = None) -> tts.TTS:
         log.warning("nenhuma chave da ElevenLabs (ELEVEN_API_KEYS, ELEVEN_API_KEY, ELEVENLABS_API_KEY); usando a voz da OpenAI")
         return reserva
     elevens = [
-        elevenlabs.TTS(model="eleven_flash_v2_5", voice_id=VOZES.get(voz, VOZES["feminina"]), language="pt", api_key=c)
+        elevenlabs.TTS(
+            model="eleven_flash_v2_5", voice_id=VOZES.get(voz, VOZES["feminina"]), language="pt", api_key=c,
+            # estabilidade mais alta: a voz não "racha" nem faz ruído estranho entre frases curtas
+            voice_settings=elevenlabs.VoiceSettings(stability=0.6, similarity_boost=0.8, speed=1.0, use_speaker_boost=True),
+            # pedaços maiores antes de sintetizar: menos emenda audível nos pontos finais
+            chunk_length_schedule=[160, 220, 280, 320],
+        )
         for c in chaves
     ]
     ordem = [*elevens, reserva] if com_openai else elevens
@@ -91,3 +97,20 @@ def escolher_ouvinte(participantes: Iterable[Any]) -> str | None:
         if p.kind in DEFAULT_PARTICIPANT_KINDS and papel(p) in PRIORIDADE
     ]
     return min(candidatos)[1] if candidatos else None
+
+
+_LIMPEZA = [
+    (re.compile(r"\s*\n+\s*"), " "),            # parágrafos viram uma fala contínua (cada quebra era uma emenda)
+    (re.compile(r"[*_#`>•]+"), ""),                # restos de markdown e marcadores
+    (re.compile(r"\.{2,}|…"), ","),               # reticências viram pausa curta, não ruído
+    (re.compile(r"[“”«»\"]"), ""),                 # aspas não se falam
+    (re.compile(r"\s+([,.;:!?])"), r"\1"),
+    (re.compile(r" {2,}"), " "),
+]
+
+
+def limpar_para_voz(texto: str) -> str:
+    """Texto do modelo pronto para a ElevenLabs: sem quebras, markdown, reticências nem aspas."""
+    for padrao, troca in _LIMPEZA:
+        texto = padrao.sub(troca, texto)
+    return texto
