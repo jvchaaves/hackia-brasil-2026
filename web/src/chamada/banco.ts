@@ -44,28 +44,31 @@ export async function processarEvento(evento: EventoRecall) {
   const alvo = estadoDoEvento(evento.event);
   const botId = evento.data?.bot?.id;
   if (!alvo || !botId) return;
-  if (!temBanco()) {
-    console.warn(`[chamada] ${evento.event} do bot ${botId} sem banco: nada a transicionar`);
-    return;
-  }
+  if (!temBanco()) throw new Error("banco_indisponivel");
   const aulaId = evento.data?.bot?.metadata?.aula_id;
   const aula = (aulaId ? await buscarAula(aulaId) : null) ?? (await buscarAulaPorBot(botId));
   if (!aula) {
     console.warn(`[chamada] ${evento.event}: nenhuma aula para o bot ${botId}`);
     return;
   }
+  if (!aula.recall_bot_id) throw new Error(`aula ${aula.id} ainda sem bot vinculado`);
+  if (aula.recall_bot_id !== botId) return;
+
   const passos = caminho(aula.estado, alvo);
   if (!passos) {
+    if (alvo === "concluida" && (aula.estado === "preparada" || aula.estado === "aguardando_aluno")) {
+      throw new Error(`aula ${aula.id} ainda aguarda confirmação de entrada`);
+    }
     console.warn(`[chamada] ${evento.event}: transição ${aula.estado} → ${alvo} ignorada (aula ${aula.id})`);
     return;
   }
   let anterior = aula.estado;
   for (const novo of passos) {
-    const { error } = await supabaseServer().rpc("transicionar", { aula_id: aula.id, novo, anterior });
-    if (error) {
-      console.warn(`[chamada] ${evento.event}: transicionar ${anterior} → ${novo} falhou: ${error.message}`);
-      return;
-    }
+    const { data, error } = await supabaseServer()
+      .rpc("transicionar", { aula_id: aula.id, novo, anterior })
+      .maybeSingle<{ id: string }>();
+    if (error) throw new Error(`transicionar ${anterior} → ${novo} falhou: ${error.message}`);
+    if (!data?.id) throw new Error(`estado da aula ${aula.id} mudou durante o processamento`);
     anterior = novo;
   }
   if (passos.length) console.info(`[chamada] ${evento.event}: aula ${aula.id} ${aula.estado} → ${alvo}`);

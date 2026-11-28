@@ -32,12 +32,16 @@ export async function POST(request: Request) {
   if (typeof evento?.event !== "string") return NextResponse.json({ ok: false, erro: "evento" }, { status: 400 });
 
   console.info(`[chamada/webhook] ${evento.event} bot ${evento.data?.bot?.id ?? "?"}`);
-  after(async () => {
-    await processarEvento(evento).catch((erro) =>
-      console.error(`[chamada/webhook] ${evento.event} falhou ao processar:`, erro instanceof Error ? erro.message : erro),
-    );
-    // T30: a transição para `concluida` publica `aula.concluida`; processa já, sem esperar o cron.
-    if (estadoDoEvento(evento.event) === "concluida") await dispararFila("aula.concluida", processarFilaPosAula);
-  });
+  try {
+    await processarEvento(evento);
+  } catch (erro) {
+    console.error(`[chamada/webhook] ${evento.event} falhou ao processar:`, erro instanceof Error ? erro.message : erro);
+    return NextResponse.json({ ok: false, erro: "processamento" }, { status: 503 });
+  }
+
+  // A transição já publicou aula.concluida. A geração dos materiais segue em segundo plano.
+  if (estadoDoEvento(evento.event) === "concluida") {
+    after(() => dispararFila("aula.concluida", processarFilaPosAula));
+  }
   return NextResponse.json({ ok: true });
 }
