@@ -111,15 +111,15 @@ export async function tratarMensagem(telefone: string, mensagem: string): Promis
     return texto;
   };
 
-  const texto = normalizar(mensagem).trim();
+  const texto = normalizar(mensagem);
   if (responsavelId && texto === "acesso") {
     const link = await criarLinkResponsavel(responsavelId);
     return registrar({}, link
       ? `Entre na área do responsável com este link de uso único, válido por 24 horas: ${link}`
       : "A área do responsável ainda está indisponível. Tente mais tarde.");
   }
-  const querRevogar = Boolean(responsavelId && /^(?:cancelar|revogar consentimento)[.!]?$/.test(texto));
-  const negar = /^nao[.!]?$/.test(texto);
+  const querRevogar = Boolean(responsavelId && /^(?:cancelar|revogar consentimento)$/.test(texto));
+  const negar = texto === "nao";
   if (estado.acao === "revogar" && !estado.alunoId && negar) {
     return registrar({}, "Consentimento mantido.");
   }
@@ -140,7 +140,7 @@ export async function tratarMensagem(telefone: string, mensagem: string): Promis
   }
   if (responsavelId && estado.acao === "revogar") {
     if (negar) return registrar(inicio, "Consentimento mantido.");
-    if (!/^sim[.!]?$/.test(texto)) return registrar(estado, "Responda sim para revogar ou não para manter o consentimento.");
+    if (texto !== "sim") return registrar(estado, "Responda sim para revogar ou não para manter o consentimento.");
     await alterarConsentimento(responsavelId, aluno.id, false);
     return registrar(inicio, `Seu consentimento para ${aluno.nome} foi revogado.`);
   }
@@ -217,11 +217,11 @@ export async function tratarMensagem(telefone: string, mensagem: string): Promis
   }
 
   if (estado.disciplinaId) {
-    const aceitou = /^(?:(?:sim,? )?pode ser(?: (?:esse|essa|esse assunto))?|sim|isso(?: mesmo)?|esse|essa)[.!]?$/.test(texto);
+    const aceitou = /^(?:(?:sim )?pode ser(?: (?:esse|essa|esse assunto))?|sim|isso(?: mesmo)?|esse|essa)$/.test(texto);
     if (aceitou && !estado.temaSugerido) return registrar(estado, "Qual assunto você quer revisar nessa matéria?");
     const interpretado = aceitou ? null : await interpretar(mensagem, [], dataEscola.format(new Date()), "tema");
     const tema = (aceitou ? estado.temaSugerido : interpretado?.tema ?? mensagem)?.trim().slice(0, 200);
-    if (!tema || /^nao[.!]?$/.test(texto)) return registrar(estado, "Qual assunto você prefere revisar?");
+    if (!tema || negar) return registrar(estado, "Qual assunto você prefere revisar?");
     const horarios = await sugerirHorarios(aluno.id);
     return registrar({ ...estado, tema, horarios }, `Vamos revisar ${tema}. ${textoHorarios(horarios)}`);
   }

@@ -7,11 +7,15 @@ const horarioInformado = new RegExp(
 );
 
 export function normalizar(texto: string) {
-  return texto.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+  // Preserva datas, horas e sinais numéricos, inclusive entradas incompletas.
+  return texto.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "")
+    .replace(/(\d+(?:[:/.,-]\d+)+(?:[:/-])?|\d+[:/-]|[+−\p{Dash_Punctuation}]\s*\d+|[a-z]+-feira\b)|\p{P}/gu,
+      (_, trecho) => trecho ?? " ")
+    .replace(/\s+/g, " ").trim();
 }
 
 export function escolha(texto: string): number {
-  const numero = /^(?:(?:opcao|horario|aula)\s+)?([1-9][0-9]*)[.!]?$/.exec(normalizar(texto).trim());
+  const numero = /^(?:(?:opcao|horario|aula) )?([1-9][0-9]*)$/.exec(normalizar(texto));
   return numero ? Number(numero[1]) - 1 : -1;
 }
 
@@ -40,8 +44,8 @@ export function escolherHorario(mensagem: string, oferecidos: string[], fuso: st
   if (indice >= 0) return oferecidos[indice];
 
   // Frases sobre outros compromissos ou com várias opções não confirmam a reserva.
-  const texto = normalizar(mensagem).trim().replace(/[.!?]+$/, "").replace(/\s+/g, " ")
-    .replace(/^(?:sim,? )?(?:pode ser|prefiro|confirmo|quero|fico com|escolho|vou de) /, "")
+  const texto = normalizar(mensagem)
+    .replace(/^(?:sim )?(?:pode ser|prefiro|confirmo|quero|fico com|escolho|vou de) /, "")
     .replace(/^(?:o|a) (?:horario )?/, "")
     .replace(/ (?:funciona(?: (?:para|pra) mim)?|esta bom|pode ser)$/, "");
   const pedido = horarioInformado.exec(texto)?.groups;

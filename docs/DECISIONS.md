@@ -13,6 +13,7 @@
 **D24 · 28/11 · Meireles**: a triagem do WhatsApp aceita uma resposta como “Pode ser amanhã às 19h” para confirmar uma das opções oferecidas.
 
 - Hora e data são avaliadas no fuso da escola. A confirmação por texto precisa identificar um único horário oferecido. Se faltar precisão, o tutor pede para esclarecer. O número da opção continua disponível como atalho.
+- A triagem ignora caixa, acentos e pontuação de conversa ao interpretar respostas. Separadores e sinais de números, datas e horas são preservados para distinguir escolhas válidas de entradas incompletas ou ambíguas.
 
 **D23 · 28/11 · Meireles**: o teste do worker com uma conta pessoal usa modo explícito e backend local.
 
