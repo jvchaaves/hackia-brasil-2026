@@ -3,6 +3,11 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D23 · 28/11 · Meireles**: o teste do worker com uma conta pessoal usa modo explícito e backend local.
+
+- O modo de teste exige um número de teste autorizado e um prefixo exclusivo. A fila de avisos fica desativada e o envio de respostas depende de uma flag separada.
+- A sessão do teste usa perfil isolado. Ao terminar, remova o aparelho vinculado no celular.
+
 **D22 · 28/11 · Meireles**: a confirmação da transcrição pertence à sessão atual do agente.
 
 - Ao entrar numa sala vinculada a uma aula, o agente registra seu UUID de sessão em `iniciar_sessao_transcricao(p_aula_id, p_sessao_id)`. A RPC devolve o plano e o progresso persistidos. Quando há um último bloco concluído no roteiro, o agente orienta a retomada pelo bloco seguinte.
