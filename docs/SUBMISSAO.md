@@ -29,7 +29,7 @@ Cada etapa do produto é feita por IA. Sem ela, sobra uma agenda.
 | Etapa | O que a IA faz | Modelo | Onde está |
 | --- | --- | --- | --- |
 | Preparador | Lê o cronograma, o livro e a série do aluno e monta o plano nos 6 passos da spec 10: ponte, sondagem, blocos com desenho previsto, checagem com erros comuns, prática que diminui a ajuda, fecho. Também gera o `contexto_agente` | Claude `claude-opus-5-5` (fallback OpenAI → Ollama) | `web/src/ia/preparador.ts` |
-| Voz ao vivo | Conduz a aula com o plano, ouve, aceita interrupção e usa ferramentas: `desenhar`, `destacar`, `limpar_quadro`, `registrar_duvida`, `mudar_modo`, `salvar_progresso`, `encerrar_aula`, `alertar_responsavel` | OpenAI `gpt-realtime-2.1` (texto) + ElevenLabs `eleven_flash_v2_5` | `agente/` |
+| Voz ao vivo | Conduz a aula com o plano, ouve, aceita interrupção e usa ferramentas: `desenhar`, `destacar`, `limpar_quadro`, `registrar_checagem`, `mostrar_roteiro`, `mudar_modo`, `salvar_progresso`, `encerrar_aula`, `alertar_responsavel` (D16) | OpenAI `gpt-realtime-2.1` (texto) + ElevenLabs `eleven_flash_v2_5` | `agente/` |
 | Pós-aula | Da transcrição, gera 5 artefatos: tópicos, resumo, exercícios, slides e pontos de atenção | Claude (fallback OpenAI → Ollama) | `web/src/ia/pos-aula.ts` |
 | Conversa com a aula | Responde em streaming usando a transcrição, o plano e as dúvidas da aula, e cita o trecho e o instante | Claude (fallback OpenAI → Ollama) | `web/app/api/aulas/[id]/conversa/` |
 | Correção | Corrige as questões abertas dos exercícios e a redação por competência do ENEM, esta via API TutorIA, com corretor simulado de reserva | Claude / TutorIA | `web/app/api/aulas/[id]/exercicios/`, `web/src/redacao/` |
@@ -67,7 +67,7 @@ Cada etapa do produto é feita por IA. Sem ela, sobra uma agenda.
 
 ## 5. Stack
 
-- **Site e APIs:** Next.js 16 (App Router, TypeScript), Tailwind CSS e shadcn/ui, na Vercel com Vercel Cron para os workers.
+- **Site e APIs:** Next.js 16 (App Router, TypeScript), Tailwind CSS e shadcn/ui, na Vercel. Os workers rodam logo depois do evento (no `after()` de `/api/agendar` e do webhook do Recall), com um Vercel Cron diário de reserva.
 - **Banco:** Supabase (Postgres). Máquina de estados da aula num trigger, RPCs `reservar_aula`, `transicionar` e `consentimento_valido`, e fila `eventos`.
 - **Voz:** agente em Python com LiveKit Agents, OpenAI Realtime em modo texto e ElevenLabs. O Recall.ai coloca o agente no Meet.
 - **Quadro e mascote:** páginas web ligadas à sala do LiveKit, com eventos pelo canal de dados (D08, D15).
@@ -110,15 +110,13 @@ A pesquisa é de 27/11 e não é parecer jurídico.
 
 ## 8. Demo
 
-**Roteiro (90 s):** [PENDENTE: ordem e tempos finais, com o João]
+**Roteiro (90 s):** a versão completa, com falas, tempos, plano B e checklist, está em `docs/PITCH.md`.
 
-1. **Marcar** a aula de biologia, com o tema "meiose" sugerido pelo cronograma da turma.
-2. **Chamada no Meet:** o tutor entra, faz a ponte com o que a turma viu, explica desenhando no quadro e o aluno o interrompe. [PENDENTE: V8 no ensaio]
-3. **Depois da aula:**
-   - a tela da aula de meiose (tópicos, resumo, slides e exercícios);
-   - a conversa com a aula ("o que é meiose?");
-   - a redação corrigida;
-   - o progresso.
+1. **Aula entregue (0:30 – 0:55):** a aula de meiose da Ana, com tópicos marcados no minuto da fala, resumo, exercícios e slides. No chat, "o que é crossing-over?" responde com o que foi dito na aula e cita o minuto (1:36).
+2. **Aula ao vivo no Meet (0:55 – 1:35):** o tutor, que entrou sozinho na hora marcada, ensina por voz e desenha no quadro, com o mascote como câmera. O aluno o interrompe, e ele dá uma pista em vez da resposta. O plano em 6 blocos foi montado pelo preparador com o cronograma e o livro da turma. [PENDENTE: confirmar a V8 de ponta a ponta no ensaio]
+3. **Depois da aula (1:35 – 2:00):** os slides com os desenhos do quadro e os exercícios. No WhatsApp, a revisão espaçada da Ana e o resumo para o responsável.
+
+**Plano B:** se o Meet ou o Recall falharem, a aula segue na sala própria (`/aulas/<id>/sala`, o mesmo agente, sem o Meet). Se a internet cair, entra o vídeo de reserva.
 
 **Rodar localmente:** 3 comandos no `README.md`. O modo demo (`DEMO_SEM_BANCO=1`) roda sem banco e sem chaves, com a aula de meiose já entregue.
 
