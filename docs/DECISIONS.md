@@ -3,7 +3,7 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
-**D15 · 28/11 · Marcello (PROPOSTA, a confirmar com o João)**: detalhe dos eventos do quadro e do mascote, por cima da D08. Implementado e testado em `/quadro/teste` e `/tutor/teste`; tipos em `web/src/quadro/tipos.ts` e `web/src/mascote/tipos.ts`.
+**D15 · 28/11 · Marcello (confirmada pelo João via Devin, 28/11)**: detalhe dos eventos do quadro e do mascote, por cima da D08. Implementado e testado em `/quadro/teste` e `/tutor/teste`; tipos em `web/src/quadro/tipos.ts` e `web/src/mascote/tipos.ts`.
 - **`area`** (grade 1280×720): `topo` (faixa do título) · células `sup_esq sup_centro sup_dir inf_esq inf_centro inf_dir` · faixas `esquerda centro direita` (coluna inteira) e `superior inferior` (linha inteira). Sem `area`: título vai para `topo`, o resto ocupa a primeira célula livre. Área ocupada: o novo substitui o antigo. Mesmo `id`: substitui. Mais de 6 elementos: some o mais antigo (o título fica). Seta e destaque somem junto com o alvo.
 - **`conteudo` por tipo:** `titulo {texto}` · `texto {itens[] | texto}` (até 4 itens curtos) · `formula {tex, legenda?}` · `grafico_funcao {expressao: "x^2 - 4", x?: [min,max], y?: [min,max], pontos?: [{x,y,rotulo?}], rotulo?}` · `diagrama {forma: fluxo|ciclo|mapa, nos: [{id,texto}], ligacoes?: [{de,para,rotulo?}]}` (JSON próprio, sem Mermaid) · `figura {peca: celula|cromossomo|triangulo|atomo|fracao, rotulos?, legenda?, partes?, pintadas?}` · `seta {de, para, rotulo?}` · `destaque {alvo, estilo?: circulo|caixa|sublinhado}`.
 - **`destacar`:** `{"tipo":"destacar","id":"<alvo>","estilo"?:...}`.
