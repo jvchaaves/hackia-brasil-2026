@@ -2,6 +2,7 @@
 // src/lib/dados.ts: tabela/coluna inexistente (banco do Meireles ainda não
 // rodou) vira { ok: false, erro } e a tela mostra estado legível.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { demo, demoSemBanco } from "@/src/lib/demo";
 import { supabaseServer } from "@/src/lib/supabase";
 import { falha, ok, type Aula, type Resultado } from "@/src/lib/tipos";
 import type { Fala, TipoArtefato } from "@/src/components/aula/artefatos";
@@ -33,6 +34,7 @@ function banco(): Resultado<SupabaseClient> {
 }
 
 export async function buscarAula(id: string): Promise<Resultado<Aula | null>> {
+  if (demoSemBanco()) return demo.buscarAula(id);
   const db = banco();
   if (!db.ok) return falha(db.erro);
   try {
@@ -53,6 +55,7 @@ export async function buscarAula(id: string): Promise<Resultado<Aula | null>> {
 export async function buscarDisciplina(
   id: string | null,
 ): Promise<Resultado<string | null>> {
+  if (demoSemBanco()) return demo.buscarDisciplina(id);
   if (!id) return ok(null);
   const db = banco();
   if (!db.ok) return falha(db.erro);
@@ -72,6 +75,7 @@ export async function buscarDisciplina(
 export async function listarArtefatos(
   aulaId: string,
 ): Promise<Resultado<Map<TipoArtefato, unknown>>> {
+  if (demoSemBanco()) return demo.listarArtefatos(aulaId);
   const db = banco();
   if (!db.ok) return falha(db.erro);
   try {
@@ -95,6 +99,7 @@ export async function listarArtefatos(
 export async function listarTranscricao(
   aulaId: string,
 ): Promise<Resultado<Fala[]>> {
+  if (demoSemBanco()) return demo.listarTranscricao(aulaId);
   const db = banco();
   if (!db.ok) return falha(db.erro);
   try {
@@ -116,6 +121,7 @@ export async function listarTranscricao(
 export async function listarDuvidas(
   aulaId: string,
 ): Promise<Resultado<DuvidaLinha[]>> {
+  if (demoSemBanco()) return demo.listarDuvidas(aulaId);
   const db = banco();
   if (!db.ok) return falha(db.erro);
   try {
@@ -134,6 +140,7 @@ export async function listarRespostas(
   aulaId: string,
   alunoId: string,
 ): Promise<Resultado<RespostaLinha[]>> {
+  if (demoSemBanco()) return demo.listarRespostas(aulaId, alunoId);
   const db = banco();
   if (!db.ok) return falha(db.erro);
   try {
@@ -158,6 +165,7 @@ export interface RespostaProgresso extends RespostaLinha {
 export async function listarRespostasDoAluno(
   alunoId: string,
 ): Promise<Resultado<RespostaProgresso[]>> {
+  if (demoSemBanco()) return demo.listarRespostasDoAluno(alunoId);
   const db = banco();
   if (!db.ok) return falha(db.erro);
   try {
@@ -180,6 +188,7 @@ export interface DuvidaProgresso extends DuvidaLinha {
 export async function listarDuvidasDasAulas(
   aulaIds: string[],
 ): Promise<Resultado<DuvidaProgresso[]>> {
+  if (demoSemBanco()) return demo.listarDuvidasDasAulas(aulaIds);
   if (aulaIds.length === 0) return ok([]);
   const db = banco();
   if (!db.ok) return falha(db.erro);
@@ -206,6 +215,7 @@ export async function listarArtefatosDasAulas(
   aulaIds: string[],
   tipos: TipoArtefato[],
 ): Promise<Resultado<ArtefatoProgresso[]>> {
+  if (demoSemBanco()) return demo.listarArtefatosDasAulas(aulaIds, tipos);
   if (aulaIds.length === 0 || tipos.length === 0) return ok([]);
   const db = banco();
   if (!db.ok) return falha(db.erro);
@@ -237,6 +247,7 @@ export async function listarCronogramaFuturo(
   if (!db.ok) return falha(db.erro);
   try {
     const hoje = new Date().toISOString().slice(0, 10);
+    if (demoSemBanco()) return demo.listarCronogramaFuturo(turmaId, hoje);
     const { data, error } = await db.dados
       .from("cronograma_itens")
       .select("disciplina_id, data, topico")

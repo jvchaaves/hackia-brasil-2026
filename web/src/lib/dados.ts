@@ -1,3 +1,4 @@
+import { demo, demoSemBanco } from "./demo";
 import { supabaseServer } from "./supabase";
 import {
   falha,
@@ -14,6 +15,7 @@ import {
 // { ok: false, erro } em vez de lançar — a tela mostra o estado de erro.
 
 export async function buscarAluno(id: string): Promise<Resultado<Aluno | null>> {
+  if (demoSemBanco()) return demo.buscarAluno(id);
   try {
     const { data, error } = await supabaseServer()
       .from("alunos")
@@ -28,6 +30,7 @@ export async function buscarAluno(id: string): Promise<Resultado<Aluno | null>> 
 }
 
 export async function listarAlunos(): Promise<Resultado<Aluno[]>> {
+  if (demoSemBanco()) return demo.listarAlunos();
   try {
     const { data, error } = await supabaseServer()
       .from("alunos")
@@ -41,6 +44,7 @@ export async function listarAlunos(): Promise<Resultado<Aluno[]>> {
 }
 
 export async function listarDisciplinas(): Promise<Resultado<Disciplina[]>> {
+  if (demoSemBanco()) return demo.listarDisciplinas();
   try {
     const { data, error } = await supabaseServer()
       .from("disciplinas")
@@ -56,6 +60,7 @@ export async function listarDisciplinas(): Promise<Resultado<Disciplina[]>> {
 export async function listarAulasDoAluno(
   alunoId: string,
 ): Promise<Resultado<Aula[]>> {
+  if (demoSemBanco()) return demo.listarAulasDoAluno(alunoId);
   try {
     const { data, error } = await supabaseServer()
       .from("aulas")
@@ -86,6 +91,7 @@ export async function listarTemasCronograma(
     const ate = new Date(hoje.getTime() + 7 * 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10);
+    if (demoSemBanco()) return demo.listarTemasCronograma(turmaId, disciplinaId, de, ate);
     const { data, error } = await supabaseServer()
       .from("cronograma_itens")
       .select("id, turma_id, disciplina_id, data, topico")

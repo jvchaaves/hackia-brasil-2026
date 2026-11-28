@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { alunoDemoExiste, demoSemBanco } from "./demo";
 import { supabaseServer } from "./supabase";
 import { COOKIE_ALUNO } from "./sessao";
 
@@ -13,7 +14,8 @@ export async function entrarAluno(formData: FormData) {
   // Confere que o aluno existe (se o banco estiver no ar). redirect() lança,
   // então nunca pode ficar dentro do try.
   let existe = false;
-  try {
+  if (demoSemBanco()) existe = alunoDemoExiste(alunoId);
+  else try {
     const { data, error } = await supabaseServer()
       .from("alunos")
       .select("id")

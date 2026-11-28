@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Button } from "@/src/components/ui/button";
 import { Carregando, Erro, Vazio } from "@/src/components/estado";
+import { BannerDemo } from "@/src/components/nav";
 import { entrarAluno } from "@/src/lib/acoes";
 import { listarAlunos } from "@/src/lib/dados";
 
@@ -18,6 +19,8 @@ export default function EntrarPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
+    <>
+    <BannerDemo />
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
       <div className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Tutor digital</h1>
@@ -29,6 +32,7 @@ export default function EntrarPage({
         <ListaAlunos searchParams={searchParams} />
       </Suspense>
     </main>
+    </>
   );
 }
 
