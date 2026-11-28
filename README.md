@@ -1,16 +1,35 @@
-# Tutor digital de reforço
+# Sapio, tutor digital de reforço escolar
 
-> Hack IA Brasil 2026 · Track: **Educação**
+![Sapio: o tutor de reforço que entra no Meet para ensinar](docs/arte/sapio-capa.png)
 
-Um tutor digital para alunos do 6º ano do fundamental ao 3º do médio. Ele **marca a aula**, **se prepara com o material da escola** (cronograma da turma e livro adotado) e **entra no Google Meet para ensinar por voz, desenhando no quadro**. Depois da aula, entrega resumo, exercícios corrigidos e uma conversa com a própria aula.
+> Hack IA Brasil 2026 · Track: **Educação** · Site: [sapio-edu.vercel.app](https://sapio-edu.vercel.app)
 
-Não é um chatbot. É um funcionário digital que trabalha antes, durante e depois da aula.
+O Sapio é um tutor digital para alunos do 6º ano do fundamental ao 3º do médio. Ele **marca a aula**, **se prepara com o material da escola** (cronograma da turma e livro adotado) e **entra no Google Meet para ensinar por voz, desenhando no quadro**. Depois da aula, entrega resumo, exercícios corrigidos e uma conversa com a própria aula.
+
+Não é um chatbot. É um funcionário digital que trabalha antes, durante e depois da aula:
+
+| Antes | Durante | Depois |
+| --- | --- | --- |
+| O aluno marca pelo site ou pelo WhatsApp. O Sapio lê o cronograma da turma e o que a professora postou e monta o plano da aula. | Ele entra sozinho no Meet como uma coruja que fala, ouve, aceita interrupção e desenha no quadro. Também recebe uma prova ou redação enviada pelo site. | Tópicos com o minuto da fala, resumo, slides, exercícios, transcrição e um chat que responde citando a própria aula. O responsável e a professora acompanham. |
 
 ## Demonstração publicada
 
 1. Acesse [sapio-edu.vercel.app/entrar](https://sapio-edu.vercel.app/entrar) e selecione **Ana Lima**.
 2. Em **Minhas aulas**, abra **Meiose** para ver o resumo, a transcrição, os slides e os exercícios da aula de demonstração já entregue. Também dá para abrir a [aula de Meiose](https://sapio-edu.vercel.app/aulas/90000000-0000-4000-8000-000000000001) após entrar.
 3. Para ver o painel docente, abra a [entrada do professor](https://sapio-edu.vercel.app/professor/entrar), selecione **Prof. Rita** e abra o painel da turma. O portal do responsável usa o link de acesso enviado ao contato cadastrado.
+4. Para marcar uma aula, use **Marcar aula**: matéria, tema sugerido pelo cronograma e, no último passo, o calendário com a roda de horário (arraste, role ou use as setas).
+
+## Como a aula ao vivo acontece
+
+Ninguém precisa apertar nada entre marcar e receber o material:
+
+1. **Marcar:** o site (ou o WhatsApp) cria a aula, um evento no Google Calendar e uma sala do Meet **aberta** pela Meet REST API, sem sala de espera (D27).
+2. **Preparar:** o preparador gera o plano com o Claude, usando o cronograma da turma e o material da professora. A aula fica `preparada`.
+3. **Entrar:** nesse momento o bot do Recall.ai é agendado para entrar no Meet 15 s antes do horário. A câmera dele é a coruja (`/tutor/<aula>`) e o compartilhamento de tela é o quadro (`/quadro/<aula>`).
+4. **Ensinar:** o agente de voz (LiveKit Agents, no Railway) ouve o aluno, pensa com o OpenAI Realtime e fala com a ElevenLabs. Pelas ferramentas, ele desenha no quadro, muda o cenário e o estado da coruja.
+5. **Entregar:** quando a chamada termina, o webhook do Recall e o agente confirmam a transcrição, e o pós-aula gera os cinco materiais. A aula fica `entregue`.
+
+Se a IA principal cair, o adaptador troca de provedor (Claude → OpenAI → Ollama). Se o agente de voz cair no meio da aula, o próximo retoma do bloco seguinte do plano.
 
 ## Como rodar (para jurados)
 
@@ -78,7 +97,8 @@ Esse modo salva a apresentação se a internet ou o banco do local falharem.
 4. **Conversar com a aula**: pergunte "o que é meiose?". A resposta vem em streaming, citando trechos e instantes da transcrição. Dá para falar em vez de digitar.
 5. **`/redacao`**: escreva ou fotografe uma redação e receba a nota por competência do ENEM.
 6. **`/progresso`**: o que a Ana já domina, onde ainda trava e a sugestão da próxima aula.
-7. **Quadro e mascote, isolados** (sem chamada): `/quadro/teste?exemplo=0` e `/tutor/teste`.
+7. **Professor** (`/professor/entrar`, Prof. Rita): posta o assunto e o material da aula da escola, que viram contexto do preparador, e vê no painel o desempenho da turma.
+8. **Quadro e mascote, isolados** (sem chamada): `/quadro/teste?exemplo=0` e `/tutor/teste`. Não abra `/quadro/<aula>` nem `/tutor/<aula>` de uma aula real: eles usam a identidade do bot. Para mostrar a aula no projetor, use `/aulas/<id>/sala`.
 
 ## Arquitetura (5 linhas)
 
@@ -87,7 +107,7 @@ Esse modo salva a apresentação se a internet ou o banco do local falharem.
 3. **Workers de IA** (`web/src/ia/`):
    - o **preparador** consome `aula.agendada` e monta o plano nos 6 passos da spec 10;
    - o **pós-aula** consome `aula.concluida` e gera os 5 artefatos;
-   - os dois rodam pelo Vercel Cron.
+   - os dois são disparados na hora pela rota que gera o evento, e o Vercel Cron passa de reserva.
 4. **Chamada** (`agente/` + `web/src/chamada/`):
    - o Recall.ai põe o bot no Meet;
    - o agente LiveKit em Python ouve e pensa com o OpenAI Realtime (só texto) e fala com a ElevenLabs;
@@ -113,7 +133,8 @@ Declaração obrigatória pelo regulamento. A lista sai de `docs/DECISIONS.md`.
 **APIs e serviços**
 - **LiveKit**: sala de voz, canal de dados do quadro e do mascote, e LiveKit Agents (D03, D06, D08).
 - **Recall.ai**: coloca o tutor no Google Meet como participante. Envia câmera (o mascote) e compartilhamento de tela (o quadro), e o webhook vai para `/api/chamada/webhook/recall` (D03, D08).
-- **Google Calendar / Meet**: cria o evento da aula com o link do Meet e convida o aluno (D14).
+- **Google Calendar / Meet**: cria o evento da aula e convida o aluno (D14). A sala do Meet é criada aberta pela Meet REST API, para o bot entrar sem ser admitido (D27).
+- **Railway**: hospeda o agente de voz (worker sempre ligado).
 - **Supabase** (Postgres): banco, máquina de estados e fila de eventos (D06, D12, D14).
 - **Vercel**: hospeda o site e as APIs, e roda o Vercel Cron dos workers (D06, D12).
 - **TutorIA**: API externa de correção de redação, `POST $TUTORIA_URL/redacao/correcao`. Nenhum código dela foi copiado, e há um corretor simulado como reserva (D04).
@@ -126,6 +147,8 @@ Declaração obrigatória pelo regulamento. A lista sai de `docs/DECISIONS.md`.
 **Ferramentas de código com IA:** Claude Code, Cursor, Codex e Devin (CLI, com gerente e especialistas em `.devin/`, D09).
 
 **Prototipagem:** Claude Design na área do responsável.
+
+**Arte de apresentação:** `docs/arte/sapio-capa.png`, montada em HTML (`docs/arte/capa.html`) com o lettering e a coruja do projeto e exportada pelo Playwright (`docs/arte/exportar.mjs`).
 
 ## Cuidados com menores
 
