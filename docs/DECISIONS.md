@@ -181,3 +181,7 @@ _Consequência:_ qualquer lib fora disso exige entrada aqui antes de instalar.
 
 **D00 · 27/11 · Claude (confirmada pelo João via D11, 28/11)**: a regra "nenhum SDK de IA fora do adaptador, fallback Claude → OpenAI → Ollama" do AGENTS.md vale para chamadas de texto (triagem, preparador, pós-aula, conversa com a aula). O caminho de voz ao vivo (spec 04) usa os plugins do LiveKit direto; ali o fallback é trocar a abordagem de voz, não cair para Ollama.
 _Por quê:_ não existe Ollama em tempo real com interrupção; uma camada extra só atrapalharia a latência.
+
+**D28 · 28/11 · Bruno/Devin**: o preparador volta a usar Claude (`claude-opus-5-5`) em produção. A Anthropic recusava o `PlanoIASchema` com 400 "compiled grammar is too large" (não retentável), então `claude.ts` repete o pedido sem `output_config.format` só nesse erro — o prompt já leva o esquema e o zod valida na saída.
+_Por quê:_ sem a exceção, todo plano caía no OpenAI `gpt-5-mini` em silêncio (achado do e2e T43).
+_Consequência:_ a geração de plano leva ~45-50 s no Claude; se estourar 120 s/3 tentativas cai no OpenAI. Para fixar OpenAI no pitch, `AI_PROVIDER=openai` na Vercel.

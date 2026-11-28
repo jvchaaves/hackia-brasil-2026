@@ -36,6 +36,7 @@ import {
   normalizarTopicos,
 } from "@/src/components/aula/artefatos";
 import { ESTADOS_COM_CADERNO } from "@/src/components/aula/caderno";
+import { cadernoTemConteudo } from "@/src/components/aula/caderno-banco";
 import { ConversaAula } from "@/src/components/conversa/conversa";
 import { Exercicios, type RespostaGravada } from "@/src/components/aula/exercicios";
 import { MarkdownLite } from "@/src/components/aula/resumo";
@@ -58,6 +59,13 @@ export const metadata: Metadata = { title: "Aula" };
 // "conversar com a aula" (ConversaAula, da T17).
 
 type Params = Promise<{ id: string }>;
+
+// O banco guarda o modo sem acento (D08); aqui vai o texto para o aluno.
+const ROTULOS_MODO: Record<string, string> = {
+  socratico: "Modo socrático",
+  explicativo: "Modo explicativo",
+  guiado: "Modo guiado",
+};
 
 export default function AulaPage({ params }: { params: Params }) {
   return (
@@ -124,12 +132,15 @@ async function Conteudo({ params }: { params: Params }) {
     );
   }
 
-  const [discRes, artRes, transRes, respRes, duvRes] = await Promise.all([
+  // Caderno (V18): só para o dono e com a aula entregue; a página do caderno confere de novo.
+  const podeCaderno = aula.aluno_id === aluno.id && ESTADOS_COM_CADERNO.has(aula.estado);
+  const [discRes, artRes, transRes, respRes, duvRes, conteudoCaderno] = await Promise.all([
     buscarDisciplina(aula.disciplina_id),
     listarArtefatos(aula.id),
     listarTranscricao(aula.id),
     listarRespostas(aula.id, aluno.id),
     listarDuvidas(aula.id),
+    podeCaderno ? cadernoTemConteudo(aula.id) : Promise.resolve(false),
   ]);
 
   const disciplina = discRes.ok ? discRes.dados : null;
@@ -155,8 +166,9 @@ async function Conteudo({ params }: { params: Params }) {
     .filter((r) => Number.isFinite(r.numero));
 
   const titulo = aula.tema ?? disciplina ?? "Aula";
-  // Caderno (V18): só para o dono e com a aula entregue; a página do caderno confere de novo.
-  const temCaderno = aula.aluno_id === aluno.id && ESTADOS_COM_CADERNO.has(aula.estado);
+  // Caderno sem nada gravado não aparece; se não deu para conferir, aparece sem destaque.
+  const temCaderno = podeCaderno && conteudoCaderno !== false;
+  const destacarCaderno = conteudoCaderno === true;
   const indice: ItemIndice[] = [
     { id: "topicos", rotulo: "Tópicos" },
     { id: "resumo", rotulo: "Resumo" },
@@ -212,8 +224,8 @@ async function Conteudo({ params }: { params: Params }) {
               {formatarDataHora(aula.horario)}
             </span>
             {aula.modo ? (
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs capitalize">
-                modo {aula.modo}
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
+                {ROTULOS_MODO[aula.modo] ?? `Modo ${aula.modo}`}
               </span>
             ) : null}
             {aula.sala ? (
@@ -242,7 +254,12 @@ async function Conteudo({ params }: { params: Params }) {
               <Button
                 asChild
                 size="lg"
-                className="bg-white font-bold text-tutor-azul-forte hover:bg-white/90"
+                variant={destacarCaderno ? "default" : "outline"}
+                className={
+                  destacarCaderno
+                    ? "bg-white font-bold text-tutor-azul-forte hover:bg-white/90"
+                    : "border-white/50 bg-white/10 font-bold text-white hover:bg-white/20 hover:text-white"
+                }
               >
                 <Link href={`/aulas/${aula.id}/caderno`}>
                   <NotebookPen aria-hidden /> Caderno da aula

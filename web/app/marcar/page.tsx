@@ -23,6 +23,7 @@ import {
 } from "@/src/lib/dados";
 import { exigirAlunoId } from "@/src/lib/sessao";
 import { ESTADOS_AULA_FUTURA, formatarDataCurta, FUSO } from "@/src/lib/tipos";
+import { SEPARADOR_RESUMO } from "../professor/dados";
 import { SeletorHorario, type AulaMarcada } from "./seletor-horario";
 
 export const metadata: Metadata = { title: "Marcar aula" };
@@ -34,6 +35,8 @@ export const metadata: Metadata = { title: "Marcar aula" };
 const ERROS: Record<string, string> = {
   dados: "Faltou matéria, tema ou horário. Refaça o passo a passo.",
   horario: "Escolha um horário no futuro.",
+  sem_horario: "Escolha o dia e o horário da aula.",
+  data: "Essa data não existe no calendário. Escolha outro dia.",
   consentimento:
     "Sem consentimento válido registrado — a aula não pode ser marcada.",
   conflito: "Você já tem uma aula nesse horário. Escolha outro.",
@@ -277,23 +280,37 @@ async function PassoTema({
           </Vazio>
         ) : (
           <ul className="flex flex-col gap-2">
-            {sugestoes.map((s) => (
-              <li key={s.id}>
-                <Link
-                  href={`/marcar?disciplina=${disciplinaId}&tema=${encodeURIComponent(s.topico)}`}
-                  className="cartao cartao-clicavel group flex items-center gap-3 px-4 py-3.5"
-                >
-                  <span className="selo shrink-0 bg-tutor-lilas-fundo text-tutor-azul-forte">
-                    {formatarDataCurta(s.data)}
-                  </span>
-                  <span className="flex-1 font-semibold">{s.topico}</span>
-                  <ChevronRight
-                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                    aria-hidden
-                  />
-                </Link>
-              </li>
-            ))}
+            {sugestoes.map((s) => {
+              // Item do portal do professor: "assunto — o que foi mostrado em aula".
+              // O tema da aula é só o assunto; a anotação aparece como apoio.
+              const [assunto, ...resto] = s.topico.split(SEPARADOR_RESUMO);
+              const anotacao = resto.join(SEPARADOR_RESUMO).trim();
+              const tema = assunto.trim() || s.topico;
+              return (
+                <li key={s.id}>
+                  <Link
+                    href={`/marcar?disciplina=${disciplinaId}&tema=${encodeURIComponent(tema)}`}
+                    className="cartao cartao-clicavel group flex items-center gap-3 px-4 py-3.5"
+                  >
+                    <span className="selo shrink-0 bg-tutor-lilas-fundo text-tutor-azul-forte">
+                      {formatarDataCurta(s.data)}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="font-semibold break-words">{tema}</span>
+                      {anotacao ? (
+                        <span className="text-sm break-words text-muted-foreground">
+                          Na escola: {anotacao}
+                        </span>
+                      ) : null}
+                    </span>
+                    <ChevronRight
+                      className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
@@ -316,7 +333,7 @@ async function PassoTema({
             name="tema"
             required
             placeholder="ex.: equações do 2º grau"
-            className="campo h-11 flex-1"
+            className="campo h-11 sm:flex-1"
           />
           <Button type="submit" size="lg">
             Usar este tema

@@ -4,6 +4,7 @@ import { demoSemBanco } from "@/src/lib/demo";
 import { supabaseServer } from "@/src/lib/supabase";
 import { falha, ok, type Aula, type Resultado } from "@/src/lib/tipos";
 import { carregarCaderno, type Caderno, type LinhaQuadro } from "./caderno";
+import { TIPO_EVENTO_REDACAO } from "./documento-redacao";
 
 export type CadernoDaAula = Caderno<Aula> | { tipo: "demo" };
 
@@ -31,4 +32,23 @@ export async function lerCaderno(alunoId: string, aulaId: string): Promise<Cader
   });
   if (caderno.tipo === "ok" && demo) return { tipo: "demo" };
   return caderno;
+}
+
+/**
+ * O caderno desta aula tem o que mostrar (algo no quadro ou redação revisada)?
+ * `null` = não deu para saber (sem banco ou erro): quem chama decide o que fazer.
+ */
+export async function cadernoTemConteudo(aulaId: string): Promise<boolean | null> {
+  if (demoSemBanco()) return null;
+  try {
+    const db = supabaseServer();
+    const [quadro, redacoes] = await Promise.all([
+      db.from("quadro_eventos").select("seq").eq("aula_id", aulaId).limit(1),
+      db.from("eventos").select("id").eq("aula_id", aulaId).eq("tipo", TIPO_EVENTO_REDACAO).limit(1),
+    ]);
+    if (quadro.error || redacoes.error) return null;
+    return (quadro.data?.length ?? 0) + (redacoes.data?.length ?? 0) > 0;
+  } catch {
+    return null;
+  }
 }

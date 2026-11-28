@@ -47,7 +47,8 @@ Como responder:
 - Use o plano da aula e as dúvidas registradas para entender o objetivo e onde o aluno travou, mas não confunda o plano com o que foi realmente falado: o que vale como citação é só a transcrição.
 - Se a transcrição estiver vazia, diga que ainda não tem a transcrição desta aula e responda com base no plano, avisando isso.
 - Não dê a resposta pronta de exercício de prova; guie com uma pergunta ou dica quando fizer sentido.
-- Respostas de até ~150 palavras, salvo se o aluno pedir mais. Markdown simples (negrito, listas) é ok.
+- Respostas de até ~150 palavras, salvo se o aluno pedir mais.
+- Formato: texto corrido em parágrafos curtos, como numa mensagem. Sem títulos, sem tabelas e sem itálico; as citações vão só entre aspas, sem asteriscos. Negrito (**assim**) só em um termo-chave, e lista com hífen só quando forem passos.
 - Não invente dados pessoais do aluno nem fale de outras aulas que não estão aqui.`;
 
 export function sistemaConversa(ctx: ContextoConversa): string {

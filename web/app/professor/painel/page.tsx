@@ -128,7 +128,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
         <Erro titulo="Não foi possível montar o painel" detalhe={painelRes.erro} />
       ) : (
         <>
-          <Cruzamentos itens={painelRes.dados.cruzamentos} nomeDisciplina={nomeDisciplina} q={q} />
+          <Cruzamentos itens={painelRes.dados.cruzamentos} nomeDisciplina={nomeDisciplina} q={q} professor={professor} todas={todas} />
           <TopicosQuentes itens={painelRes.dados.topicosQuentes} />
           <Alunos alunos={painelRes.dados.alunos} nomeDisciplina={nomeDisciplina} />
         </>
@@ -152,11 +152,28 @@ function Moldura({ voltar, children }: { voltar: string; children: React.ReactNo
 }
 
 // O insight principal: o que o professor ensinou × quem travou nisso com o tutor.
-function Cruzamentos({ itens, nomeDisciplina, q }: { itens: Cruzamento[]; nomeDisciplina: Map<string, string>; q: string }) {
+function Cruzamentos({
+  itens,
+  nomeDisciplina,
+  q,
+  professor,
+  todas,
+}: {
+  itens: Cruzamento[];
+  nomeDisciplina: Map<string, string>;
+  q: string;
+  professor: { nome: string; disciplina_id: string };
+  todas: boolean;
+}) {
+  // "Você" só para o que o professor logado registrou; assunto de colega leva o nome de quem registrou.
+  const quemEnsinou = (c: Cruzamento) => {
+    if (c.professor ? c.professor === professor.nome : c.disciplina_id === professor.disciplina_id) return "Você ensinou";
+    return c.professor && c.professor !== "Professor" ? `${c.professor} ensinou` : "Outro professor ensinou";
+  };
   return (
     <section>
       <h2 className="titulo-secao mb-3 flex items-center gap-2">
-        <Link2 className="size-5 text-tutor-azul" aria-hidden /> O que você ensinou × o que travou
+        <Link2 className="size-5 text-tutor-azul" aria-hidden /> {todas ? "O que a escola ensinou" : "O que você ensinou"} × o que travou
       </h2>
       {itens.length === 0 ? (
         <Vazio titulo="Nenhum assunto registrado pelo portal">
@@ -173,13 +190,13 @@ function Cruzamentos({ itens, nomeDisciplina, q }: { itens: Cruzamento[]; nomeDi
               <li key={c.id} className="cartao flex flex-col gap-3 p-4 sm:p-5">
                 <div className="flex items-start gap-3">
                   {disc ? <IconeMateria nome={disc} /> : null}
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm text-muted-foreground">
-                      Você ensinou em <span className="font-semibold text-foreground">{dataCurta(c.data)}</span>
+                      {quemEnsinou(c)} em <span className="font-semibold text-foreground">{dataCurta(c.data)}</span>
                       {disc ? ` · ${disc}` : null}
                     </p>
-                    <p className="text-lg font-bold">{c.titulo}</p>
-                    {c.resumo ? <p className="text-sm text-muted-foreground">{c.resumo}</p> : null}
+                    <p className="text-lg font-bold break-words">{c.titulo}</p>
+                    {c.resumo ? <p className="text-sm break-words text-muted-foreground">{c.resumo}</p> : null}
                   </div>
                 </div>
                 {c.alunos.length === 0 ? (
@@ -193,7 +210,7 @@ function Cruzamentos({ itens, nomeDisciplina, q }: { itens: Cruzamento[]; nomeDi
                         <UserRound className="size-4 shrink-0 text-amber-700" aria-hidden />
                         <span className="font-semibold">{a.nome}</span>
                         {a.motivos.map((m) => (
-                          <span key={m} className="selo bg-white/70 text-amber-800 dark:bg-black/20">
+                          <span key={m} className="selo max-w-full bg-white/70 break-words whitespace-normal text-amber-800 dark:bg-black/20">
                             {m}
                           </span>
                         ))}
@@ -224,13 +241,13 @@ function TopicosQuentes({ itens }: { itens: TopicoQuente[] }) {
           {itens.map((t, i) => (
             <li key={t.topico} className="flex items-center gap-3 px-3 py-2.5">
               <span className="w-5 text-right text-sm font-bold text-muted-foreground">{i + 1}</span>
-              <span className="flex flex-1 flex-col gap-1">
-                <span className="font-semibold">{t.topico}</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="font-semibold break-words">{t.topico}</span>
                 <span className="h-1.5 rounded-full bg-tutor-creme" aria-hidden>
                   <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(t.vezes / max) * 100}%` }} />
                 </span>
               </span>
-              <span className="text-right text-sm">
+              <span className="shrink-0 text-right text-sm">
                 <span className="font-bold">
                   {t.vezes} {t.vezes === 1 ? "vez" : "vezes"}
                 </span>
@@ -255,46 +272,54 @@ function Alunos({ alunos, nomeDisciplina }: { alunos: CartaoAluno[]; nomeDiscipl
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {alunos.map((a) => (
-            <li key={a.id} className="cartao flex flex-col gap-4 p-4 sm:p-5">
+            <li key={a.id} className="cartao flex min-w-0 flex-col gap-4 p-4 sm:p-5">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-full bg-tutor-lilas-fundo font-bold text-tutor-azul-forte" aria-hidden>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tutor-lilas-fundo font-bold text-tutor-azul-forte" aria-hidden>
                   {a.nome.slice(0, 1)}
                 </span>
-                <div className="flex-1">
-                  <p className="text-lg font-bold">{a.nome}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg font-bold break-words">{a.nome}</p>
                   <p className="text-xs text-muted-foreground">
                     {a.totalAulas === 0
                       ? "Ainda não teve aula com o tutor"
                       : `${a.totalAulas} ${a.totalAulas === 1 ? "aula" : "aulas"} com o tutor${
                           a.ultimaAtividade ? ` · última ${quandoRelativo(a.ultimaAtividade) ?? ""}` : ""
                         }`}
+                    {a.marcadas > 0 ? ` · ${a.marcadas} ${a.marcadas === 1 ? "marcada" : "marcadas"}` : null}
                   </p>
                 </div>
                 {a.acertos.total > 0 ? (
-                  <span className="selo bg-tutor-teal-fundo text-tutor-teal-forte" title="Exercícios corretos / respondidos">
+                  <span
+                    className="selo shrink-0 bg-tutor-teal-fundo text-tutor-teal-forte"
+                    title="Exercícios certos entre os respondidos (vale a última resposta de cada questão)"
+                  >
                     <Target className="mr-1 inline size-3.5" aria-hidden />
-                    {a.acertos.corretas}/{a.acertos.total}
+                    {a.acertos.corretas} de {a.acertos.total} {a.acertos.total === 1 ? "certa" : "certas"}
                   </span>
                 ) : null}
               </div>
 
-              {a.totalAulas === 0 ? (
+              {a.aulas.length === 0 ? (
                 <p className="rounded-xl bg-muted/60 px-3 py-3 text-center text-sm text-muted-foreground">
                   Quando {a.nome.split(" ")[0]} marcar uma aula, o histórico aparece aqui.
                 </p>
               ) : (
                 <>
-                  <div>
-                    <p className="mb-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">Últimas aulas</p>
+                  <div className="min-w-0">
+                    <p className="mb-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">Aulas</p>
                     <ul className="flex flex-col gap-1.5">
                       {a.aulas.map((aula) => {
                         const disc = aula.disciplina_id ? nomeDisciplina.get(aula.disciplina_id) : undefined;
                         return (
-                          <li key={aula.id} className="flex items-center gap-2 text-sm">
+                          <li key={aula.id} className="flex min-w-0 items-center gap-2 text-sm">
                             {disc ? <IconeMateria nome={disc} /> : null}
-                            <span className="flex-1 truncate font-medium">{aula.tema}</span>
-                            <span className="shrink-0 text-xs text-muted-foreground">{formatarDataHora(aula.horario)}</span>
-                            <span className={`selo shrink-0 ${corEstado(aula.estado)}`}>{estadoProfessor(aula.estado)}</span>
+                            <span className="flex min-w-0 flex-1 flex-col">
+                              <span className="truncate font-medium">{aula.tema}</span>
+                              <span className="text-xs text-muted-foreground">{formatarDataHora(aula.horario)}</span>
+                            </span>
+                            <span className={`selo shrink-0 ${aula.naoRealizada ? "bg-muted text-muted-foreground" : corEstado(aula.estado)}`}>
+                              {aula.naoRealizada ? "Não realizada" : estadoProfessor(aula.estado)}
+                            </span>
                           </li>
                         );
                       })}
@@ -304,7 +329,7 @@ function Alunos({ alunos, nomeDisciplina }: { alunos: CartaoAluno[]; nomeDiscipl
                   {a.duvidas.length ? (
                     <div>
                       <p className="mb-1.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">Dúvidas</p>
-                      <ul className="flex flex-col gap-1.5 text-sm">
+                      <ul className="flex flex-col gap-1.5 text-sm break-words">
                         {a.duvidas.map((d, i) => (
                           <li key={`${d.topico}-${i}`}>
                             <span className="font-semibold">{d.topico}:</span> <span className="text-muted-foreground">{d.nota}</span>
@@ -317,7 +342,7 @@ function Alunos({ alunos, nomeDisciplina }: { alunos: CartaoAluno[]; nomeDiscipl
                   {a.pontos.length ? (
                     <div className="rounded-xl bg-tutor-creme/60 p-3">
                       <p className="mb-1.5 text-xs font-bold tracking-wider text-amber-800 uppercase">Pontos de atenção</p>
-                      <ul className="flex flex-col gap-1.5 text-sm">
+                      <ul className="flex flex-col gap-1.5 text-sm break-words">
                         {a.pontos.map((p, i) => (
                           <li key={`${p.ponto}-${i}`}>
                             <span className="font-semibold">{p.ponto}</span>

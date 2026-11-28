@@ -259,9 +259,49 @@ export function normalizarTexto(v: string): string {
     .trim();
 }
 
+/** `parte` aparece em `todo` como palavras inteiras ("meiose i" não está em "meiose ii"). */
+function contemInteiro(todo: string, parte: string): boolean {
+  let i = todo.indexOf(parte);
+  while (i >= 0) {
+    const antes = todo[i - 1];
+    const depois = todo[i + parte.length];
+    if (!(antes && /[a-z0-9]/.test(antes)) && !(depois && /[a-z0-9]/.test(depois))) return true;
+    i = todo.indexOf(parte, i + 1);
+  }
+  return false;
+}
+
+/**
+ * Índice da única alternativa certa, ou -1 se o gabarito não aponta para uma só.
+ * Ordem: texto idêntico, letra ("b", "b) texto"), e por fim texto com sobra
+ * (a alternativa inteira dentro do gabarito, ou o contrário), sem ambiguidade.
+ */
+function indiceDoGabarito(g: string, alternativas: string[]): number {
+  const igual = alternativas.indexOf(g);
+  if (igual >= 0) return igual;
+  const letra = /^([a-e])(?:\s*[-–).:]\s*(.*))?$/.exec(g);
+  if (letra) {
+    const resto = letra[2] ?? "";
+    const idx = letra[1].charCodeAt(0) - 97;
+    const porTexto = resto ? alternativas.indexOf(resto) : -1;
+    if (porTexto >= 0) return porTexto;
+    const daLetra = alternativas[idx];
+    if (daLetra && (!resto || contemInteiro(resto, daLetra) || contemInteiro(daLetra, resto))) return idx;
+  }
+  // Mais de uma alternativa dentro do gabarito: vale a mais longa, se ela contém as outras ("prófase" × "prófase I").
+  const dentro = alternativas
+    .map((alt, i) => ({ alt, i }))
+    .filter(({ alt }) => alt && contemInteiro(g, alt))
+    .sort((a, b) => b.alt.length - a.alt.length);
+  if (dentro.length) return dentro.slice(1).every(({ alt }) => alt !== dentro[0].alt && dentro[0].alt.includes(alt)) ? dentro[0].i : -1;
+  const fora = alternativas.flatMap((alt, i) => (contemInteiro(alt, g) ? [i] : []));
+  return fora.length === 1 ? fora[0] : -1;
+}
+
 /**
  * A resposta bate com o gabarito? O pós-aula grava o gabarito como o texto da
  * alternativa certa, mas aceita também letra ("a"–"d") ou o próprio texto.
+ * Com alternativas, só uma é a certa: "Meiose II" não vale por conter "Meiose I".
  */
 export function gabaritoCorreto(
   resposta: string,
@@ -271,23 +311,14 @@ export function gabaritoCorreto(
   const g = normalizarTexto(questao.gabarito);
   if (!r || !g) return false;
   if (r === g) return true;
-  // Gabarito como letra ("a", "b", "c", "d") apontando para a alternativa.
-  if (/^[a-e]$/.test(g)) {
-    const idx = g.charCodeAt(0) - 97;
-    return normalizarTexto(questao.alternativas[idx] ?? "") === r;
-  }
-  // Gabarito citando o texto da alternativa com prefixo ("b) valor" etc.).
-  const gSemLetra = g.replace(/^[a-e]\s*[-–).]\s*/, "");
-  if (gSemLetra && r === gSemLetra) return true;
-  // Resposta é uma das alternativas e o gabarito contém/contém-se nela.
   const alternativas = questao.alternativas.map(normalizarTexto);
-  const idxResp = alternativas.indexOf(r);
-  if (idxResp >= 0) {
-    const alt = alternativas[idxResp];
-    if (g === alt || g.includes(alt) || alt.includes(g)) return true;
-    if (gSemLetra && (gSemLetra === alt || gSemLetra.includes(alt))) return true;
+  if (alternativas.length) {
+    const certa = indiceDoGabarito(g, alternativas);
+    if (certa >= 0) return alternativas[certa] === r;
   }
-  return false;
+  // Sem alternativa identificável: gabarito com prefixo de letra ("b) valor").
+  const gSemLetra = g.replace(/^[a-e]\s*[-–).]\s*/, "");
+  return !!gSemLetra && r === gSemLetra;
 }
 
 

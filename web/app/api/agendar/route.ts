@@ -8,15 +8,29 @@ import { agendar, ErroAgendamento, horarioComoInstante } from "@/src/nucleo/agen
 // O preparador roda no after() desta rota (T30): dá tempo para a IA montar o plano.
 export const maxDuration = 300;
 
-async function lerEntrada(request: NextRequest, json: boolean) {
+/** Erros que só esta rota distingue (o núcleo junta os dois em "dados"/"horario"). */
+class ErroEntrada extends Error {
+  constructor(readonly codigo: "sem_horario" | "data") {
+    super(codigo);
+  }
+}
+
+/** O dia existe no calendário? (31/02 não.) */
+function diaExiste(ano: string, mes: string, dia: string): boolean {
+  const data = new Date(`${ano}-${mes}-${dia}T00:00:00Z`);
+  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === `${ano}-${mes}-${dia}`;
+}
+
+type Entrada = { disciplinaId: string; tema: string; horario: string; modo: string };
+
+/** Só lê os campos; a validação fica em `validarEntrada` (o erro precisa saber matéria e tema para devolver o aluno ao passo certo). */
+async function lerEntrada(request: NextRequest, json: boolean): Promise<Entrada> {
   const dados = json ? await request.json() as Record<string, unknown> : await request.formData();
   const campo = (chave: string) => {
     const valor = dados instanceof FormData ? dados.get(chave) : dados?.[chave];
     return typeof valor === "string" ? valor.trim() : "";
   };
 
-  const disciplinaId = campo("disciplina_id");
-  const tema = campo("tema");
   // Duas entradas: "horario" ISO (API/datetime-local) ou "dia"+"hora" no padrão BR
   // (dd/mm/aaaa, 24h) do formulário do site.
   let horario = campo("horario");
@@ -25,20 +39,29 @@ async function lerEntrada(request: NextRequest, json: boolean) {
     const hora = /^([01]\d|2[0-3]):[0-5]\d$/.exec(campo("hora"));
     if (dia && hora) horario = `${dia[3]}-${dia[2]}-${dia[1]}T${hora[0]}`;
   }
-  const modo = campo("modo") || "socratico";
-  if (!disciplinaId || !tema || !horario || (modo !== "socratico" && modo !== "explicativo")) {
-    throw new ErroAgendamento("dados");
-  }
-  return { disciplinaId, tema, horario: horarioComoInstante(horario), modo } as const;
+  return { disciplinaId: campo("disciplina_id"), tema: campo("tema"), horario, modo: campo("modo") || "socratico" };
+}
+
+function validarEntrada({ disciplinaId, tema, horario, modo }: Entrada) {
+  if (!disciplinaId || !tema || (modo !== "socratico" && modo !== "explicativo")) throw new ErroAgendamento("dados");
+  if (!horario) throw new ErroEntrada("sem_horario");
+  const data = /^(\d{4})-(\d{2})-(\d{2})T/.exec(horario);
+  if (data && !diaExiste(data[1], data[2], data[3])) throw new ErroEntrada("data");
+  const instante = horarioComoInstante(horario);
+  // Horário que já passou falha aqui, antes de gastar o limite diário de agendamentos.
+  if (instante.getTime() <= Date.now()) throw new ErroAgendamento("horario");
+  return { disciplinaId, tema, horario: instante, modo } as const;
 }
 
 export async function POST(request: NextRequest) {
   const json = (request.headers.get("content-type") ?? "").includes("application/json");
   const voltar = (path: string) => NextResponse.redirect(new URL(path, request.url), 303);
+  // No formulário, o erro devolve o aluno ao passo do horário: matéria e tema voltam na URL.
+  let escolhido: { disciplina?: string; tema?: string } = {};
   const falhar = (status: number, erro: string, mensagem?: string) =>
     json
       ? NextResponse.json({ ok: false, erro, ...(mensagem ? { mensagem } : {}) }, { status })
-      : voltar(`/marcar?erro=${erro}`);
+      : voltar(`/marcar?${new URLSearchParams({ ...escolhido, erro })}`);
 
   const alunoId = await alunoIdAtual();
   if (!alunoId) {
@@ -47,8 +70,15 @@ export async function POST(request: NextRequest) {
 
   let usuario;
   try {
-    usuario = await lerEntrada(request, json);
+    const entrada = await lerEntrada(request, json);
+    escolhido = {
+      ...(entrada.disciplinaId ? { disciplina: entrada.disciplinaId } : {}),
+      ...(entrada.tema ? { tema: entrada.tema } : {}),
+    };
+    usuario = validarEntrada(entrada);
   } catch (erro) {
+    // A API em JSON mantém os códigos de sempre; os novos são só para a mensagem do formulário.
+    if (erro instanceof ErroEntrada) return falhar(400, json ? (erro.codigo === "data" ? "horario" : "dados") : erro.codigo);
     return erro instanceof ErroAgendamento ? falhar(erro.status, erro.codigo) : falhar(400, "dados");
   }
 

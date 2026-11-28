@@ -31,6 +31,8 @@ export async function entrarAluno(formData: FormData) {
   store.set(COOKIE_ALUNO, valorCookieAluno(alunoId), {
     httpOnly: true,
     sameSite: "lax",
+    // Só em produção (https): em `npm run dev` o login local por http continua funcionando.
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24, // 1 dia — cobre a demo inteira
   });

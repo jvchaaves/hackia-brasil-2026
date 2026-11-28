@@ -34,21 +34,32 @@ export const claude: Provedor = {
 
   async gerarTexto({ sistema, mensagens, anexos, jsonSchema, maxTokens, esforco }) {
     // Opus 5.5: sem temperature (400) e sem desligar thinking; usa adaptive.
-    let resp;
-    try {
-      resp = await obterCliente().messages.create({
+    const pedir = (formato: Record<string, unknown> | undefined) =>
+      obterCliente().messages.create({
         model: MODELO,
         max_tokens: maxTokens,
         thinking: { type: "adaptive" },
         ...(sistema ? { system: sistema } : {}),
         messages: montarMensagens(mensagens, anexos),
-        ...(jsonSchema || esforco ? {
+        ...(formato || esforco ? {
           output_config: {
-            ...(jsonSchema ? { format: { type: "json_schema" as const, schema: jsonSchema } } : {}),
+            ...(formato ? { format: { type: "json_schema" as const, schema: formato } } : {}),
             ...(esforco ? { effort: esforco } : {}),
           },
         } : {}),
       });
+    let resp;
+    try {
+      try {
+        resp = await pedir(jsonSchema);
+      } catch (e) {
+        // Schema grande demais para a saída estruturada (400 "compiled grammar is too large", caso do
+        // plano de aula): repete sem o formato. O prompt de sistema já leva o schema e o `gerar` valida
+        // a resposta com zod; se vier fora do schema, o retry e o próximo provedor seguem valendo.
+        if (!(jsonSchema && e instanceof Anthropic.APIError && e.status === 400 && /grammar/i.test(e.message))) throw e;
+        console.warn("[ia] anthropic recusou o schema da saída estruturada (gramática grande demais); repetindo sem o formato");
+        resp = await pedir(undefined);
+      }
     } catch (e) {
       if (e instanceof Anthropic.APIError) {
         throw new ErroIA(`anthropic ${e.status ?? "rede"}: ${e.message}`, statusRetentavel(e.status), { cause: e });

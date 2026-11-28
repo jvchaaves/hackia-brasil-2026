@@ -17,10 +17,17 @@ interface Bruto {
   alunos: { id: string; nome: string }[];
   aulas: { id: string; aluno_id: string; disciplina_id: string | null; tema: string; estado: string; horario: string }[];
   duvidas: { aula_id: string; topico: string; nota: string }[];
-  respostas: { aula_id: string; correta: boolean | null }[];
+  /** Em ordem cronológica (a última tentativa de cada questão é a que vale). */
+  respostas: { aula_id: string; questao: string | number | null; correta: boolean | null }[];
   pontos: { aula_id: string; conteudo: unknown }[];
-  portal: { id: string; data: string; topico: string; disciplina_id: string | null }[];
+  portal: { id: string; data: string; topico: string; disciplina_id: string | null; professor: string | null }[];
 }
+
+/** Aula que aconteceu de fato (a mesma regra do /progresso). Marcada ou preparada ainda não conta como aula dada. */
+const ESTADOS_COM_AULA = new Set(["em_andamento", "interrompida", "concluida", "entregue"]);
+const ESTADOS_MARCADA = new Set(["solicitada", "agendada", "preparada", "aguardando_aluno"]);
+/** Depois disso, aula que segue só marcada é tratada como não realizada. */
+const TOLERANCIA_MARCADA_MS = 60 * 60 * 1000;
 
 export interface AulaResumo {
   id: string;
@@ -28,13 +35,18 @@ export interface AulaResumo {
   estado: string;
   horario: string;
   disciplina_id: string | null;
+  /** O horário passou e a aula não saiu do estado de espera. */
+  naoRealizada: boolean;
 }
 
 export interface CartaoAluno {
   id: string;
   nome: string;
   aulas: AulaResumo[];
+  /** Aulas que aconteceram. */
   totalAulas: number;
+  /** Aulas marcadas que ainda não aconteceram. */
+  marcadas: number;
   duvidas: { topico: string; nota: string }[];
   acertos: { corretas: number; total: number };
   pontos: { ponto: string; motivo: string; sugestao: string }[];
@@ -53,6 +65,8 @@ export interface Cruzamento {
   titulo: string;
   resumo: string;
   disciplina_id: string | null;
+  /** Quem registrou no portal, sem a marca ("Prof. Rita"). */
+  professor: string;
   alunos: { nome: string; motivos: string[] }[];
 }
 
@@ -70,7 +84,7 @@ async function lerBanco(turmaId: string, disciplinaId?: string): Promise<Bruto> 
 
   let portalQ = db
     .from("cronograma_itens")
-    .select("id, data, topico, disciplina_id")
+    .select("id, data, topico, disciplina_id, professor")
     .eq("turma_id", turmaId)
     .like("professor", `%${MARCA_PORTAL}`);
   if (disciplinaId) portalQ = portalQ.eq("disciplina_id", disciplinaId);
@@ -101,7 +115,7 @@ async function lerBanco(turmaId: string, disciplinaId?: string): Promise<Bruto> 
 
   const [duvidasR, respostasR, pontosR] = await Promise.all([
     db.from("aula_duvidas").select("aula_id, topico, nota").in("aula_id", ids).order("criado_em", { ascending: false }).limit(LIMITE_DUVIDAS),
-    db.from("exercicios_respostas").select("aula_id, correta").in("aula_id", ids).limit(LIMITE_RESPOSTAS),
+    db.from("exercicios_respostas").select("aula_id, questao, correta").in("aula_id", ids).order("criado_em", { ascending: false }).limit(LIMITE_RESPOSTAS),
     db.from("aula_artefatos").select("aula_id, conteudo").eq("tipo", "pontos_de_atencao").in("aula_id", ids).limit(LIMITE_AULAS),
   ]);
   if (duvidasR.error) throw erro("aula_duvidas", duvidasR.error);
@@ -111,7 +125,7 @@ async function lerBanco(turmaId: string, disciplinaId?: string): Promise<Bruto> 
     alunos,
     aulas,
     duvidas: (duvidasR.data ?? []) as Bruto["duvidas"],
-    respostas: (respostasR.data ?? []) as Bruto["respostas"],
+    respostas: ((respostasR.data ?? []) as Bruto["respostas"]).reverse(),
     pontos: (pontosR.data ?? []) as Bruto["pontos"],
     portal,
   };
@@ -132,7 +146,7 @@ function lerDemo(turmaId: string, disciplinaId?: string): Bruto {
     alunos,
     aulas,
     duvidas: d.DUVIDAS.filter((x) => ids.has(x.aula_id)).slice(0, LIMITE_DUVIDAS),
-    respostas: d.RESPOSTAS.filter((x) => ids.has(x.aula_id)).map((x) => ({ aula_id: x.aula_id, correta: x.correta })),
+    respostas: d.RESPOSTAS.filter((x) => ids.has(x.aula_id)).map((x) => ({ aula_id: x.aula_id, questao: x.questao, correta: x.correta })),
     pontos: Object.entries(d.ARTEFATOS)
       .filter(([id]) => ids.has(id))
       .flatMap(([aula_id, arts]) => arts.filter((x) => x.tipo === "pontos_de_atencao").map((x) => ({ aula_id, conteudo: x.conteudo }))),
@@ -146,7 +160,7 @@ function lerDemo(turmaId: string, disciplinaId?: string): Bruto {
       )
       .sort((a, b) => b.data.localeCompare(a.data))
       .slice(0, LIMITE_PORTAL)
-      .map((c) => ({ id: c.id, data: c.data, topico: c.topico, disciplina_id: c.disciplina_id })),
+      .map((c) => ({ id: c.id, data: c.data, topico: c.topico, disciplina_id: c.disciplina_id, professor: c.professor ?? null })),
   };
 }
 
@@ -213,6 +227,7 @@ function lerPontos(conteudo: unknown): CartaoAluno["pontos"] {
 export function montarPainel(b: Bruto): Painel {
   const agora = Date.now();
   const instante = (iso: string | null) => (iso ? Date.parse(iso) || 0 : 0);
+  const marcada = (a: { estado: string; horario: string }) => ESTADOS_MARCADA.has(a.estado) && instante(a.horario) > agora - TOLERANCIA_MARCADA_MS;
   const aulaPorId = new Map(b.aulas.map((a) => [a.id, a]));
   const nomePorAluno = new Map(b.alunos.map((a) => [a.id, a.nome]));
   const alunoDaAula = (aulaId: string) => aulaPorId.get(aulaId)?.aluno_id ?? "";
@@ -248,22 +263,25 @@ export function montarPainel(b: Bruto): Painel {
       m.add(motivo);
       motivos.set(alunoId, m);
     };
-    for (const a of b.aulas) {
-      // Mesma disciplina quando as duas têm (evita "função" de biologia × matemática).
-      if (item.disciplina_id && a.disciplina_id && item.disciplina_id !== a.disciplina_id) continue;
-      if (relacionados(base, a.tema)) marcar(a.aluno_id, `aula: ${a.tema}`);
-    }
+    // Mesma disciplina quando as duas têm (evita "função" de biologia × matemática).
+    const aulasDoAssunto = b.aulas.filter(
+      (a) => !(item.disciplina_id && a.disciplina_id && item.disciplina_id !== a.disciplina_id) && relacionados(base, a.tema),
+    );
+    // Só aula que aconteceu vale como "revisou"; a marcada entra por último, com o rótulo dela.
+    for (const a of aulasDoAssunto) if (ESTADOS_COM_AULA.has(a.estado)) marcar(a.aluno_id, `revisou: ${a.tema}`);
     for (const d of b.duvidas) {
       const aula = aulaPorId.get(d.aula_id);
       if (item.disciplina_id && aula?.disciplina_id && item.disciplina_id !== aula.disciplina_id) continue;
       if (relacionados(base, d.topico)) marcar(alunoDaAula(d.aula_id), `dúvida: ${d.topico}`);
     }
+    for (const a of aulasDoAssunto) if (marcada(a)) marcar(a.aluno_id, `aula marcada: ${a.tema}`);
     return {
       id: item.id,
       data: item.data,
       titulo: titulo.trim(),
       resumo: resto.join(SEPARADOR_RESUMO).trim(),
       disciplina_id: item.disciplina_id,
+      professor: (item.professor ?? "").replace(MARCA_PORTAL, "").trim(),
       alunos: [...motivos.entries()].map(([id, m]) => ({ nome: nomePorAluno.get(id) ?? "Aluno", motivos: [...m] })),
     };
   });
@@ -272,17 +290,30 @@ export function montarPainel(b: Bruto): Painel {
   const alunos: CartaoAluno[] = b.alunos.map((al) => {
     const aulas = b.aulas.filter((a) => a.aluno_id === al.id);
     const ids = new Set(aulas.map((a) => a.id));
-    const respostas = b.respostas.filter((r) => ids.has(r.aula_id) && r.correta !== null);
-    const passadas = aulas.filter((a) => Date.parse(a.horario) <= agora);
+    // Acertos como no /progresso: uma resposta por questão, a tentativa mais recente já corrigida.
+    const ultimaPorQuestao = new Map<string, boolean>();
+    for (const r of b.respostas) {
+      if (ids.has(r.aula_id) && r.questao != null && typeof r.correta === "boolean") ultimaPorQuestao.set(`${r.aula_id}|${r.questao}`, r.correta);
+    }
+    const respostas = [...ultimaPorQuestao.values()];
+    const dadas = aulas.filter((a) => ESTADOS_COM_AULA.has(a.estado));
     return {
       id: al.id,
       nome: al.nome,
-      aulas: aulas.slice(0, 5),
-      totalAulas: aulas.length,
+      aulas: aulas.slice(0, 5).map(({ id, tema, estado, horario, disciplina_id }) => ({
+        id,
+        tema,
+        estado,
+        horario,
+        disciplina_id,
+        naoRealizada: ESTADOS_MARCADA.has(estado) && !marcada({ estado, horario }),
+      })),
+      totalAulas: dadas.length,
+      marcadas: aulas.filter(marcada).length,
       duvidas: b.duvidas.filter((d) => ids.has(d.aula_id)).slice(0, 6).map(({ topico, nota }) => ({ topico, nota })),
-      acertos: { corretas: respostas.filter((r) => r.correta).length, total: respostas.length },
+      acertos: { corretas: respostas.filter(Boolean).length, total: respostas.length },
       pontos: b.pontos.filter((p) => ids.has(p.aula_id)).flatMap((p) => lerPontos(p.conteudo)).slice(0, 3),
-      ultimaAtividade: (passadas[0] ?? aulas[0])?.horario ?? null,
+      ultimaAtividade: dadas[0]?.horario ?? null,
     };
   });
   alunos.sort((x, y) => instante(y.ultimaAtividade) - instante(x.ultimaAtividade) || x.nome.localeCompare(y.nome));

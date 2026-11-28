@@ -11,7 +11,9 @@ import {
   listarAulasDoAluno,
   listarDisciplinas,
 } from "@/src/lib/dados";
+import { demoSemBanco } from "@/src/lib/demo";
 import { exigirAlunoId } from "@/src/lib/sessao";
+import { supabaseServer } from "@/src/lib/supabase";
 import { formatarDia, type Aula } from "@/src/lib/tipos";
 import { CartaoAula } from "@/src/components/aula-item";
 
@@ -22,6 +24,25 @@ export const metadata: Metadata = { title: "Minhas aulas" };
 // para a T16 (tela da aula). Cada linha linka para /aulas/<id> (da T16).
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
+
+/**
+ * `?agendada=1` só vira aviso se o aluno marcou uma aula nos últimos minutos:
+ * abrir ou recarregar o endereço depois não repete "Aula agendada!".
+ */
+async function marcouAgora(alunoId: string): Promise<boolean> {
+  if (demoSemBanco()) return false;
+  try {
+    const { data, error } = await supabaseServer()
+      .from("aulas")
+      .select("id")
+      .eq("aluno_id", alunoId)
+      .gte("criado_em", new Date(Date.now() - 10 * 60 * 1000).toISOString())
+      .limit(1);
+    return !error && (data?.length ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
 
 export default function MinhasAulasPage({
   searchParams,
@@ -90,7 +111,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     }
   }
 
-  const agendada = typeof sp.agendada === "string";
+  const agendada = typeof sp.agendada === "string" && (await marcouAgora(aluno.id));
 
   return (
     <>
@@ -124,7 +145,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
           >
             <CircleCheck className="size-5 shrink-0" aria-hidden />
             <p>
-              <span className="font-bold">Aula agendada!</span> O tutor vai
+              <span className="font-bold">Aula agendada!</span> O Sapio vai
               preparar o material e o link do Meet chega pelo e-mail.
             </p>
           </div>

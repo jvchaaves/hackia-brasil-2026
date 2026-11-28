@@ -21,17 +21,64 @@ interface Mensagem {
   fallback?: boolean;
 }
 
-/** Negrito **assim** e itálico _assim_ — o prompt pede markdown simples. */
+/** Negrito **assim** e itálico *assim* ou _assim_, como elementos React (nunca HTML do modelo). */
 function renderInline(t: string): ReactNode {
-  return t.split(/(\*\*[^*\n]+\*\*|_[^_\n]+_)/g).map((p, i) => {
+  return t.split(/(\*\*[^*\n]+\*\*|\*[^\s*](?:[^*\n]*[^\s*])?\*|_[^_\n]+_)/g).map((p, i, partes) => {
     if (p.length > 4 && p.startsWith("**") && p.endsWith("**")) {
       return <strong key={i}>{p.slice(2, -2)}</strong>;
     }
-    if (p.length > 2 && p.startsWith("_") && p.endsWith("_")) {
-      return <em key={i}>{p.slice(1, -1)}</em>;
-    }
+    if (p.length > 2 && p.startsWith("*") && p.endsWith("*")) return <em key={i}>{p.slice(1, -1)}</em>;
+    // "_assim_" só é itálico solto no texto: nome_com_sublinhado fica como está.
+    const colado = /[\p{L}\p{N}]$/u.test(partes[i - 1] ?? "") || /^[\p{L}\p{N}]/u.test(partes[i + 1] ?? "");
+    if (p.length > 2 && p.startsWith("_") && p.endsWith("_") && !colado) return <em key={i}>{p.slice(1, -1)}</em>;
     return p;
   });
+}
+
+const ITEM_LISTA = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/;
+
+/** Markdown simples do modelo: parágrafos, listas ("- ", "1. ") e títulos ("## ") viram elementos; o resto é texto. */
+function renderMensagem(t: string): ReactNode {
+  const blocos: ReactNode[] = [];
+  let texto: string[] = [];
+  let itens: string[] = [];
+  let numerada = false;
+  const fecharTexto = () => {
+    const corpo = texto.join("\n").trim();
+    if (corpo) blocos.push(<p key={blocos.length} className="whitespace-pre-wrap">{renderInline(corpo)}</p>);
+    texto = [];
+  };
+  const fecharLista = () => {
+    if (!itens.length) return;
+    const filhos = itens.map((item, i) => <li key={i}>{renderInline(item)}</li>);
+    blocos.push(
+      numerada
+        ? <ol key={blocos.length} className="flex list-decimal flex-col gap-1 pl-5">{filhos}</ol>
+        : <ul key={blocos.length} className="flex list-disc flex-col gap-1 pl-5">{filhos}</ul>,
+    );
+    itens = [];
+  };
+  for (const linha of t.split("\n")) {
+    const item = ITEM_LISTA.exec(linha);
+    if (item) {
+      fecharTexto();
+      if (itens.length && numerada !== !!item[1]) fecharLista();
+      numerada = !!item[1];
+      itens.push(item[2]);
+    } else if (itens.length && /^\s+\S/.test(linha)) {
+      itens[itens.length - 1] += ` ${linha.trim()}`;
+    } else if (!linha.trim()) {
+      fecharTexto();
+      fecharLista();
+    } else {
+      fecharLista();
+      const titulo = /^#{1,6}\s+(.*)$/.exec(linha);
+      texto.push(titulo ? `**${titulo[1].replace(/\*\*/g, "")}**` : linha);
+    }
+  }
+  fecharTexto();
+  fecharLista();
+  return <div className="flex flex-col gap-2">{blocos}</div>;
 }
 
 /** Extrai texto de corpos JSON comuns ({texto|resposta|text|delta|content|message})
@@ -65,14 +112,16 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
   const [pergunta, setPergunta] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const fimRef = useRef<HTMLDivElement>(null);
+  const listaRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const emitiuRef = useRef(false);
 
-  // Acompanha o fim da conversa a cada delta.
+  // Acompanha o fim da conversa a cada delta: rola só a caixa de mensagens
+  // (nunca a página) e só depois que existe mensagem (não na montagem).
   useEffect(() => {
-    fimRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const lista = listaRef.current;
+    if (lista && mensagens.length > 0) lista.scrollTop = lista.scrollHeight;
   }, [mensagens, carregando]);
 
   // Cancela a geração se a tela fechar.
@@ -211,7 +260,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
     } finally {
       setCarregando(false);
       abortRef.current = null;
-      areaRef.current?.focus();
+      areaRef.current?.focus({ preventScroll: true });
     }
   }
 
@@ -247,7 +296,8 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
 
       {/* Lista de mensagens */}
       <div
-        className="flex max-h-[28rem] min-h-24 flex-col gap-4 overflow-y-auto pr-1"
+        ref={listaRef}
+        className="flex max-h-[28rem] min-h-24 flex-col gap-4 overflow-y-auto overscroll-contain pr-1"
         aria-live="polite"
       >
         {mensagens.length === 0 && (
@@ -282,14 +332,14 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
               {m.papel === "user" ? "Você" : "Sapio"}
             </p>
             <div
-              className={`rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap ${
+              className={`rounded-2xl px-3.5 py-2 text-sm ${
                 m.papel === "user"
                   ? "rounded-br-md bg-primary text-primary-foreground"
                   : "rounded-bl-md border border-border bg-background"
               }`}
             >
               {m.conteudo ? (
-                renderInline(m.conteudo)
+                m.papel === "user" ? <p className="whitespace-pre-wrap">{m.conteudo}</p> : renderMensagem(m.conteudo)
               ) : ultimaPensando && i === mensagens.length - 1 ? (
                 <span className="inline-flex items-center gap-1 py-0.5" role="status">
                   <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60" />
@@ -303,7 +353,6 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
             )}
           </div>
         ))}
-        <div ref={fimRef} />
       </div>
 
       {erro && (
