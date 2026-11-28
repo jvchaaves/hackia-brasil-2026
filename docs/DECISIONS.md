@@ -3,6 +3,12 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D22 · 28/11 · Meireles**: a confirmação da transcrição pertence à sessão atual do agente.
+
+- Ao entrar numa sala vinculada a uma aula, o agente registra seu UUID de sessão em `iniciar_sessao_transcricao(p_aula_id, p_sessao_id)`. A RPC devolve o plano e o progresso persistidos. Quando há um último bloco concluído no roteiro, o agente orienta a retomada pelo bloco seguinte.
+- Uma nova sessão ou a transição para `interrompida` invalida a confirmação anterior. A RPC `finalizar_transcricao(p_aula_id, p_sessao_id)` aceita só a sessão vigente após o agente esvaziar sua fila de gravação. As falas já persistidas permanecem disponíveis para o pós-aula.
+- A migração precede a atualização do agente. O pós-aula continua exigindo `aula.concluida` e a confirmação vigente.
+
 **D21 · 28/11 · Meireles**: a fila do pós-aula exige `aula.concluida` e confirmação da persistência da transcrição.
 
 - Ao encerrar sua fila de gravação com sucesso, o agente confirma a transcrição no Supabase com `finalizar_transcricao(p_aula_id)`. A confirmação grava `aulas.transcricao_finalizada_em` e recupera eventos que haviam esgotado as tentativas por falta de transcrição.
