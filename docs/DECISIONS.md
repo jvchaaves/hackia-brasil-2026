@@ -3,6 +3,10 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D24 · 28/11 · Meireles**: a triagem do WhatsApp aceita uma resposta como “Pode ser amanhã às 19h” para confirmar uma das opções oferecidas.
+
+- Hora e data são avaliadas no fuso da escola. A confirmação por texto precisa identificar um único horário oferecido. Se faltar precisão, o tutor pede para esclarecer. O número da opção continua disponível como atalho.
+
 **D23 · 28/11 · Meireles**: o teste do worker com uma conta pessoal usa modo explícito e backend local.
 
 - O modo de teste exige um número de teste autorizado e um prefixo exclusivo. A fila de avisos fica desativada e o envio de respostas depende de uma flag separada.

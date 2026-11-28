@@ -55,7 +55,7 @@
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | feito | Bruno/Claude | `web/app/aulas/[id]/sala/**` | 15h00 |
 | N01 | Banco, estados, consentimento e código do agendamento compartilhado (spec 01) | feito | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` | |
 | N02 | Código de triagem, agendamento via WhatsApp e avisos da aula (spec 02) | feito | Meireles/Devin | `whatsapp/**`, `web/src/whatsapp/**`, `web/app/api/whatsapp/**`, migração de WhatsApp | |
-| N03 | Consentimento, acesso e resumo semanal do responsável (spec 08) | bloqueado: validação no chip | Meireles/Devin | `supabase/migrations/*responsavel.sql`, `web/src/responsavel/**`, `web/app/responsavel/**`, `web/src/whatsapp/**`, `whatsapp/README.md` | |
+| N03 | Consentimento, acesso e resumo semanal do responsável (spec 08) | recebimento no aparelho confirmado; faltam respostas e avisos | Meireles/Devin | `supabase/migrations/*responsavel.sql`, `web/src/responsavel/**`, `web/app/responsavel/**`, `web/src/whatsapp/**`, `whatsapp/README.md` | |
 | N03-UI | Integrar o protótipo da área do responsável | feito | Meireles/Codex | `web/app/responsavel/**` | |
 | N04 | Reconciliar o histórico da CLI no Supabase da demo | feito | Meireles/Devin | histórico remoto de migrações do Supabase | |
 | N05 | Validar agendamento pelo site com Google Calendar, link do Meet e cancelamento | feito | Meireles/Devin | ambiente da demo, sem reserva de código | |
@@ -67,6 +67,7 @@
 | N11 | Ensaiar a retomada do progresso após queda da chamada (V11) e a confirmação da transcrição após reconexão | feito (ensaio local, falhas reproduzidas) | Meireles/Devin | ambiente local de teste e registro no status | |
 | N12 | Retomar do próximo bloco após reconexão e vincular a confirmação do pós-aula à sessão do agente | feito (ensaio local; ativação do agente em produção pendente) | Meireles/Devin | `agente/{agent,banco,tutor_prompt}.py`, testes de retomada e finalização e nova migração | |
 | N13 | Preparar modo local restrito para o teste do WhatsApp com número pessoal | feito (simulação; teste no aparelho na N03) | Meireles/Devin | `whatsapp/**`, configuração de teste do worker | |
+| N14 | Aceitar frases naturais ao confirmar o horário da aula pelo WhatsApp | em andamento | Meireles/Devin | `web/src/whatsapp/triagem.ts`, seletor de horários, testes e `whatsapp/README.md` | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
 | M3 | Ligar quadro e mascote à sala do LiveKit via `useSala` (D08/D15/D16). Briefing: `docs/frentes/marcello-devin-M3.md` | feito | Marcello/Devin-frontend | `web/src/quadro/TelaQuadro.tsx`, `web/src/quadro/useQuadro.ts`, `web/src/quadro/canal-livekit*`, `web/src/mascote/TelaTutor.tsx` (só origem do estado/boca), `web/src/mascote/sala*`, `web/tests/quadro/**`, `web/tests/mascote/**` | 13h30 |
