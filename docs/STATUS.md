@@ -10,7 +10,7 @@
 - `web/` sobe com `npm run dev`; build e lint verdes
 
 ## Em andamento
-- T03 adaptador de IA (Bruno/Claude): código escrito em `web/src/ia/`, aguardando relatório e deps (`@anthropic-ai/sdk`, `openai`, `zod`)
+- T12+T13 workers preparador/pós-aula e T14 conversar com a aula (Bruno/Claude) · T15 site base (Bruno/Devin-frontend) · T18 redação (Bruno/Devin-integracoes)
 
 ## Bloqueios / precisa de alguém
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
@@ -23,6 +23,7 @@
 ## Histórico
 - 28/11 · Devin · D08 (contratos entre frentes) e D11 (decisões da voz) fechados; spec 04 e desenho alinhados à D10/D11; meta de latência: <1,5 s P50 na sala própria, ~2,5 s no Meet.
 - 28/11 · João/Claude · primeiro commit às 09:22; time convidado no GitHub. Plano da frente do João em `docs/frentes/joao-chamada-e-voz.md` (V1 a V13).
+- 28/11 · Bruno/Devin · T03 feito: adaptador `gerar()` em `web/src/ia/` (Claude → OpenAI → Ollama, retry 3x backoff+jitter, saída validada por zod). tsc e build verdes.
 - 28/11 · Bruno/Devin · T02 feito: esqueleto Next.js 16 + Tailwind v4 + shadcn em `web/`; build e lint verdes. Cliente Supabase lazy em `web/src/lib/supabase.ts` (`supabaseServer`/`supabaseBrowser`). T03 (adaptador de IA) em andamento com Bruno/Claude. (D10): 6º ano ao 3º médio, forma de ensino (spec 10), planos e personalização (spec 11). Sonda de voz: OpenAI Realtime `gpt-realtime-2.1` dá o 1º texto em ~0,6 s e o 1º áudio próprio em ~0,9 s (3 falas cada, medido de João Pessoa). Falta medir ElevenLabs e a detecção de fim de fala.
 - 28/11 · João/Claude · repositório criado vazio no GitHub (jvchaaves/hackia-brasil-2026, público, sem commits); o primeiro commit entra às 9h20. Specs do time no Drive, numa pasta por pessoa, com o guia "Leia primeiro" para cada um destrinchar a sua frente.
 - 28/11 · João/Claude · equipe Devin configurada (D09): `/gerente` + 8 especialistas em `.devin/`; login feito, modelos fixados (Opus 5.5 high; QA em Sonnet 5.5), subagente `revisor` testado e funcionando.
