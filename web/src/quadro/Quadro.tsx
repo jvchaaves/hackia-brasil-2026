@@ -94,7 +94,8 @@ export function Quadro({ estado }: { estado: EstadoQuadro }) {
         const contornos = meus.filter((d) => !escrito || d.estilo === "circulo");
         const rot = rotacaoNatural(el.id, el.tipo === "titulo" ? 0.4 : 0.9);
         return (
-          <div key={`${el.id}-${e.ordem}`} className={s.celula} style={posicionar(r)}
+          // Ilustração progressiva: o mesmo id cresce no lugar, sem remontar (remontar refazia o fade do desenho inteiro e piscava).
+          <div key={el.tipo === "ilustracao" ? el.id : `${el.id}-${e.ordem}`} className={s.celula} style={posicionar(r)}
             data-id={el.id} data-tipo={el.tipo} data-foco={el.tipo === "titulo" ? undefined : estadoFoco(el.id)}>
             <div className={s.conteudo} style={{ "--rot": `${rot}deg` } as CSSProperties}>
               {renderizar(e, r, marcas)}
@@ -609,11 +610,11 @@ function IlustracaoSvg({ c, id }: { c: ConteudoIlustracao; id: string }) {
   const [, atrs, ...filhos] = prefixarIds(svg, `ilu-${id.replace(/[^\w-]/g, "")}`);
   const descricao = typeof c.descricao === "string" ? c.descricao.slice(0, 120) : "";
   return (
-    <figure className={cls(s.figura, s.aparecer)}>
-      <svg viewBox={atrs.viewBox ?? "0 0 400 300"} className={s.desenhoSvg} role="img" aria-label={descricao || "ilustração"}>
+    <figure className={s.figura}>
+      <svg viewBox={atrs.viewBox ?? "0 0 400 300"} preserveAspectRatio="xMidYMid meet" className={s.desenhoSvg} role="img" aria-label={descricao || "ilustração"}>
         {filhos.map((f, i) => (typeof f === "string" ? null : desenharNo(f, String(i))))}
       </svg>
-      {descricao && <figcaption className={cls(s.legenda, s.aparecer)} style={atraso(0.6)}>{descricao}</figcaption>}
+      <figcaption className={s.legenda}>{descricao}</figcaption>
     </figure>
   );
 }
