@@ -3,6 +3,12 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D21 · 28/11 · Meireles**: a fila do pós-aula exige `aula.concluida` e confirmação da persistência da transcrição.
+
+- Ao encerrar sua fila de gravação com sucesso, o agente confirma a transcrição no Supabase com `finalizar_transcricao(p_aula_id)`. A confirmação grava `aulas.transcricao_finalizada_em` e recupera eventos que haviam esgotado as tentativas por falta de transcrição.
+- Com `URL_PUBLICA` e `CRON_SECRET` no agente, ele solicita `POST /api/workers/pos-aula` com `Authorization: Bearer <CRON_SECRET>` e `Prefer: respond-async`. O webhook e o cron também consultam a mesma fila. A confirmação pode chegar antes ou depois da conclusão, e as aulas em espera não gastam tentativas.
+- A entrega grava os cinco artefatos e a transição para `entregue` na mesma transação, com consentimento vigente.
+
 **D20 · 28/11 · João via Claude (código do Devin)**: contrato da prova ou lista enviada durante a aula (V17).
 _Por quê:_ o site e o agente de voz se encontram no canal de dados da sala; sem contrato fixo, um quebra o outro.
 _Consequência:_
