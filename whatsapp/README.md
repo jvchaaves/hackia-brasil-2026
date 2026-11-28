@@ -20,6 +20,26 @@ Quarenta e oito horas após concluir uma aula, o worker enfileira duas perguntas
 
 As confirmações do site e os avisos usam a fila `whatsapp_envios`. Um aviso volta à fila se o processo sair antes de registrar a confirmação de envio. Uma queda após a aceitação pelo WhatsApp pode gerar uma nova tentativa do mesmo aviso. Mantenha um processo por chip. O diretório local de autenticação fica fora do Git.
 
+## Conferir o token no site publicado
+
+Na demo, configure `WHATSAPP_SITE_URL=https://sapio-edu.vercel.app` no ambiente do worker. Para conferir o token de produção antes do pareamento, execute em Bash ou Git Bash com o worker desligado. Digite o valor configurado na Vercel quando o terminal pedir. A entrada fica oculta.
+
+```bash
+(
+  set +x
+  read -r -s -p 'WHATSAPP_WORKER_TOKEN: ' token_whatsapp
+  printf '\n' >&2
+  [[ -n "$token_whatsapp" ]] || exit 1
+  printf 'Authorization: Bearer %s\n' "$token_whatsapp" |
+    curl --silent --show-error --max-time 15 --header @- \
+      --header 'Content-Type: application/json' --data '{}' \
+      --write-out '\nHTTP %{http_code}\n' \
+      'https://sapio-edu.vercel.app/api/whatsapp'
+)
+```
+
+Com o token certo, a rota devolve HTTP 400 com `{"erro":"dados"}`. O objeto vazio passa pela autenticação e para na validação, antes de consultar a fila ou tratar mensagens. HTTP 401 indica credencial recusada. A entrega no aparelho exige uma rodada separada.
+
 ## Teste local com um contato autorizado
 
 O worker usa uma biblioteca não oficial do WhatsApp. Prefira uma conta dedicada de teste. Para um teste restrito, use um terminal privado e uma instância local do site com banco e dados fictícios. Confira a configuração antes de vincular o aparelho.

@@ -38,6 +38,26 @@ Passe o UUID da aula para quem tem acesso ao Supabase. A verificação usa o est
 3. Confira o estado `entregue`, um único evento `aula.entregue` e cinco tipos de artefato. São `topicos`, `resumo`, `exercicios`, `slides` e `pontos_de_atencao`.
 4. Abra a aula como aluno. Confira os materiais no portal e, com o responsável vinculado e consentimento vigente, confirme tópicos, resumo e transcrição.
 
+No editor SQL do Supabase, substitua o UUID no fim da consulta pelo da aula de teste. A consulta mostra os estados e as contagens sem ler o conteúdo da transcrição nem dos materiais.
+
+```sql
+select a.estado,
+       coalesce(left(a.recall_bot_id, 4) <> 'sim_', false) as tem_bot_recall,
+       a.transcricao_sessao_id is not null as tem_sessao,
+       a.transcricao_finalizada_em is not null as transcricao_finalizada,
+       (select count(*) from public.aula_transcricao t where t.aula_id = a.id) as falas,
+       (select array_agg(m.tipo order by m.tipo)
+          from public.aula_artefatos m where m.aula_id = a.id) as materiais,
+       (select count(*) from public.eventos e
+          where e.aula_id = a.id and e.tipo = 'aula.concluida') as conclusoes,
+       (select count(*) from public.eventos e
+          where e.aula_id = a.id and e.tipo = 'aula.entregue') as entregas
+from public.aulas a
+where a.id = '<UUID da aula de teste>'::uuid;
+```
+
+Para o teste do Meet, confirme `tem_bot_recall = true` e confira a entrega do evento assinado no painel do Recall. A contagem no banco confirma que a aula concluiu e que os materiais foram gravados.
+
 ## Se a aula permanecer parada
 
 | Estado observado | O que verificar |
