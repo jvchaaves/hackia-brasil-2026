@@ -1,9 +1,21 @@
 import type { ReactNode } from "react";
-import { CircleAlert, Sparkles, TriangleAlert } from "lucide-react";
+import Image from "next/image";
+import { CircleAlert, TriangleAlert } from "lucide-react";
 
 // Blocos de estado padrão (carregando / vazio / erro / aviso) usados em toda
 // tela. Visual em web/DESIGN.md: tintas pastel, cantos arredondados, tom
 // caloroso. Detalhe técnico fica recolhido para não assustar o aluno.
+
+/** A coruja do Sápio no círculo creme (web/DESIGN.md, "Marca"). Decorativa. */
+export function Coruja({ className = "size-12" }: { className?: string }) {
+  return (
+    <span className={`coruja-selo ${className}`} aria-hidden>
+      <span>
+        <Image src="/mascote/mascote-256.png" alt="" width={96} height={96} />
+      </span>
+    </span>
+  );
+}
 
 export function Carregando({ texto = "Carregando…" }: { texto?: string }) {
   return (
@@ -18,11 +30,10 @@ export function Carregando({ texto = "Carregando…" }: { texto?: string }) {
       <div className="esqueleto mt-2 h-40 w-full rounded-3xl" />
       <div className="esqueleto h-16 w-full" />
       <div className="esqueleto h-16 w-full" />
-      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-        <span
-          className="size-4 animate-spin rounded-full border-2 border-tutor-lilas border-t-tutor-azul-forte"
-          aria-hidden
-        />
+      <p className="flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
+        <span className="coruja-pensando inline-flex">
+          <Coruja className="size-8" />
+        </span>
         {texto}
       </p>
     </div>
@@ -38,13 +49,8 @@ export function Vazio({
 }) {
   return (
     <div className="rounded-2xl border border-dashed border-tutor-teal/60 bg-tutor-teal-fundo/40 p-6 text-center">
-      <span
-        className="ladrilho mx-auto mb-2 size-9 bg-tutor-teal-fundo text-tutor-teal-forte"
-        aria-hidden
-      >
-        <Sparkles className="size-4" />
-      </span>
-      <p className="font-semibold">{titulo}</p>
+      <Coruja className="mx-auto mb-2 size-12" />
+      <p className="font-semibold text-tinta">{titulo}</p>
       {children ? (
         <div className="mt-2 text-sm text-muted-foreground">{children}</div>
       ) : null}

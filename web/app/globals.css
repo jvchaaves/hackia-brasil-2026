@@ -5,10 +5,11 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Tema "Tutor digital" — ver web/DESIGN.md.
- * Paleta inspirada no Teachy (azul #5880F1 / teal #77C7C1 / amarelo #FFE080
- * sobre tinta #0F151A), com primary um tom abaixo (#476EE4) para contraste
- * com texto branco.
+ * Tema do Sápio — ver web/DESIGN.md ("Marca" e "Paleta").
+ * Base pastel (azul #5880F1 / teal #77C7C1 / amarelo #FFE080), primary um tom
+ * abaixo (#476EE4) para contraste com texto branco. Marca (D26): tinta #1C2735
+ * nos títulos, creme #FFF9E7 atrás da coruja e urucum #EA6A2F como um único
+ * detalhe de destaque por tela.
  */
 :root {
   --background: #f9fbff;
@@ -57,6 +58,11 @@
   --tutor-creme: #fff9e7;
   --tutor-rosa: #ffc7c7;
   --tutor-tinta-suave: #597080;
+
+  /* Marca Sápio (D26) */
+  --marca-tinta: #1c2735;
+  --marca-creme: #fff9e7;
+  --marca-urucum: #ea6a2f;
 }
 
 @theme inline {
@@ -105,6 +111,9 @@
   --color-tutor-ambar: var(--tutor-ambar);
   --color-tutor-creme: var(--tutor-creme);
   --color-tutor-rosa: var(--tutor-rosa);
+  --color-tinta: var(--marca-tinta);
+  --color-creme: var(--marca-creme);
+  --color-urucum: var(--marca-urucum);
   --color-tutor-tinta-suave: var(--tutor-tinta-suave);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -224,6 +233,71 @@
   /* Entrada suave dos blocos da página. */
   .surgir {
     animation: surgir 0.35s ease-out both;
+  }
+}
+
+/* Marca Sápio na interface (web/DESIGN.md, "Marca"). */
+@layer components {
+  /* Coruja no círculo creme com o anel em degradê, como na nav. */
+  .coruja-selo {
+    @apply inline-flex shrink-0 items-center justify-center rounded-full p-[2px] shadow-[0_2px_10px_rgb(28_39_53/0.12)];
+    background-image: linear-gradient(
+      120deg,
+      var(--tutor-azul-forte) 0%,
+      var(--tutor-azul) 55%,
+      var(--tutor-teal) 115%
+    );
+  }
+  .coruja-selo > span {
+    @apply flex size-full items-center justify-center overflow-hidden rounded-full bg-creme;
+  }
+  .coruja-selo img {
+    @apply size-[88%] translate-y-[6%] object-contain;
+  }
+
+  /* O detalhe de urucum da tela: traço feito à mão sob uma palavra do título. */
+  .risco-urucum {
+    position: relative;
+    white-space: nowrap;
+  }
+  .risco-urucum::after {
+    content: "";
+    position: absolute;
+    left: -2%;
+    right: -2%;
+    bottom: -0.1em;
+    height: 0.26em;
+    background-color: var(--marca-urucum);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M3 8.5C40 3.5 92 2.6 197 5.2' fill='none' stroke='black' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M3 8.5C40 3.5 92 2.6 197 5.2' fill='none' stroke='black' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    transform-origin: left center;
+    animation: risco-urucum 0.6s 0.25s cubic-bezier(0.65, 0, 0.35, 1) both;
+    pointer-events: none;
+  }
+
+  /* Coruja do estado "carregando": balança de leve. */
+  .coruja-pensando {
+    animation: coruja-pensando 2.4s ease-in-out infinite;
+    transform-origin: 50% 90%;
+  }
+}
+
+@keyframes risco-urucum {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes coruja-pensando {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg) translateY(-2px);
   }
 }
 

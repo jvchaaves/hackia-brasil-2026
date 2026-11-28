@@ -11,7 +11,7 @@ function Termo() {
     <div className="grid gap-3">
       <section className="cartao space-y-2 p-5">
         <h2 className="text-xl font-bold">Uso, gravação e transcrição</h2>
-        <p>O Tutor digital usa IA para dar aulas de reforço por chamada. A voz é processada durante a aula e as falas podem ser convertidas em texto para consulta e preparação dos materiais.</p>
+        <p>O Sápio usa IA para dar aulas de reforço por chamada. A voz é processada durante a aula e as falas podem ser convertidas em texto para consulta e preparação dos materiais.</p>
       </section>
       <section className="cartao space-y-2 p-5">
         <h2 className="text-xl font-bold">Quem pode acessar</h2>

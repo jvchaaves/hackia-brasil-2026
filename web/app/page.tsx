@@ -136,11 +136,11 @@ async function Conteudo() {
         className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8"
       >
         <header className="surgir">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Olá, {primeiroNome}!
+          <h1 className="text-3xl font-bold tracking-tight text-tinta sm:text-4xl">
+            Olá, <span className="risco-urucum">{primeiroNome}</span>!
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Seu tutor está por aqui. Bora aprender?
+            O Sápio está por aqui. Bora aprender?
           </p>
         </header>
 
@@ -163,14 +163,19 @@ async function Conteudo() {
                 className="pointer-events-none absolute -bottom-20 right-24 size-40 rounded-full bg-tutor-amarelo/20"
                 aria-hidden
               />
-              <Image
-                src="/mascote/mascote-256.png"
-                alt=""
-                width={256}
-                height={256}
-                priority
-                className="pointer-events-none absolute -right-3 -bottom-4 size-28 drop-shadow-[0_8px_16px_rgb(15_21_26/0.25)] sm:right-4 sm:bottom-auto sm:top-1/2 sm:size-40 sm:-translate-y-1/2"
-              />
+              <span
+                className="pointer-events-none absolute -right-4 -bottom-5 flex size-32 items-center justify-center rounded-full bg-creme shadow-[0_10px_28px_rgb(28_39_53/0.28)] ring-4 ring-white/25 sm:right-6 sm:bottom-auto sm:top-1/2 sm:size-40 sm:-translate-y-1/2"
+                aria-hidden
+              >
+                <Image
+                  src="/mascote/mascote-256.png"
+                  alt=""
+                  width={256}
+                  height={256}
+                  priority
+                  className="size-[88%] translate-y-[6%] object-contain"
+                />
+              </span>
               <div className="relative flex flex-col gap-4 pr-20 sm:pr-44">
                 <p className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
                   <span className="relative flex size-2">
@@ -241,7 +246,7 @@ async function Conteudo() {
                         Nenhuma aula marcada
                       </p>
                       <p className="mt-1 text-sm opacity-90">
-                        Que tal marcar a próxima? O tutor prepara o material pra
+                        Que tal marcar a próxima? O Sápio prepara o material pra
                         você.
                       </p>
                     </div>

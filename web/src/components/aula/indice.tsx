@@ -59,10 +59,16 @@ export function IndiceAula({
                 aria-current={atual === i.id ? "location" : undefined}
                 className={`block rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors ${
                   atual === i.id
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-tinta text-white"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
+                {atual === i.id ? (
+                  <span
+                    className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-urucum align-middle"
+                    aria-hidden
+                  />
+                ) : null}
                 {i.rotulo}
               </a>
             </li>
