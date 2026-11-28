@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Marca } from "@/src/components/marca";
 import { CascaTopo } from "@/src/components/nav-casca";
 import { NavLinks } from "@/src/components/nav-links";
 import { MenuUsuario } from "@/src/components/menu-usuario";
@@ -36,24 +36,10 @@ export function Nav({
         >
           <Link
             href="/"
-            aria-label="Tutor digital, início"
-            className="group/logo flex shrink-0 items-center gap-2.5 rounded-full pr-2 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            aria-label="Sápio, início"
+            className="flex shrink-0 items-center rounded-full px-3 py-1.5 text-[#1C2735] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            <span className="grad-tutor relative flex size-9 items-center justify-center rounded-full p-[2px] shadow-[0_2px_10px_rgb(71_110_228/0.3)]">
-              <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-tutor-creme">
-                <Image
-                  src="/mascote/mascote-256.png"
-                  alt=""
-                  width={36}
-                  height={36}
-                  className="size-8 translate-y-0.5 transition-transform duration-500 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover/logo:-rotate-8 group-hover/logo:scale-110"
-                  priority
-                />
-              </span>
-            </span>
-            <span className="text-[0.95rem] leading-none font-bold tracking-tight">
-              Tutor <span className="texto-grad">digital</span>
-            </span>
+            <Marca titulo={null} className="h-7 w-auto" />
           </Link>
           <nav
             aria-label="Principal"

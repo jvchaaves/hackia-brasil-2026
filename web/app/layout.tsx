@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Quicksand } from "next/font/google";
 import "./globals.css";
 
@@ -15,11 +15,16 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Tutor digital",
-    template: "%s · Tutor digital",
+    default: "Sápio",
+    template: "%s · Sápio",
   },
+  applicationName: "Sápio",
   description:
-    "Tutor digital de reforço escolar: marque a aula e aprenda por voz com um tutor de IA.",
+    "Sápio, tutor digital de reforço escolar: marque a aula e aprenda por voz com um tutor de IA.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1C2735",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -40,20 +40,12 @@
   align-items: center;
   justify-content: space-between;
 }
+/* A logo (SVG inline de src/components/marca.tsx): letras em currentColor, acento urucum. */
 .rs-marca {
-  font-size: 56px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-.rs-marca::after {
-  content: "";
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  margin-left: 6px;
-  border-radius: 999px;
-  background: #ffe080;
+  display: block;
+  flex: none;
+  width: auto;
+  height: 64px;
 }
 .rs-selo {
   padding: 10px 22px;

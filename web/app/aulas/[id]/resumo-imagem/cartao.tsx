@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { TopicoCartao } from "@/src/components/aula/resumo-imagem";
+import { Marca } from "@/src/components/marca";
 import { ALTURA, LARGURA } from "@/src/quadro/estado";
 import { classesFontes } from "@/src/quadro/fontes";
 import { Quadro } from "@/src/quadro/Quadro";
@@ -34,7 +35,7 @@ export function CartaoResumo({ dados }: { dados: DadosCartao }) {
     <article className={`rs-cartao ${classesFontes}`} data-cartao-resumo aria-label={`Resumo da aula: ${titulo}`}>
       <div className="rs-capa">
         <div className="rs-topo">
-          <span className="rs-marca">Sápio</span>
+          <Marca className="rs-marca" />
           <span className="rs-selo">Resumo da aula</span>
         </div>
         {meta ? <p className="rs-meta">{meta}</p> : null}
@@ -98,7 +99,7 @@ export function CartaoResumo({ dados }: { dados: DadosCartao }) {
 export function CartaoEstado({ estado, titulo, detalhe }: { estado: "negado" | "erro"; titulo: string; detalhe?: string }) {
   return (
     <article className="rs-cartao rs-estado" data-cartao-estado={estado}>
-      <span className="rs-marca" style={{ color: "#476ee4" }}>Sápio</span>
+      <Marca className="rs-marca" style={{ color: "#1c2735" }} />
       <h1>{titulo}</h1>
       {detalhe ? <p>{detalhe}</p> : null}
     </article>

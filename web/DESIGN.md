@@ -106,6 +106,23 @@ leve nos cards clicáveis, spinner/dots existentes mantidos, destaque de âncora
 - `https://brandfetch.com/teachy.app` — paleta histórica da marca
   (`#69BEBA`, `#FFCEAB`, `#0F151A`), usada só como referência secundária.
 
+## Marca (logo Sápio)
+
+- **A logo é a palavra "sápio"** em minúsculas, desenhada em traço único arredondado (combina com a Quicksand). O detalhe próprio é o **acento agudo**: um traço afinado a 45°, como pressão de caneta, em urucum. É "onde a voz sobe" no nome (SÁ-pio).
+- **Coruja é personagem, não logo.** O mascote de feltro aparece na aula, no Meet e em ilustrações. Ele não substitui a logo na navegação, no favicon nem no cartão.
+- **Cores da marca:**
+
+| Cor | Valor | Uso |
+| --- | --- | --- |
+| Tinta | `#1C2735` | letras da logo; placa dos ícones (é a `--tinta` do quadro) |
+| Papel | `#FBF6EA` | letras sobre fundo escuro; fundo do manifesto (é o `--papel` do quadro) |
+| Urucum | `#EA6A2F` | **só o acento** da logo. Não é cor de texto nem de botão |
+
+- **Arquivos:** `public/marca/` (horizontal, invertida, uma cor tinta/papel, símbolo "á", corte pequeno para 16–32 px, ícones PNG). Na interface, use `<Marca />` (`src/components/marca.tsx`): é SVG inline, sai também na captura do cartão. Favicon, `icon.svg`, `apple-icon.png` e `manifest.ts` ficam em `app/` (convenção do Next).
+- **Tamanho mínimo:** a palavra com 16 px de altura na tela. Abaixo de 32 px, use o símbolo pequeno (`sapio-simbolo-pequeno.svg`) ou o ícone em placa.
+- **Respiro:** em volta da logo, pelo menos a altura do pingo do "i".
+- **Não faça:** trocar a cor do acento por outra, girar ou esticar a logo, aplicar degradê ou sombra, ou escrever "Sápio" em fonte comum no lugar da logo.
+
 ## Mascote e quadro
 
 Identidade da aula ao vivo: o mascote é a câmera do bot no Meet (`/tutor/<aula>`) e o quadro é o compartilhamento de tela (`/quadro/<aula>`). As duas páginas rodam a 1280×720 e 15 fps, sem WebGL.
