@@ -36,7 +36,7 @@
 | T23 | UI/UX do site inspirado no Teachy: DESIGN.md + tema + passe visual nas telas | feito | Bruno/Devin-frontend | `web/DESIGN.md`, `web/app/globals.css`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/app/marcar/**`, `web/app/minhas-aulas/**`, `web/app/aulas/**`, `web/app/progresso/**`, `web/app/redacao/**`, `web/src/components/**` (menos `nav.tsx`, `aula/dados.ts`) | 13h00 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | bloqueado | Bruno/Devin-frontend | `web/app/aulas/[id]/sala/**` | 15h00 |
 | N01 | Banco, estados, consentimento e código do agendamento compartilhado (spec 01) | feito | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` | |
-| N02 | Triagem, agendamento via WhatsApp e avisos da aula (spec 02) | livre | Meireles | — | |
+| N02 | Triagem, agendamento via WhatsApp e avisos da aula (spec 02) | em andamento | Meireles/Devin | `whatsapp/**`, `web/src/whatsapp/**`, `web/app/api/whatsapp/**`, `web/tests/whatsapp/**`, migração de WhatsApp, `web/src/ia/{index,tipos,claude}.ts` (opção de esforço), `.env.example`, `.gitignore` | |
 | N03 | Consentimento, acesso e resumo semanal do responsável (spec 08) | livre | Meireles | — | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
