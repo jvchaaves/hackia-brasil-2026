@@ -9,6 +9,7 @@ from typing import Any
 
 from livekit.agents import Agent, ToolError, function_tool
 
+import desenhista
 from quadro_estado import Quadro
 from tutor_prompt import PASSOS_PADRAO, montar_instrucoes
 from voz import papel
@@ -37,9 +38,35 @@ RESULTADOS = {"certa", "parcial", "errada"}
 MODOS = {"guiado", "socratico", "explicativo"}
 ATRASO_REPUBLICAR = 0.5
 
-# Ilustração (plano do caderno): só linhas e rótulos em coordenadas 0 a 100, cor de paleta fixa.
-CORES = {"tinta", "azul", "verde", "vermelho"}
-MAX_FORMAS, MAX_PONTOS, MAX_DESCRICAO, MAX_ROTULO = 20, 32, 120, 40
+# Ilustração (plano do caderno): caminhos, círculos, linhas e rótulos em 0 a 100, cor de paleta fixa.
+CORES = {"tinta", "azul", "verde", "vermelho", "amarelo", "rosa"}
+MAX_FORMAS, MAX_PONTOS, MAX_DESCRICAO, MAX_ROTULO, MAX_CAMINHO = 40, 48, 120, 40, 2400
+_TOKENS_CAMINHO = re.compile(r"[MLHVCSQTZmlhvcsqtz]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?|[\s,]+|.")
+
+
+def normalizar_caminho(d: Any) -> str | None:
+    """Mesma regra de `normalizarCaminho` (web/src/quadro/estado.ts): só comandos M L H V C S Q T Z
+    e números cortados em -10..110 com uma casa; arco ou qualquer outro caractere derruba o caminho."""
+    if not isinstance(d, str) or not d.strip() or len(d) > MAX_CAMINHO:
+        return None
+    saida: list[str] = []
+    for t in _TOKENS_CAMINHO.findall(d):
+        if not t.strip(" \t\n\r,"):
+            continue
+        if re.fullmatch(r"[MLHVCSQTZmlhvcsqtz]", t):
+            saida.append(t)
+        elif re.match(r"-?(?:\d|\.\d)", t):
+            try:
+                n = float(t)
+            except ValueError:
+                return None
+            if not math.isfinite(n):
+                return None
+            v = math.floor(min(110.0, max(-10.0, n)) * 10 + 0.5) / 10
+            saida.append(str(int(v)) if v.is_integer() else str(v))
+        else:
+            return None
+    return " ".join(saida) if len(saida) >= 3 and saida[0] in ("M", "m") else None
 MARKUP = re.compile(r"[<>]|://|\bwww\.|\bjavascript:|\bdata:\w+/", re.I)
 
 # LiveKit: pacote confiável vai até 15 KiB, e pacote maior pode derrubar o canal de dados
@@ -139,21 +166,28 @@ def _validar_ilustracao(c: dict) -> str | None:
     for i, f in enumerate(formas, 1):
         if not isinstance(f, dict):
             return f"forma {i} deve ser um objeto"
+        for chave in ("cor", "preenchimento"):
+            if f.get(chave) is not None and f[chave] not in CORES:
+                return f"forma {i}: {chave} deve ser {', '.join(sorted(CORES))}"
         if f.get("tipo") == "linha":
             pontos = f.get("pontos")
             if not isinstance(pontos, list) or not 2 <= len(pontos) <= MAX_PONTOS:
                 return f"forma {i}: linha precisa de 2 a {MAX_PONTOS} pontos"
             if not all(isinstance(p, list) and len(p) == 2 and all(_coordenada(v) for v in p) for p in pontos):
                 return f"forma {i}: cada ponto é [x, y] com números de 0 a 100"
-            if f.get("cor") is not None and f["cor"] not in CORES:
-                return f"forma {i}: cor deve ser {', '.join(sorted(CORES))}"
+        elif f.get("tipo") == "caminho":
+            if normalizar_caminho(f.get("d")) is None:
+                return f"forma {i}: caminho precisa de d com M L H V C S Q T Z e números, até {MAX_CAMINHO} caracteres"
+        elif f.get("tipo") == "circulo":
+            if not (_coordenada(f.get("x")) and _coordenada(f.get("y")) and _coordenada(f.get("r")) and 0.5 <= f["r"] <= 50):
+                return f"forma {i}: circulo precisa de x e y de 0 a 100 e r de 0,5 a 50"
         elif f.get("tipo") == "rotulo":
             if not (_coordenada(f.get("x")) and _coordenada(f.get("y"))):
                 return f"forma {i}: rotulo precisa de x e y de 0 a 100"
             if not _texto_limpo(f.get("texto"), MAX_ROTULO):
                 return f"forma {i}: texto do rotulo deve ter até {MAX_ROTULO} caracteres, sem marcação nem link"
         else:
-            return f"forma {i}: tipo deve ser linha ou rotulo"
+            return f"forma {i}: tipo deve ser caminho, circulo, linha ou rotulo"
     return None
 
 
@@ -168,10 +202,18 @@ def _limpar_ilustracao(c: dict) -> dict:
     for f in c["formas"]:
         if f["tipo"] == "linha":
             forma = {"tipo": "linha", "pontos": [[_num(x), _num(y)] for x, y in f["pontos"]]}
-            if f.get("cor"):
-                forma["cor"] = f["cor"]
+            if f.get("fechada") is True:
+                forma["fechada"] = True
+        elif f["tipo"] == "caminho":
+            forma = {"tipo": "caminho", "d": normalizar_caminho(f["d"])}
+        elif f["tipo"] == "circulo":
+            forma = {"tipo": "circulo", "x": _num(f["x"]), "y": _num(f["y"]), "r": _num(f["r"])}
         else:
-            forma = {"tipo": "rotulo", "x": _num(f["x"]), "y": _num(f["y"]), "texto": f["texto"].strip()}
+            formas.append({"tipo": "rotulo", "x": _num(f["x"]), "y": _num(f["y"]), "texto": f["texto"].strip()})
+            continue
+        for chave in ("cor", "preenchimento"):
+            if f.get(chave):
+                forma[chave] = f[chave]
         formas.append(forma)
     return {"descricao": c["descricao"].strip(), "formas": formas}
 
@@ -338,7 +380,7 @@ class Tutor(Agent):
         """Desenha na folha atual do caderno. Chame ANTES da frase que o desenho acompanha, sem anunciar o desenho.
 
         Args:
-            elementos: lista de {id, tipo, conteudo, area?}, de preferência um só. tipo e conteudo: titulo {texto} · texto {itens: até 4 frases curtas} · formula {tex, legenda?} · grafico_funcao {expressao: "x^2 - 4", x?: [min,max], y?: [min,max], pontos?: [{x,y,rotulo?}]} · diagrama {forma: fluxo|ciclo|mapa, nos: [{id,texto}], ligacoes?: [{de,para,rotulo?}]} · figura {peca: celula|cromossomo|triangulo|atomo|fracao, rotulos?, legenda?, partes?, pintadas?} · ilustracao, só quando nenhuma figura serve {descricao: até 120 letras, formas: até 20 de {tipo: "linha", pontos: [[x,y],...] até 32, cor?: tinta|azul|verde|vermelho} ou {tipo: "rotulo", x, y, texto: até 40 letras}; x e y de 0 a 100, y para baixo} · seta {de: id, para: id, rotulo?} · destaque {alvo: id, estilo?: circulo|caixa|sublinhado}. area (opcional): topo, sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir, esquerda, centro, direita, superior, inferior. Mesmo id corrige o elemento no lugar; id novo que não cabe na folha abre uma folha nova, sem apagar nada.
+            elementos: lista de {id, tipo, conteudo, area?}, de preferência um só. tipo e conteudo: titulo {texto} · texto {itens: até 4 frases curtas} · formula {tex, legenda?} · grafico_funcao {expressao: "x^2 - 4", x?: [min,max], y?: [min,max], pontos?: [{x,y,rotulo?}]} · diagrama {forma: fluxo|ciclo|mapa, nos: [{id,texto}], ligacoes?: [{de,para,rotulo?}]} · figura {peca: celula|cromossomo|triangulo|atomo|fracao, rotulos?, legenda?, partes?, pintadas?}: só quando o assunto é exatamente essa peça genérica (triangulo é o triângulo retângulo da matemática); para qualquer outra coisa concreta use a ferramenta ilustrar · seta {de: id, para: id, rotulo?} · destaque {alvo: id, estilo?: circulo|caixa|sublinhado}. area (opcional): topo, sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir, esquerda, centro, direita, superior, inferior. Mesmo id corrige o elemento no lugar; id novo que não cabe na folha abre uma folha nova, sem apagar nada.
         """
         if not isinstance(elementos, list) or not elementos:
             raise ToolError("desenhar precisa de pelo menos um elemento")
@@ -350,6 +392,47 @@ class Tutor(Agent):
             if tamanho(el) > LIMITE_ELEMENTO:
                 raise ToolError(f"desenho inválido: {el['id']} é grande demais; use menos texto, formas ou pontos")
         return "desenhado. " + self._no_quadro({"tipo": "desenhar", "elementos": limpos})
+
+    @function_tool
+    async def ilustrar(self, o_que: str, area: str | None = None, id: str | None = None) -> str:
+        """Desenha no quadro qualquer coisa concreta que o aluno pedir ou que a explicação precise (corpo humano, órgão, um tipo específico de célula, planta, objeto, mapa, cena). Um desenhista faz o traço em alguns segundos; continue falando enquanto isso, sem anunciar.
+
+        Args:
+            o_que: o que desenhar, específico e com as partes que devem ter nome, por exemplo "corpo humano de frente, marcando ovários e testículos".
+            area: opcional; para desenho alto use uma coluna (esquerda, centro, direita), para largo uma linha (superior, inferior).
+            id: opcional; o mesmo id de um desenho anterior o refaz no lugar.
+        """
+        pedido = o_que.strip() if isinstance(o_que, str) else ""
+        if not 3 <= len(pedido) <= 300:
+            raise ToolError("o_que deve descrever o desenho em 3 a 300 letras")
+        if area is not None and area not in AREAS:
+            raise ToolError(f"área inválida; use {', '.join(sorted(AREAS))}")
+        id_ = id if isinstance(id, str) and re.fullmatch(r"[\w-]{1,40}", id or "") else f"il{int(time.time() * 1000) % 10_000_000}"
+        contexto = f"{self.plano.get('disciplina', '')}: {self.plano.get('tema', '')}".strip(": ")
+
+        async def fazer() -> None:
+            try:
+                bruto = await desenhista.desenhar(pedido, contexto)
+                el = {"id": id_, "tipo": "ilustracao", "conteudo": bruto, **({"area": area} if area else {})}
+                bruto["formas"] = [f for f in bruto.get("formas", []) if isinstance(f, dict) and not _validar_ilustracao({"descricao": "x", "formas": [f]})][:MAX_FORMAS]
+                bruto["descricao"] = (str(bruto.get("descricao") or pedido)).strip()[:MAX_DESCRICAO] or pedido[:MAX_DESCRICAO]
+                if erro := validar_elemento(el):
+                    raise RuntimeError(erro)
+                limpo = limpar_elemento(el)
+                if tamanho(limpo) > LIMITE_ELEMENTO:
+                    limpo["conteudo"]["formas"] = limpo["conteudo"]["formas"][: max(1, len(limpo["conteudo"]["formas"]) // 2)]
+                self._no_quadro({"tipo": "desenhar", "elementos": [limpo]})
+                registrar({"evento": "ilustracao", "id": id_, "formas": len(limpo["conteudo"]["formas"])})
+            except Exception as e:
+                log.warning("ilustração %s não saiu: %s", id_, e)
+
+        try:
+            tarefa = asyncio.get_running_loop().create_task(fazer())
+        except RuntimeError:
+            raise ToolError("sem laço de eventos para desenhar")
+        self.canal._tarefas.add(tarefa)
+        tarefa.add_done_callback(self.canal._tarefas.discard)
+        return f"desenho {id_} encomendado; aparece no quadro em alguns segundos. Continue a explicação e só aponte para ele quando ele aparecer."
 
     @function_tool
     async def limpar_quadro(self) -> str:

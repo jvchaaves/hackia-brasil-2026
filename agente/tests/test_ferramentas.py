@@ -526,17 +526,20 @@ def _com(**mudar):
         (_com(descricao="x" * 121), "120"),
         (_com(descricao="veja <b>isto</b>"), "sem marcação"),
         (_com(descricao="fonte https://exemplo.com"), "link"),
-        (_com(formas=[]), "1 a 20"),
-        (_com(formas=[{"tipo": "rotulo", "x": 1, "y": 1, "texto": "a"}] * 21), "1 a 20"),
-        (_com(forma0={"tipo": "linha", "pontos": [[0, 0]]}), "2 a 32"),
-        (_com(forma0={"tipo": "linha", "pontos": [[0, 0]] * 33}), "2 a 32"),
+        (_com(formas=[]), "1 a 40"),
+        (_com(formas=[{"tipo": "rotulo", "x": 1, "y": 1, "texto": "a"}] * 41), "1 a 40"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0]]}), "2 a 48"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0]] * 49}), "2 a 48"),
         (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [101, 5]]}), "0 a 100"),
         (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [-1, 5]]}), "0 a 100"),
         (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [True, 5]]}), "0 a 100"),
         (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [float("nan"), 5]]}), "0 a 100"),
         (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [1, 2, 3]]}), "[x, y]"),
         (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [1, 1]], "cor": "#ff0000"}), "cor deve ser"),
-        (_com(forma0={"tipo": "circulo", "x": 5}), "linha ou rotulo"),
+        (_com(forma0={"tipo": "circulo", "x": 5}), "r de 0,5 a 50"),
+        (_com(forma0={"tipo": "caminho", "d": "M0 0 A 5 5 0 0 1 10 10"}), "M L H V C S Q T Z"),
+        (_com(forma0={"tipo": "estrela"}), "caminho, circulo, linha ou rotulo"),
+        (_com(forma0={"tipo": "circulo", "x": 5, "y": 5, "r": 3, "preenchimento": "roxo"}), "preenchimento deve ser"),
         (_com(forma0="M0 0 L10 10"), "objeto"),
         (_com(rotulo={"texto": "x" * 41}), "40"),
         (_com(rotulo={"texto": "<script>"}), "sem marcação"),
@@ -693,3 +696,44 @@ def test_canal_nao_publica_pacote_acima_do_limite_do_livekit():
 
     asyncio.run(principal())
     assert [p for _, _, p in sala.enviados] == [{"x": "a"}]
+
+
+def test_normalizar_caminho_igual_ao_do_site():
+    from ferramentas import normalizar_caminho
+    assert normalizar_caminho("M10,10 C 20 0, 40 0, 50 10 Q 60 20 50 30 Z") == "M 10 10 C 20 0 40 0 50 10 Q 60 20 50 30 Z"
+    assert normalizar_caminho("M 1e3 5 L 0.25 -40") == "M 110 5 L 0.3 -10"
+    assert normalizar_caminho('M0 0 L10 10"/><script>') is None
+    assert normalizar_caminho("L 1 1") is None
+
+
+def test_ilustrar_encomenda_e_publica_sem_segurar_a_fala(aula, monkeypatch):
+    import desenhista
+    tutor, sala, _ = aula
+    pedidos = []
+
+    async def falso(pedido, contexto=""):
+        pedidos.append((pedido, contexto))
+        await asyncio.sleep(0)
+        return {"descricao": "corpo humano", "formas": [
+            {"tipo": "caminho", "d": "M50 10 C 60 10 60 25 50 25 C 40 25 40 10 50 10 Z", "preenchimento": "rosa"},
+            {"tipo": "circulo", "x": 50, "y": 60, "r": 4, "cor": "vermelho"},
+            {"tipo": "estrela"},
+            {"tipo": "rotulo", "x": 70, "y": 60, "texto": "ovário"},
+        ]}
+
+    monkeypatch.setattr(desenhista, "desenhar", falso)
+
+    async def fluxo():
+        resposta = await tutor.ilustrar("corpo humano de frente, marcando os ovários", "esquerda", "corpo")
+        assert "encomendado" in resposta and not sala.enviados
+        for _ in range(5):
+            await asyncio.sleep(0)
+        return resposta
+
+    rodar(fluxo)
+    (el,) = [e for _, _, p in sala.enviados if p["tipo"] == "desenhar" for e in p["elementos"]]
+    assert el["id"] == "corpo" and el["area"] == "esquerda" and el["tipo"] == "ilustracao"
+    assert [f["tipo"] for f in el["conteudo"]["formas"]] == ["caminho", "circulo", "rotulo"]
+    assert pedidos[0][0] == "corpo humano de frente, marcando os ovários"
+    with pytest.raises(ToolError):
+        rodar(lambda: tutor.ilustrar("x"))

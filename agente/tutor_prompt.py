@@ -84,10 +84,12 @@ QUADRO = """QUADRO (um caderno que o aluno vê)
 - Quando ele apontar para o quadro, como "esse desenho da direita" ou "aquela fórmula", ache o elemento na folha em foco; na dúvida, chame ver_quadro. Chame destacar nele e responda sobre ele. Sem certeza, destaque o mais provável e pergunte: esse aqui?
 - "Apaga isso": apagar com os ids. "Desenha maior": de novo com o mesmo id numa coluna ou linha inteira.
 - Elemento: id curto e único na aula; formato em desenhar. Fórmula em LaTeX. Diagrama sem ligacoes liga em sequência; no mapa, o primeiro nó é o centro.
+- Desenho de coisa concreta (corpo, órgão, um tipo de célula, planta, objeto, mapa): chame ilustrar com o que desenhar e as partes a nomear; nunca use uma figura pronta no lugar de outra coisa, como triângulo para corpo ou a mesma célula para tecido e para célula germinativa. Enquanto o desenho chega, continue falando.
+- Diagrama com mais de três etapas: area superior ou inferior, para o texto caber.
 - Exemplo: desenhar(elementos=[{"id":"f1","tipo":"figura","area":"sup_esq","conteudo":{"peca":"cromossomo","legenda":"homólogos"}}])"""
 
 FERRAMENTAS = """FERRAMENTAS (nomes exatos; o formato está em cada uma)
-- Quadro: desenhar, destacar, apagar, limpar_quadro, ver_quadro, focar_pagina, mostrar_roteiro.
+- Quadro: desenhar, ilustrar, destacar, apagar, limpar_quadro, ver_quadro, focar_pagina, mostrar_roteiro.
 - registrar_checagem: depois de TODA checagem, com o resultado, quantas dicas usou e onde ele travou.
 - salvar_progresso: ao concluir uma parte do plano, com o id dela, como b1.
 - mudar_modo: guiado, socratico ou explicativo, quando ele pedir ou o nível dele pedir.

@@ -70,8 +70,33 @@ export const SOBREPOSTOS: TipoElemento[] = ["seta", "destaque"];
 const ehObjeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 // Ilustração: o modelo só escolhe números, textos curtos e uma cor da paleta. Nada de markup, URL ou estilo.
-export const ILUSTRACAO = { maxFormas: 20, maxPontos: 32, maxDescricao: 120, maxTexto: 40 } as const;
-export const CORES_ILUSTRACAO: CorIlustracao[] = ["tinta", "azul", "verde", "vermelho"];
+export const ILUSTRACAO = { maxFormas: 40, maxPontos: 48, maxDescricao: 120, maxTexto: 40, maxCaminho: 2400 } as const;
+export const CORES_ILUSTRACAO: CorIlustracao[] = ["tinta", "azul", "verde", "vermelho", "amarelo", "rosa"];
+
+/**
+ * Caminho SVG reescrito do zero: só comandos M L H V C S Q T Z (maiúsculos ou minúsculos) e números,
+ * cortados em -10..110 com uma casa. Arco (A) e qualquer outro caractere derrubam o caminho. Vazio → null.
+ */
+export function normalizarCaminho(d: unknown): string | null {
+  if (typeof d !== "string" || !d.trim() || d.length > ILUSTRACAO.maxCaminho) return null;
+  const tokens = d.match(/[MLHVCSQTZmlhvcsqtz]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?|[\s,]+|./g) ?? [];
+  const saida: string[] = [];
+  for (const t of tokens) {
+    if (/^[\s,]+$/.test(t)) continue;
+    if (/^[MLHVCSQTZmlhvcsqtz]$/.test(t)) saida.push(t);
+    else if (/^-?(?:\d|\.\d)/.test(t)) {
+      const n = Number(t);
+      if (!Number.isFinite(n)) return null;
+      saida.push(String(Math.round(Math.min(110, Math.max(-10, n)) * 10) / 10));
+    } else return null;
+  }
+  return saida.length >= 3 && /^[Mm]$/.test(saida[0]) ? saida.join(" ") : null;
+}
+const corDa = (c: unknown): CorIlustracao | undefined => (CORES_ILUSTRACAO.includes(c as CorIlustracao) ? (c as CorIlustracao) : undefined);
+function traco(f: Record<string, unknown>) {
+  const cor = corDa(f.cor), preenchimento = corDa(f.preenchimento);
+  return { ...(cor ? { cor } : {}), ...(preenchimento ? { preenchimento } : {}) };
+}
 
 const coordenada = (n: unknown): number | null =>
   typeof n === "number" && Number.isFinite(n) ? Math.round(Math.min(100, Math.max(0, n)) * 10) / 10 : null;
@@ -93,8 +118,15 @@ function validarForma(f: unknown): FormaIlustracao | null {
       if (x !== null && y !== null) pontos.push([x, y]);
     }
     if (pontos.length < 2) return null;
-    const cor = CORES_ILUSTRACAO.includes(f.cor as CorIlustracao) ? (f.cor as CorIlustracao) : undefined;
-    return cor ? { tipo: "linha", pontos, cor } : { tipo: "linha", pontos };
+    return { tipo: "linha", pontos, ...(f.fechada === true ? { fechada: true } : {}), ...traco(f) };
+  }
+  if (f.tipo === "caminho") {
+    const d = normalizarCaminho(f.d);
+    return d ? { tipo: "caminho", d, ...traco(f) } : null;
+  }
+  if (f.tipo === "circulo") {
+    const x = coordenada(f.x), y = coordenada(f.y), r = coordenada(f.r);
+    return x !== null && y !== null && r !== null && r >= 0.5 && r <= 50 ? { tipo: "circulo", x, y, r, ...traco(f) } : null;
   }
   if (f.tipo === "rotulo") {
     const x = coordenada(f.x), y = coordenada(f.y), texto = textoCurto(f.texto, ILUSTRACAO.maxTexto);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type CSSProperties, type ReactNode } from "react";
-import { ALTURA, LARGURA, retanguloDaArea, type Retangulo } from "./estado";
+import { ALTURA, LARGURA, normalizarCaminho, retanguloDaArea, type Retangulo } from "./estado";
 import { compilarExpressao } from "./expressao";
 import {
   aleatorio,
@@ -510,30 +510,65 @@ function peca(c: ConteudoFigura, r: Aleatorio): { aguas: ReactNode; tracos: Reac
 // ---------- Ilustração contextual (formas simples, 0..100) ----------
 // Defesa em profundidade: o desenho-slide aplica elementos sem passar pelo validarEvento. Aqui só entram números
 // (cortados em 0..100) no atributo `d`, texto como filho do React (escapado) e cor por lista fechada.
-const CORES: Record<CorIlustracao, string> = { tinta: s.iluTinta, azul: s.iluAzul, verde: s.iluVerde, vermelho: s.iluVermelho };
+const CORES: Record<CorIlustracao, string> = {
+  tinta: s.iluTinta, azul: s.iluAzul, verde: s.iluVerde, vermelho: s.iluVermelho, amarelo: s.iluAmarelo, rosa: s.iluRosa,
+};
 const num = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : null);
 
 function caminho(pontos: unknown): string {
   if (!Array.isArray(pontos)) return "";
-  const ok = pontos.slice(0, 32).flatMap((p) => {
+  const ok = pontos.slice(0, 48).flatMap((p) => {
     const x = Array.isArray(p) ? num(p[0]) : null, y = Array.isArray(p) ? num(p[1]) : null;
     return x === null || y === null ? [] : [`${x.toFixed(1)},${y.toFixed(1)}`];
   });
   return ok.length < 2 ? "" : `M${ok.join(" L")}`;
 }
 
+/** Círculo em quatro Béziers cúbicas (k = 0,5523). */
+function circuloEmCurvas(x: number, y: number, r: number): string {
+  const k = 0.5523 * r;
+  const f = (n: number) => n.toFixed(1);
+  return `M${f(x)},${f(y - r)} C${f(x + k)},${f(y - r)} ${f(x + r)},${f(y - k)} ${f(x + r)},${f(y)}`
+    + ` C${f(x + r)},${f(y + k)} ${f(x + k)},${f(y + r)} ${f(x)},${f(y + r)}`
+    + ` C${f(x - k)},${f(y + r)} ${f(x - r)},${f(y + k)} ${f(x - r)},${f(y)}`
+    + ` C${f(x - r)},${f(y - k)} ${f(x - k)},${f(y - r)} ${f(x)},${f(y - r)} Z`;
+}
+
+/** Preenchimento claro da paleta (aquarela por baixo do traço). */
+const PREENCHER: Record<CorIlustracao, string> = {
+  tinta: "#2b282322", azul: "#3d6fd644", verde: "#3a9a5b44", vermelho: "#d04a3a40", amarelo: "#e8b83a55", rosa: "#e37aa050",
+};
+
 function Ilustracao({ c }: { c: ConteudoIlustracao }) {
-  const formas = Array.isArray(c.formas) ? c.formas.slice(0, 20) : [];
+  const formas = Array.isArray(c.formas) ? c.formas.slice(0, 40) : [];
   const descricao = typeof c.descricao === "string" ? c.descricao.slice(0, 120) : "";
+  const classe = (f: { cor?: unknown }) => CORES[f.cor as CorIlustracao] ?? s.iluTinta;
+  const fundo = (f: { preenchimento?: unknown }) => {
+    const cor = PREENCHER[f.preenchimento as CorIlustracao];
+    return cor ? { fill: cor } : undefined;
+  };
   return (
     <figure className={s.figura}>
       <svg viewBox="0 0 100 100" className={s.desenhoIlustracao} role="img" aria-label={descricao || "ilustração"}>
         <g className={s.traco}>
           {formas.map((f, i) => {
-            if (f?.tipo !== "linha") return null;
-            const d = caminho(f.pontos);
-            return d ? <path key={i} d={d} pathLength={1} vectorEffect="non-scaling-stroke"
-              className={CORES[f.cor as CorIlustracao] ?? s.iluTinta} style={atraso(i * 0.12)} /> : null;
+            const estilo = { ...atraso(i * 0.08), ...fundo(f as { preenchimento?: unknown }) };
+            if (f?.tipo === "linha") {
+              const d = caminho(f.pontos);
+              return d ? <path key={i} d={f.fechada ? `${d} Z` : d} pathLength={1} vectorEffect="non-scaling-stroke" className={classe(f)} style={estilo} /> : null;
+            }
+            if (f?.tipo === "caminho") {
+              const d = normalizarCaminho(f.d);
+              return d ? <path key={i} d={d} pathLength={1} vectorEffect="non-scaling-stroke" className={classe(f)} style={estilo} /> : null;
+            }
+            if (f?.tipo === "circulo") {
+              const x = num(f.x), y = num(f.y), r = num(f.r);
+              return x !== null && y !== null && r !== null && r > 0 ? (
+                // círculo como quatro curvas: <circle> e arcos saem cortados com pathLength + non-scaling-stroke
+                <path key={i} d={circuloEmCurvas(x, y, Math.min(r, 50))} pathLength={1} vectorEffect="non-scaling-stroke" className={classe(f)} style={estilo} />
+              ) : null;
+            }
+            return null;
           })}
         </g>
         {formas.map((f, i) => {
@@ -541,7 +576,7 @@ function Ilustracao({ c }: { c: ConteudoIlustracao }) {
           const x = num(f.x), y = num(f.y);
           if (x === null || y === null) return null;
           return <text key={i} x={x} y={y} textAnchor="middle" className={cls(s.rotuloIlustracao, s.aparecer)}
-            style={atraso(0.6 + i * 0.08)}>{f.texto.slice(0, 40)}</text>;
+            style={atraso(0.6 + i * 0.05)}>{f.texto.slice(0, 40)}</text>;
         })}
       </svg>
       {descricao && <figcaption className={cls(s.legenda, s.aparecer)} style={atraso(0.9)}>{descricao}</figcaption>}

@@ -293,8 +293,8 @@ test("ilustração fora do catálogo é descartada ou limpa, nunca desenhada com
 });
 
 test("ilustração respeita os limites de formas, pontos e textos", () => {
-  const formas = Array.from({ length: 30 }, () => ({
-    tipo: "linha", pontos: Array.from({ length: 50 }, (_, k) => [k, k]),
+  const formas = Array.from({ length: ILUSTRACAO.maxFormas + 10 }, () => ({
+    tipo: "linha", pontos: Array.from({ length: ILUSTRACAO.maxPontos + 10 }, (_, k) => [k % 100, k % 100]),
   }));
   formas.push({ tipo: "rotulo", x: 1, y: 1, texto: "y".repeat(80) });
   const [el] = validarEvento(desenhar(ilustracao({ descricao: "d".repeat(300), formas }))).elementos;
@@ -303,6 +303,25 @@ test("ilustração respeita os limites de formas, pontos e textos", () => {
   assert.equal(el.conteudo.descricao.length, ILUSTRACAO.maxDescricao);
   const [r] = validarEvento(desenhar(ilustracao({ formas: [{ tipo: "rotulo", x: 1, y: 1, texto: "y".repeat(80) }] }))).elementos;
   assert.equal(r.conteudo.formas[0].texto.length, ILUSTRACAO.maxTexto);
+});
+
+test("ilustração aceita caminho com curvas, círculo e preenchimento da paleta; o resto cai", () => {
+  const formas = [
+    { tipo: "caminho", d: "M10,10 C 20 0, 40 0, 50 10 Q 60 20 50 30 Z", preenchimento: "rosa", cor: "vermelho" },
+    { tipo: "caminho", d: "M 1e3 5 L 0.25 -40" },
+    { tipo: "caminho", d: "M0 0 L10 10\"/><script>alert(1)</script>" },
+    { tipo: "caminho", d: "M0 0 A 5 5 0 0 1 10 10" },
+    { tipo: "circulo", x: 50, y: 50, r: 20, preenchimento: "amarelo", cor: "roxo" },
+    { tipo: "circulo", x: 50, y: 50, r: 0 },
+    { tipo: "linha", pontos: [[0, 0], [10, 0], [10, 10]], fechada: true, preenchimento: "verde", estilo: "x" },
+  ];
+  const [el] = validarEvento(desenhar(ilustracao({ formas }))).elementos;
+  assert.deepEqual(el.conteudo.formas, [
+    { tipo: "caminho", d: "M 10 10 C 20 0 40 0 50 10 Q 60 20 50 30 Z", cor: "vermelho", preenchimento: "rosa" },
+    { tipo: "caminho", d: "M 110 5 L 0.3 -10" },
+    { tipo: "circulo", x: 50, y: 50, r: 20, preenchimento: "amarelo" },
+    { tipo: "linha", pontos: [[0, 0], [10, 0], [10, 10]], fechada: true, preenchimento: "verde" },
+  ]);
 });
 
 test("ilustração entra no caderno como qualquer desenho", () => {

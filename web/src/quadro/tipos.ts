@@ -44,9 +44,12 @@ export interface ConteudoFigura {
   pintadas?: number; // fracao
 }
 /** Ilustração contextual (caderno, V18): formas simples em coordenadas 0..100, validadas em estado.ts. */
-export type CorIlustracao = "tinta" | "azul" | "verde" | "vermelho";
+export type CorIlustracao = "tinta" | "azul" | "verde" | "vermelho" | "amarelo" | "rosa";
+interface TracoIlustracao { cor?: CorIlustracao; preenchimento?: CorIlustracao }
 export type FormaIlustracao =
-  | { tipo: "linha"; pontos: [number, number][]; cor?: CorIlustracao }
+  | ({ tipo: "linha"; pontos: [number, number][]; fechada?: boolean } & TracoIlustracao)
+  | ({ tipo: "caminho"; d: string } & TracoIlustracao)
+  | ({ tipo: "circulo"; x: number; y: number; r: number } & TracoIlustracao)
   | { tipo: "rotulo"; x: number; y: number; texto: string };
 export interface ConteudoIlustracao { descricao: string; formas: FormaIlustracao[] }
 export interface ConteudoSeta { de: string; para: string; rotulo?: string }
