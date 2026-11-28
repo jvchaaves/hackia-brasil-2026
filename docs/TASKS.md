@@ -7,7 +7,7 @@
 | ID | Tarefa | Estado | Dono | Arquivos reservados | Prazo |
 | --- | --- | --- | --- | --- | --- |
 | T01 | Criar repo no GitHub, primeiro commit com as specs, convidar o time | livre | | `/` | 9h30 |
-| T02 | Esqueleto da stack rodando localmente + `.env` copiado | em andamento | Bruno/Devin-frontend | `web/package.json`, `web/tsconfig.json`, `web/next.config.*`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/src/lib/**`, `.env.example`, `web/tailwind*`, `web/components.json` | 9h50 |
+| T02 | Esqueleto da stack rodando localmente + `.env` copiado | feito | Bruno/Devin-frontend | `web/package.json`, `web/tsconfig.json`, `web/next.config.*`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/src/lib/**`, `.env.example`, `web/tailwind*`, `web/components.json` | 9h50 |
 | T03 | Adaptador de IA (Claude → OpenAI → Ollama) com retry | em andamento | Bruno/Claude | `web/src/ia/**`, `web/src/prompts/**` | 10h20 |
 | T04 | Fluxo principal da demo, ponta a ponta (feio) — dividida em T12–T14 | dividida | Bruno | ver T12–T14 | 12h30 |
 | T05 | Dados fictícios realistas para a demo | livre | | _definir_ | 11h30 |
