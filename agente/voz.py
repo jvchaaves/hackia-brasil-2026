@@ -38,9 +38,12 @@ def voz_openai(voz: str) -> tts.TTS:
 
 
 def montar_tts(voz: str, chaves: list[str] | None = None) -> tts.TTS:
-    """ElevenLabs com uma instância por chave, em ordem; a voz da OpenAI (TTS) fecha a lista."""
+    """ElevenLabs com uma instância por chave, em ordem, sempre com a mesma voz (Alice ou Will).
+    A voz da OpenAI só entra se TUTOR_VOZ_RESERVA=openai ou se não houver chave: trocar de voz no meio
+    da aula soa como outra pessoa falando, então por padrão a reserva é só outra chave da ElevenLabs."""
     chaves = chaves_eleven() if chaves is None else chaves
     reserva = voz_openai(voz)
+    com_openai = os.getenv("TUTOR_VOZ_RESERVA", "").strip().lower() == "openai"
     if not chaves:
         log.warning("nenhuma chave da ElevenLabs (ELEVEN_API_KEYS, ELEVEN_API_KEY, ELEVENLABS_API_KEY); usando a voz da OpenAI")
         return reserva
@@ -48,9 +51,11 @@ def montar_tts(voz: str, chaves: list[str] | None = None) -> tts.TTS:
         elevenlabs.TTS(model="eleven_flash_v2_5", voice_id=VOZES.get(voz, VOZES["feminina"]), language="pt", api_key=c)
         for c in chaves
     ]
-    adaptador = tts.FallbackAdapter([*elevens, reserva], max_retry_per_tts=0, sample_rate=elevens[0].sample_rate)
+    ordem = [*elevens, reserva] if com_openai else elevens
+    if len(ordem) == 1:
+        return ordem[0]
+    adaptador = tts.FallbackAdapter(ordem, max_retry_per_tts=1, sample_rate=elevens[0].sample_rate)
     nomes = {id(t): f"ElevenLabs {final(c)}" for t, c in zip(elevens, chaves)} | {id(reserva): "voz da OpenAI"}
-    ordem = [*elevens, reserva]
 
     def mudou(ev: Any) -> None:
         nome = nomes.get(id(ev.tts), ev.tts.label)

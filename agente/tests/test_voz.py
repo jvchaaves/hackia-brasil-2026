@@ -45,7 +45,15 @@ def test_sem_chave_comeca_na_voz_da_openai(caplog):
     assert "nenhuma chave da ElevenLabs" in caplog.text
 
 
-def test_rodizio_em_ordem_com_openai_no_fim(caplog):
+def test_rodizio_so_elevenlabs_por_padrao(monkeypatch):
+    monkeypatch.delenv("TUTOR_VOZ_RESERVA", raising=False)
+    adaptador = voz.montar_tts("feminina", chaves=["sk_a_AAAA", "sk_b_BBBB"])
+    assert [type(t) for t in adaptador._tts_instances] == [elevenlabs.TTS, elevenlabs.TTS], "sem trocar para outra voz no meio da aula"
+    assert isinstance(voz.montar_tts("feminina", chaves=["sk_a_AAAA"]), elevenlabs.TTS)
+
+
+def test_rodizio_em_ordem_com_openai_no_fim(caplog, monkeypatch):
+    monkeypatch.setenv("TUTOR_VOZ_RESERVA", "openai")
     chaves = ["sk_primeira_AAAA", "sk_segunda_BBBB"]
 
     async def principal():
@@ -55,7 +63,7 @@ def test_rodizio_em_ordem_com_openai_no_fim(caplog):
         assert [type(t) for t in instancias] == [elevenlabs.TTS, elevenlabs.TTS, openai.TTS]
         assert [t._opts.api_key for t in instancias[:2]] == chaves
         assert {t._opts.voice_id for t in instancias[:2]} == {voz.VOZES["feminina"]}
-        assert adaptador._max_retry_per_tts == 0
+        assert adaptador._max_retry_per_tts == 1
         with caplog.at_level(logging.WARNING, logger="tutor.voz"):
             adaptador.emit("tts_availability_changed", AvailabilityChangedEvent(tts=instancias[0], available=False))
             adaptador.emit("tts_availability_changed", AvailabilityChangedEvent(tts=instancias[1], available=False))
