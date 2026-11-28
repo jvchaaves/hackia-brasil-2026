@@ -55,35 +55,28 @@ export async function consultarOpcional<T = Record<string, unknown>>(
   }
 }
 
-/**
- * TODO(D08): trocar por `transicionar(aula_id, novo)` do núcleo (frente do Meireles) quando existir.
- * Provisório: update direto em `aulas.estado`, só se ainda estiver em `de` (evita corrida),
- * e publica `aula.<para>` em `eventos` como o transicionar faria (spec 01: Observer).
- */
+/** Passa o estado esperado e o plano à RPC, que publica o evento junto com a transição. */
 export async function transicionarProvisorio(
   db: SupabaseClient,
   rotulo: string,
   aulaId: string,
   de: string,
   para: string,
-  extra: Record<string, unknown> = {},
+  extra: { plano?: unknown } = {},
 ): Promise<boolean> {
   const log = logger(rotulo);
-  const { data, error } = await db
-    .from("aulas")
-    .update({ ...extra, estado: para })
-    .eq("id", aulaId)
-    .eq("estado", de)
-    .select("id");
+  const { data, error } = await db.rpc("transicionar", {
+    aula_id: aulaId,
+    novo: para,
+    anterior: de,
+    novo_plano: extra.plano ?? null,
+  }).maybeSingle<{ id: string | null }>();
   if (error) throw new ErroWorker(descreverErro("aulas", error));
-  if (!data?.length) {
+  if (!data?.id) {
     log.aviso(`aula ${aulaId} não estava mais em "${de}"; não movi para "${para}"`);
     return false;
   }
-  log.info(`aula ${aulaId}: ${de} → ${para} (update direto; TODO usar transicionar do núcleo, D08)`);
-
-  const pub = await db.from("eventos").insert({ tipo: `aula.${para}`, aula_id: aulaId, dados: { origem: rotulo } });
-  if (pub.error) log.aviso(`não publiquei aula.${para}: ${descreverErro("eventos", pub.error)}`);
+  log.info(`aula ${aulaId}: ${de} → ${para}`);
   return true;
 }
 

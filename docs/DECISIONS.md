@@ -14,6 +14,8 @@ _Consequência:_ o João usa estes nomes nas ferramentas `desenhar`/`destacar` (
 
 **D14 · 28/11 · Meireles**: o núcleo da spec 01 fica em `supabase/migrations/` e `web/src/nucleo/`.
 _Consequência:_ as relações usam UUIDs e chaves `<entidade>_id`. Consumidores chamam as RPCs do Supabase `transicionar(aula_id, novo)` e `consentimento_valido(aluno_id)` com esses nomes de argumentos. A transição e a inserção de `eventos` são atômicas. Persistimos horários da aula com fuso (`aulas.horario`, `timestamptz`), com janelas de 30 minutos e calendário da turma em `America/Sao_Paulo`. O núcleo usa `aulas.link` e `aulas.calendar_event_id` para o Meet. A rota existente `POST /api/agendar` passa a chamar o núcleo, preservando os formatos de entrada e saída da D13. As operações com dados de alunos passam pelo servidor até que as regras de acesso do site sejam ligadas à autenticação.
+- Os workers podem passar `anterior` e `novo_plano` à RPC `transicionar`. Com `anterior`, a RPC retorna sem transicionar se outro processo já mudou o estado. Um plano pode ser gravado junto com a transição para `preparada`.
+- O núcleo atualiza o calendário no cancelamento e na remarcação. Após confirmar a atualização no calendário, a remarcação publica `aula.remarcada` com o horário anterior, o novo horário e `recall_bot_id` para o orquestrador da D11.
 
 **D11 · 28/11 · João via Devin**: decisões operacionais da chamada e voz. A D00 fica confirmada (plugins do LiveKit direto no caminho de voz, fora do adaptador de IA de texto).
 _Por quê:_ era a última decisão pendente e as demais travavam a V1; João delegou o fechamento.

@@ -31,7 +31,7 @@
 | T22 | Revisão adversária do `web/` contra as specs (QA: bugs, contratos, estados de erro) | em andamento | Bruno/Claude | `docs/revisao-web.md` (só lê código) | 12h30 |
 | T23 | UI/UX do site inspirado no Teachy: DESIGN.md + tema + passe visual nas telas | em andamento | Bruno/Devin-frontend | `web/DESIGN.md`, `web/app/globals.css`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/app/marcar/**`, `web/app/minhas-aulas/**`, `web/app/aulas/**`, `web/app/progresso/**`, `web/app/redacao/**`, `web/src/components/**` (menos `nav.tsx`, `aula/dados.ts`) | 13h00 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | bloqueado | Bruno/Devin-frontend | `web/app/aulas/[id]/sala/**` | 15h00 |
-| N01 | Banco Supabase, estados, consentimento e agendamento compartilhado (spec 01) | em andamento | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` (integrar RPC de transição) | |
+| N01 | Banco, estados, consentimento e código do agendamento compartilhado (spec 01) | feito | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` | |
 | N02 | Triagem, agendamento via WhatsApp e avisos da aula (spec 02) | livre | Meireles | — | |
 | N03 | Consentimento, acesso e resumo semanal do responsável (spec 08) | livre | Meireles | — | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
