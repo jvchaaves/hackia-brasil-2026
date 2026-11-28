@@ -24,7 +24,7 @@
 | T15 | Site base: login demo, Início, Marcar aula, Minhas aulas (spec 07) | feito | Bruno/Devin-frontend | `web/app/**` (menos `api/` e `aulas/**`), `web/src/components/**` | 12h30 |
 | T16 | Tela da aula: tópicos, resumo, slides, exercícios interativos, transcrição + Meu progresso | livre | Bruno/Devin-frontend | `web/app/aulas/**` (menos `sala/`), `web/app/progresso/**` | 14h00 |
 | T17 | Chat "conversar com a aula" no front + mic com `gpt-4o-transcribe` | livre | Bruno/Devin-frontend | `web/src/components/conversa/**`, `web/app/api/transcricao/**` | 14h00 |
-| T18 | Redação: adaptador `CorretorRedacao` (TutorIA + Simulada) + rota e tela (D04, spec 07) | livre | Bruno/Devin-integracoes | `web/src/redacao/**`, `web/app/api/redacao/**`, `web/app/redacao/**` | 14h00 |
+| T18 | Redação: adaptador `CorretorRedacao` (TutorIA + Simulada) + rota e tela (D04, spec 07) | feito | Bruno/Devin-integracoes | `web/src/redacao/**`, `web/app/api/redacao/**`, `web/app/redacao/**` | 14h00 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | bloqueado | Bruno/Devin-frontend | `web/app/aulas/[id]/sala/**` | 15h00 |
 
 T04 e T06 divididas; T19 espera o mascote/quadro do Marcello; o contrato dos eventos já está fechado na D08.
