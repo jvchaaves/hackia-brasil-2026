@@ -2,20 +2,23 @@
 
 Remotion + ffmpeg, fiel a `docs/VIDEO-ROTEIRO.md` (mais 3 trechos pedidos: Meet, progresso/redação e WhatsApp).
 Toda tela vem do produto real em `https://sapio-edu.vercel.app`; as
-legendas são sincronizadas pelos tempos de cada palavra (whisper-1). A voz atual é a `coral` do
-`gpt-4o-mini-tts` em português do Brasil, 25% mais rápida que a 1ª versão (ElevenLabs "Alice", britânica).
+legendas são sincronizadas pelos tempos de cada palavra (whisper-1). A voz atual (v3) é a `marin` do
+`gpt-4o-mini-tts` em português do Brasil, gravada numa tomada só e cortada por frase; cada shot dura
+exatamente o seu trecho de fala, então a narração corre sem buracos entre os cortes. O trecho do
+WhatsApp é uma conversa simulada (revisão da Ana 48 h depois e relatório da semana para a mãe, Paula).
 
 ```bash
 cd docs/video/video-sapio
 npm install
 npm run capturar                                   # clipes e telas do site (public/clips, public/telas)
-set -a; . ~/.hackathon.env; set +a; node scripts/narracao-openai.mjs   # voz atual (OpenAI, pt-BR); SO=10,11 refaz só algumas
+set -a; . ~/.hackathon.env; set +a; node scripts/narracao-continua.mjs  # voz atual (marin, tomada única); TOMADA=x.wav reaproveita uma gravação
+# node scripts/narracao-openai.mjs → v2 (uma chamada por frase, acelerada; SO=10,11 refaz só algumas)
 # npm run narracao  → ElevenLabs (voz brasileira exige plano Creator; a chave atual é free e esgotou a cota)
 npm run render                                     # out/demo-sapio.mp4 → ../demo-sapio.mp4
 npm run studio                                     # pré-visualizar e ajustar
 ```
 
-- `src/roteiro.ts`: textos da narração e a montagem de cada shot (trecho do clipe, velocidade, câmera).
+- `src/falas.ts`: textos da narração. `src/roteiro.ts`: a montagem de cada shot (durações vêm de `public/narracao/tempos.json`) (trecho do clipe, velocidade, câmera).
 - `src/Video.tsx`: câmera (Ken Burns/zoom), cursor nos cliques gravados, legendas, plano JSON, cartão final.
 - `scripts/capturar.mjs`: grava via screencast do DevTools. Não envia o registro da professora nem
   confirma a aula no /marcar (não cria aula, Meet nem bot em produção). `SO=06,09` regrava só alguns.

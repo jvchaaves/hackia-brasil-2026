@@ -4,7 +4,7 @@ import {
   useCurrentFrame, useVideoConfig,
 } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Quicksand";
-import { ATRASO_FALA, DISSOLVE, FPS, NARRACAO, Quadro, SHOTS, Shot } from "./roteiro";
+import { atrasoFala, DISSOLVE, FPS, NARRACAO, Quadro, SHOTS, Shot } from "./roteiro";
 import plano from "../public/plano-meiose.json";
 
 const { fontFamily } = loadFont("normal", { weights: ["500", "700"], subsets: ["latin", "latin-ext"] });
@@ -181,6 +181,100 @@ const ShotMeet: React.FC = () => {
   );
 };
 
+// Depois da aula, pelo WhatsApp (conversa simulada, fiel ao fluxo do worker em whatsapp/):
+// 48 h depois a Ana recebe duas perguntas de checagem do plano; a Paula (mãe, com consentimento) recebe o relatório.
+type Msg = { t: number; de: "tutor" | "eu"; texto: React.ReactNode; hora: string };
+const CONVERSA_ANA: Msg[] = [
+  { t: 0.15, de: "tutor", hora: "18:00", texto: <>Oi, Ana! 🦉 Faz dois dias da aula de <b>Meiose</b>. Bora revisar em 2 perguntas?</> },
+  { t: 0.75, de: "tutor", hora: "18:00", texto: <><b>1)</b> O que são cromossomos homólogos?</> },
+  { t: 1.7, de: "eu", hora: "18:02", texto: <>um veio da mãe e o outro do pai, com os mesmos genes</> },
+  { t: 2.55, de: "tutor", hora: "18:02", texto: <>Isso! ✅ <b>2)</b> Se 2n = 8, quantas células e quantos cromossomos cada uma tem no fim da meiose?</> },
+  { t: 3.5, de: "eu", hora: "18:03", texto: <>4 células, cada uma com 4</> },
+  { t: 4.15, de: "tutor", hora: "18:03", texto: <>Perfeito, acertou as duas! 🎉</> },
+];
+const CONVERSA_PAULA: Msg[] = [
+  { t: 4.9, de: "tutor", hora: "18:10", texto: (
+    <>
+      <b>Relatório da semana da Ana</b> 🦉<br />
+      • 1 aula de reforço: Meiose (Biologia)<br />
+      • Revisão: acertou 2 de 2<br />
+      • Ainda vale reforçar: crossing-over<br />
+      • Próxima aula: Teorema de Pitágoras, qui 19h
+      <div style={{ marginTop: 10, fontSize: 19, color: "#667781" }}>Você autorizou as aulas da Ana. Para revogar, responda “cancelar”.</div>
+    </>
+  ) },
+  { t: 7, de: "eu", hora: "18:12", texto: <>Que ótimo, obrigada! 💙</> },
+];
+
+const Celular: React.FC<{ msgs: Msg[]; titulo: string; legenda: string; destaque: number }> = ({ msgs, titulo, legenda, destaque }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame / fps;
+  const visiveis = msgs.filter((m) => t >= m.t);
+  const proxima = msgs.find((m) => t < m.t && m.de === "tutor" && m.t - t < 0.6);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18, opacity: destaque, transform: `scale(${0.96 + 0.04 * destaque})` }}>
+      <div style={{ fontFamily, fontWeight: 700, fontSize: 30, color: TINTA, display: "flex", alignItems: "center", gap: 12 }}>
+        <span style={{ width: 12, height: 12, borderRadius: 6, background: URUCUM }} />{legenda}
+      </div>
+      <div style={{ width: 470, height: 800, borderRadius: 56, background: "#111", padding: 14, boxShadow: "0 30px 80px rgba(28,39,53,.35)" }}>
+        <div style={{ width: "100%", height: "100%", borderRadius: 44, overflow: "hidden", display: "flex", flexDirection: "column", background: "#EFEAE2", fontFamily: "-apple-system, 'Helvetica Neue', Arial, sans-serif" }}>
+          <div style={{ background: "#008069", padding: "40px 18px 14px", display: "flex", alignItems: "center", gap: 12, color: "#fff" }}>
+            <span style={{ fontSize: 26 }}>‹</span>
+            <div style={{ width: 46, height: 46, borderRadius: 23, background: CREME, overflow: "hidden", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+              <Img src={staticFile("coruja.png")} style={{ width: 44, height: 44 }} />
+            </div>
+            <div>
+              <div style={{ fontSize: 22, fontWeight: 600 }}>{titulo}</div>
+              <div style={{ fontSize: 15, opacity: 0.85 }}>{proxima ? "digitando…" : "online"}</div>
+            </div>
+          </div>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 10, padding: "16px 14px 20px", overflow: "hidden" }}>
+            {visiveis.map((m, k) => {
+              const dt = t - m.t;
+              const entra = interpolate(dt, [0, 0.22], [0, 1], { easing: suave, extrapolateRight: "clamp" });
+              const meu = m.de === "eu";
+              return (
+                <div key={k} style={{
+                  alignSelf: meu ? "flex-end" : "flex-start", maxWidth: "84%", background: meu ? "#D9FDD3" : "#fff",
+                  borderRadius: 14, borderTopRightRadius: meu ? 4 : 14, borderTopLeftRadius: meu ? 14 : 4,
+                  padding: "9px 12px 6px", fontSize: 21, lineHeight: 1.35, color: "#111B21", boxShadow: "0 1px 1px rgba(0,0,0,.12)",
+                  opacity: entra, transform: `translateY(${(1 - entra) * 14}px) scale(${0.94 + 0.06 * entra})`, transformOrigin: meu ? "right bottom" : "left bottom",
+                }}>
+                  {m.texto}
+                  <div style={{ fontSize: 14, color: "#667781", textAlign: "right", marginTop: 2 }}>{m.hora}{meu ? <span style={{ color: "#53BDEB" }}> ✓✓</span> : null}</div>
+                </div>
+              );
+            })}
+            {proxima ? (
+              <div style={{ alignSelf: "flex-start", background: "#fff", borderRadius: 14, padding: "12px 16px", display: "flex", gap: 6 }}>
+                {[0, 1, 2].map((d) => (
+                  <span key={d} style={{ width: 9, height: 9, borderRadius: 5, background: "#8696A0", opacity: 0.4 + 0.6 * Math.abs(Math.sin(t * 6 + d)) }} />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ShotWhatsApp: React.FC = () => {
+  const frame = useCurrentFrame();
+  const t = frame / FPS;
+  // o foco passa da conversa da Ana para a da Paula quando chega o relatório
+  const paraPaula = interpolate(t, [4.4, 5.0], [0, 1], { easing: suave, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ background: "linear-gradient(160deg, #EDF2FF 0%, #F9FBFF 45%, #E8F7F5 75%, #FFF9E7 100%)", alignItems: "center", justifyContent: "flex-start", paddingTop: 70 }}>
+      <div style={{ display: "flex", gap: 140, alignItems: "flex-start" }}>
+        <Celular msgs={CONVERSA_ANA} titulo="Sapio · tutor" legenda="Ana · revisão 2 dias depois" destaque={1 - 0.35 * paraPaula} />
+        <Celular msgs={CONVERSA_PAULA} titulo="Sapio · tutor" legenda="Paula, mãe da Ana · relatório" destaque={0.65 + 0.35 * paraPaula} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 const Final: React.FC = () => {
   const frame = useCurrentFrame();
   const entra = interpolate(frame, [0, 18], [0, 1], { easing: suave, extrapolateRight: "clamp" });
@@ -231,13 +325,13 @@ function trechos(i: number, duracaoShot: number): Trecho[] {
   return grupos.map((g, k) => ({
     texto: g.map((x) => x.p).join(" "),
     ini: g[0].ini,
-    fim: k + 1 < grupos.length ? grupos[k + 1][0].ini : Math.min(fimFala + 0.6, duracaoShot - ATRASO_FALA),
+    fim: k + 1 < grupos.length ? grupos[k + 1][0].ini : Math.min(fimFala + 0.6, duracaoShot - atrasoFala(i)),
   }));
 }
 
 const Legenda: React.FC<{ i: number; duracao: number }> = ({ i, duracao }) => {
   const frame = useCurrentFrame();
-  const t = frame / FPS - ATRASO_FALA;
+  const t = frame / FPS - atrasoFala(i);
   const trecho = trechos(i, duracao).find((x) => t >= x.ini - 0.05 && t < x.fim);
   if (!trecho) return null;
   return (
@@ -278,11 +372,11 @@ export const DemoSapio: React.FC = () => {
         return (
           <Sequence key={i} from={INICIOS[i]} durationInFrames={Math.min(dur, durationInFrames - INICIOS[i])} name={`shot ${i + 1}`}>
             <Fade duracao={dur} primeiro={i === 0}>
-              {s.tipo === "clip" ? <ShotClip s={s} /> : s.tipo === "tela" ? <ShotTela s={s} /> : s.tipo === "plano" ? <ShotPlano duracao={s.duracao} /> : s.tipo === "meet" ? <ShotMeet /> : <Final />}
+              {s.tipo === "clip" ? <ShotClip s={s} /> : s.tipo === "tela" ? <ShotTela s={s} /> : s.tipo === "plano" ? <ShotPlano duracao={s.duracao} /> : s.tipo === "meet" ? <ShotMeet /> : s.tipo === "whatsapp" ? <ShotWhatsApp /> : <Final />}
               {s.fase ? <SeloFase fase={s.fase} /> : null}
               <Legenda i={i} duracao={s.duracao} />
             </Fade>
-            <Sequence from={quadros(ATRASO_FALA)}>
+            <Sequence from={quadros(atrasoFala(i))}>
               <Audio src={staticFile(`narracao/${String(i + 1).padStart(2, "0")}.mp3`)} />
             </Sequence>
           </Sequence>

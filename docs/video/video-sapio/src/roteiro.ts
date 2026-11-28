@@ -1,22 +1,9 @@
+import TEMPOS from "../public/narracao/tempos.json";
+
 // T49 · Roteiro do vídeo (docs/VIDEO-ROTEIRO.md): textos da coluna "Narração" e a montagem de cada shot.
 // Toda imagem vem do produto real: public/clips/*.mp4 e public/telas/*.png (scripts/capturar.mjs).
 
-export const NARRACAO = [
-  "A Prof. Rita registra o que ensinou em sala: meiose, no segundo ano.",
-  "A Ana, aluna dela, não entendeu a matéria. Ela entra no Sapio.",
-  "Ela marca um reforço. O tutor já sugere o tema, porque conhece o cronograma da escola.",
-  "Na hora, o tutor prepara a aula com o livro e o cronograma — e já deixa o Meet pronto.",
-  "O plano tem ponte com a escola, explicação em blocos e desenho previsto.",
-  "Durante a aula, o tutor entra no Meet, fala por voz e desenha neste quadro, no ritmo da fala.",
-  "Depois da aula, chega o material: tópicos com o momento exato da fala, resumo ligado ao livro…",
-  "…slides com os mesmos desenhos do quadro…",
-  "…e ela conversa com a aula. O tutor responde com o que foi dito e mostra quando foi dito.",
-  "Em Meu progresso, a Ana vê o que já domina e onde ainda trava.",
-  "E treina redação: o Sapio corrige nas cinco competências do ENEM.",
-  "E a Prof. Rita vê no painel o que a turma perguntou ao tutor — o que travou depois da aula dela.",
-  "Pelo WhatsApp, a Ana recebe revisão dois dias depois e o responsável acompanha tudo, com consentimento.",
-  "Não é um chatbot: é um tutor que trabalha antes, durante e depois da aula.",
-];
+export { NARRACAO } from "./falas";
 
 /** Ponto de foco (px de 1920×1080) e zoom num instante do shot (segundos). */
 export type Quadro = { t: number; x: number; y: number; zoom: number };
@@ -26,13 +13,14 @@ export type Shot =
   | { tipo: "tela"; arquivo: string; duracao: number; camera: Quadro[]; fase: Fase }
   | { tipo: "plano"; duracao: number; fase: Fase }
   | { tipo: "meet"; duracao: number; fase: Fase }
+  | { tipo: "whatsapp"; duracao: number; fase: Fase }
   | { tipo: "final"; duracao: number; fase: null };
 
 export type Fase = "Antes da aula" | "Durante a aula" | "Depois da aula";
 
 const C = (t: number, x: number, y: number, zoom: number): Quadro => ({ t, x, y, zoom });
 
-export const SHOTS: Shot[] = [
+const BASE: Shot[] = [
   // 1 · Prof. Rita: entrar → turma → registrar assunto (o envio não é feito na gravação)
   { tipo: "clip", arquivo: "01-professor", inicio: 0.6, taxa: 2.2, duracao: 6, fase: "Antes da aula",
     camera: [C(0, 960, 540, 1.2), C(2.2, 960, 540, 1.3), C(4.4, 940, 620, 1.35), C(7.2, 900, 680, 1.4)] },
@@ -67,15 +55,40 @@ export const SHOTS: Shot[] = [
   // 10 · Painel da Prof. Rita
   { tipo: "clip", arquivo: "10-painel", inicio: 0.4, taxa: 1.1, duracao: 7, fase: "Depois da aula",
     camera: [C(0, 960, 540, 1.05), C(2, 960, 520, 1.15), C(7.6, 960, 560, 1.22)] },
-  // 11 · Responsável
-  { tipo: "tela", arquivo: "11-responsavel.png", duracao: 7.2, fase: "Depois da aula",
-    camera: [C(0, 960, 360, 1.25), C(7.2, 960, 200, 1.6)] },
+  // 11 · WhatsApp: revisão da Ana (48 h depois) e resumo de domingo da responsável (conversa simulada)
+  { tipo: "whatsapp", duracao: 9, fase: "Depois da aula" },
   // 12 · Cartão final
   { tipo: "final", duracao: 5.4, fase: null },
 ];
 
 export const FPS = 30;
-/** Sobreposição entre shots (dissolve curto), em quadros. */
-export const DISSOLVE = 8;
-/** Atraso da narração em relação ao início do shot (s). */
-export const ATRASO_FALA = 0.35;
+/** Sobreposição entre shots (dissolve), em quadros. */
+export const DISSOLVE = 12;
+/** Respiro no começo do vídeo e o cartão final segurando depois da última fala (s). */
+const ENTRADA = 0.4, SEGURA_FINAL = 1.6;
+/** Atraso da narração em relação ao início do shot (s): só no 1º; depois a fala é contínua entre os shots. */
+export const atrasoFala = (i: number) => (i === 0 ? ENTRADA : 0);
+
+// Duração de cada trecho da tomada única (scripts/narracao-continua.mjs).
+// Duração real de cada clipe (s), para nunca pedir quadro além do fim.
+const CLIPES: Record<string, number> = {
+  "01-professor": 16.2, "02-entrar": 5.8, "03-marcar": 10.6, "07-aula": 12.9, "08-slides": 10,
+  "09-conversa": 21.1, "10-painel": 11.1, "13-progresso": 6.8, "14-redacao": 6.6,
+};
+
+/**
+ * Cada shot dura exatamente o seu trecho de fala + o dissolve; assim o áudio de um shot termina
+ * onde o do próximo começa e não sobra silêncio entre os cortes. A câmera escala junto.
+ */
+export const SHOTS: Shot[] = BASE.map((s, i) => {
+  const fala = (TEMPOS as number[])[i] ?? s.duracao;
+  const duracao = fala + DISSOLVE / FPS + (i === BASE.length - 1 ? SEGURA_FINAL : 0) + (i === 0 ? ENTRADA : 0);
+  if (s.tipo === "clip") {
+    const k = duracao / s.duracao;
+    const camera = s.camera.map((c) => ({ ...c, t: c.t * k }));
+    const taxa = Math.min(s.taxa, (CLIPES[s.arquivo] - s.inicio - 0.1) / duracao);
+    return { ...s, duracao, camera, taxa };
+  }
+  if (s.tipo === "tela") return { ...s, duracao, camera: s.camera.map((c) => ({ ...c, t: c.t * (duracao / s.duracao) })) };
+  return { ...s, duracao };
+});

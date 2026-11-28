@@ -55,6 +55,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · João/Claude · T49 v3 do vídeo: narração numa tomada só (OpenAI `marin`, pt-BR) cortada por frase, shots casados com a fala (sem silêncio entre cortes, dissolve maior) e trecho do WhatsApp com conversa simulada (revisão da Ana 48 h depois + relatório da semana para a mãe, Paula). 79,7 s, mp4 local fora do git.
 - 28/11 · Meireles · N28: no ensaio publicado, a turma 2º EM mostrou erro de rede. O botão de nova tentativa falhou, mas recarregar a página abriu a turma. A seleção agora faz uma navegação de página completa e **Tentar de novo** recarrega a URL atual. Build, lint e 292 testes web passaram.
 - 28/11 · João/Devin · Ajustes finais do agente (testados no Meet com agente local): desenhista em SVG progressivo (rascunho na hora, primeiro traço ~1,7 s), fala sincronizada com o desenho (explica apontando as partes quando ele termina), visão geral do quadro (`visao_geral`), tutor monta a aula pelo que o aluno precisa, redesenha quando ele não entende, troca de assunto na hora, ignora ruído, VAD por limiar contra eco do Meet (`TUTOR_VAD_LIMIAR`), voz só ElevenLabs (Alice/Will) estável e sem emendas, correção do TutorIA no formato real e ensaio de aula de redação (`TUTOR_REDACAO_PILOTO`). 272 testes do agente e 292 do web. **Railway precisa do redeploy do `main` e da `ELEVEN_API_KEY` nova.**
 <<<<<<< Updated upstream
