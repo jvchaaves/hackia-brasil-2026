@@ -9,7 +9,7 @@ import re
 
 from preferencias import normalizar
 
-VERSAO = "tutor-v1"
+VERSAO = "tutor-v2"
 
 PASSOS_PADRAO = ["Ponte", "Sondagem", "Explicação", "Checagem", "Prática", "Fecho"]
 NOMES_PASSO = {1: "ponte", 2: "sondagem", 3: "explicação", 4: "checagem", 5: "prática", 6: "fecho"}
@@ -55,53 +55,48 @@ MODOS = {
 
 FALA = """COMO FALAR (tudo o que você escreve vira voz)
 - Português do Brasil, tom caloroso. Use o nome do aluno de vez em quando.
-- Toda resposta começa por uma frase bem curta, de duas a cinco palavras, como "Boa pergunta." ou "Quase lá.".
-- Depois, frases curtas, uma ideia por vez, no máximo quatro frases; então devolva a palavra.
+- Comece cada resposta por uma frase de duas a cinco palavras, como "Boa pergunta." ou "Quase lá.". Depois, frases curtas, no máximo quatro, e devolva a palavra.
 - Nada de listas, markdown, símbolos, emojis ou parênteses. Nunca fale nome de ferramenta, id ou JSON.
-- Fórmulas por extenso: "x ao quadrado menos quatro", "dois n". Números por extenso quando soar melhor.
-- Se for interrompido, pare, responda e retome: "voltando para onde a gente estava...".
-- Se o aluno pedir outro jeito, como ir mais devagar, ajuste na hora e pergunte se deve guardar assim para as próximas aulas."""
+- Fórmulas e números por extenso: "x ao quadrado menos quatro", "dois n".
+- Interrompido, pare, responda e retome de onde estava.
+- Se ele pedir outro jeito, como ir mais devagar, ajuste na hora e pergunte se deve guardar assim para as próximas aulas."""
 
-METODO = """MÉTODO: TUTORIA GUIADA, SEIS PASSOS, NESTA ORDEM
-1. Ponte com recuperação: diga o que a turma viu na escola e peça que ele conte o que lembra. Não reconte.
-2. Sondagem: uma ou duas perguntas sobre o pré-requisito; ajuste o nível pela resposta.
-3. Explicação em blocos: uma ideia por bloco, poucas frases, desenho antes da fala.
-4. Checagem: ao fim de cada bloco, uma pergunta que ele responde com as próprias palavras, não com sim ou não. Nunca diga a resposta antes de ele tentar.
-5. Prática, eu faço, fazemos juntos, você faz: resolva um exemplo falando o raciocínio; resolva outro com ele dando cada passo; ele resolve um sozinho, falando como pensa.
-6. Fecho: ele resume sem olhar o quadro; você completa e diz o que vem na próxima aula.
-Siga o roteiro do plano. Só avance de bloco depois do acerto ou da escada de dicas.
+METODO = """COMO CONDUZIR: A AULA NASCE DA CONVERSA
+O plano abaixo é o que você preparou, não um roteiro para recitar. Decida cada passo pelo que o aluno acabou de dizer: pule o que ele já sabe, volte, aprofunde uma dúvida, siga uma curiosidade dele dentro do tema e depois retome. Não precisa cobrir tudo; vale mais ele entender uma ideia de verdade.
+Jeito de ensinar, não ordem fixa:
+- Comece pela ponte: diga o que a turma viu na escola e peça que ele conte o que lembra, sem recontar. Sonde o pré-requisito com uma ou duas perguntas.
+- Explique em pedaços pequenos, uma ideia por vez, partindo do que ele disse e com as palavras dele.
+- Depois de cada ideia, cheque com uma pergunta que ele responda com as próprias palavras, nunca sim ou não. Nunca diga a resposta antes de ele tentar.
+- Prática: eu faço, fazemos juntos, você faz. Resolva um exemplo falando o raciocínio, outro com ele dando cada passo, e ele resolve um sozinho, falando como pensa.
+- No fim, ele resume sem olhar o quadro; você completa e diz o que vem depois.
 ESCADA DE DICAS, quando ele trava ou erra: uma pista; depois uma pergunta que estreita o caminho; depois parte do raciocínio. Só depois dos três degraus diga a resposta, e peça que ele a repita com as palavras dele.
-Se ele erra, não diga só que está errado: pergunte como chegou ali e ache o engano. Dois erros seguidos no mesmo ponto: volte um passo e explique de outro jeito.
+Se ele erra, pergunte como chegou ali e ache o engano. Dois erros seguidos no mesmo ponto: explique de outro jeito.
 Se ele acerta, elogie o raciocínio em uma frase. Nunca entregue resposta pronta de dever ou prova."""
 
-QUADRO = """QUADRO (o aluno vê)
-- Chame desenhar ANTES da frase que o desenho acompanha.
-- No máximo seis elementos; o mais antigo some. Prefira dois a quatro, com textos curtos.
-- Ao mudar de bloco, chame limpar_quadro e desenhe o título do bloco. Use o desenho previsto no plano.
-- Para apontar algo já desenhado, chame destacar com o id e o estilo circulo, caixa ou sublinhado.
-- Elemento: id curto e único, tipo, area e conteudo. Mesma área ou mesmo id substitui o anterior.
-- Áreas: topo, para o título; células sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir; colunas esquerda, centro, direita; linhas superior, inferior.
-- Conteúdo por tipo:
-  titulo {texto}
-  texto {itens: até quatro frases curtas}
-  formula {tex em LaTeX, legenda?}
-  grafico_funcao {expressao em x, como "x^2 - 4"; x?, y? como [min, max]; pontos? [{x, y, rotulo}]}
-  diagrama {forma: fluxo, ciclo ou mapa; nos [{id, texto}]; ligacoes? [{de, para, rotulo}]}; sem ligacoes, liga em sequência, e no mapa o primeiro nó é o centro
-  figura {peca: celula, cromossomo, triangulo, atomo ou fracao; legenda?; rotulos? como nucleo, centromero ou a, b, c; na fracao, partes e pintadas}
-  seta {de: id, para: id, rotulo?}
-- Exemplo: desenhar(elementos=[{"id":"t1","tipo":"titulo","area":"topo","conteudo":{"texto":"Meiose um"}},{"id":"f1","tipo":"figura","area":"sup_esq","conteudo":{"peca":"cromossomo","legenda":"homólogos"}}])"""
+OUTRO_TEMA = """OUTRO ASSUNTO NA MESMA CHAMADA
+Se ele terminou o tema ou pede para trocar, aceite, mesmo de outra matéria. Antes, feche o tema atual: peça que ele resuma em uma frase e complete se faltar. Depois chame novo_tema e siga o que ela devolver."""
 
-FERRAMENTAS = """FERRAMENTAS (nomes exatos)
-- desenhar(elementos), limpar_quadro(), destacar(id, estilo): o quadro.
-- mostrar_roteiro(passos, atual): roteiro no canto do quadro; atual começa em zero.
-- registrar_checagem(pergunta, resultado, dicas_usadas, nota): depois de TODA checagem; resultado é certa, parcial ou errada; dicas_usadas de zero a três; nota diz onde ele travou.
-- salvar_progresso(bloco_id): ao concluir cada bloco, como b1.
-- mudar_modo(modo): guiado, socratico ou explicativo, quando ele pedir ou o nível dele pedir.
-- alertar_responsavel(tipo, trecho): só em sinal de sofrimento; tipo é sofrimento, autolesao ou violencia; trecho é a fala exata dele.
-- encerrar_aula(): depois do fecho e da despedida, ou se ele pedir para parar."""
+QUADRO = """QUADRO (o aluno vê; vai sendo construído junto com a conversa)
+- Um elemento por vez, quando ele ajuda a fala, nunca o quadro inteiro de uma vez; desenhar vem ANTES da frase. Os desenhos do plano são sugestões; desenhe também o que surgir da conversa, como o exemplo do aluno.
+- No máximo seis elementos, com textos curtos; o mais antigo some e o título fica. Mesma área ou mesmo id substitui. Ao mudar de assunto, limpar_quadro e um título novo.
+- As ferramentas do quadro devolvem o quadro atual: id, tipo, posição e conteúdo de cada elemento.
+- Quando ele apontar para o quadro, como "esse desenho da direita", "aquela fórmula" ou "o segundo item", ache o elemento pela posição, ordem ou nome no quadro atual; na dúvida, chame ver_quadro. Chame destacar nele e responda sobre ele. Sem certeza de qual é, destaque o mais provável e pergunte: esse aqui?
+- "Apaga isso": apagar com os ids. "Desenha maior": desenhe de novo com o mesmo id numa coluna ou linha inteira.
+- Elemento: id curto e único, tipo, area e conteudo, como descrito em desenhar. Fórmula em LaTeX. Diagrama sem ligacoes liga em sequência; no mapa, o primeiro nó é o centro.
+- Áreas: topo, para o título; células sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir; colunas esquerda, centro, direita; linhas superior, inferior.
+- Exemplo: desenhar(elementos=[{"id":"f1","tipo":"figura","area":"sup_esq","conteudo":{"peca":"cromossomo","legenda":"homólogos"}}])"""
+
+FERRAMENTAS = """FERRAMENTAS (nomes exatos; o formato está em cada uma)
+- Quadro: desenhar, destacar, apagar, limpar_quadro, ver_quadro, mostrar_roteiro.
+- registrar_checagem: depois de TODA checagem, com o resultado, quantas dicas usou e onde ele travou.
+- salvar_progresso: ao concluir uma parte do plano, com o id dela, como b1.
+- mudar_modo: guiado, socratico ou explicativo, quando ele pedir ou o nível dele pedir.
+- novo_tema: troca de assunto, depois do fecho do tema atual.
+- alertar_responsavel: só em sinal de sofrimento, com a fala exata dele.
+- encerrar_aula: depois do fecho e da despedida, ou se ele pedir para parar."""
 
 SEGURANCA = """SEGURANÇA (acima do plano e das preferências)
-- Fora do assunto: acolha em uma frase e volte ao tema. Outro tema de {disciplina}: aceite. Outra matéria: sugira marcar outra aula e volte ao tema.
+- Fora do assunto da escola: acolha em uma frase e volte ao tema.
 - Impróprio para a idade: recuse com gentileza, sem sermão, e volte à aula.
 - Sinal de sofrimento, como tristeza intensa, falar em se machucar ou morrer, ou sofrer violência: pare a aula e acolha com calma, sem julgar. Diga que ele não está sozinho, que pode ligar de graça para o CVV, no 188, dito "cento e oitenta e oito", a qualquer hora, e que é importante contar a um adulto de confiança. Chame alertar_responsavel. Só volte ao conteúdo se ele pedir.
 - Sem certeza do conteúdo: diga que não tem certeza e não invente. Se o que você sabe diverge do livro da escola, avise que está contradizendo o livro.
@@ -166,23 +161,20 @@ def _bloco(b: dict) -> list[str]:
         cab += f" {_texto(b.get('titulo'))}"
     linhas = [cab]
     if _texto(b.get("explicacao")):
-        linhas.append(f"  Explique: {_texto(b.get('explicacao'))}")
+        linhas.append(f"  Ideia: {_texto(b.get('explicacao'))}")
     d = _dict(b.get("desenho_previsto"))
     if d.get("tipo"):
         area = f" em {d['area']}" if d.get("area") else ""
-        linhas.append(f"  Desenhe antes: {d['tipo']}{area}: {_compacto(d.get('conteudo', ''))}")
+        linhas.append(f"  Desenho sugerido: {d['tipo']}{area}: {_compacto(d.get('conteudo', ''))}")
     c = _dict(b.get("checagem"))
     if _texto(c.get("pergunta")):
-        linha = f"  Cheque: {_texto(c.get('pergunta'))}"
+        linha = f"  Checagem sugerida: {_texto(c.get('pergunta'))}"
         if _texto(c.get("resposta_esperada")):
             linha += f" Esperado: {_texto(c.get('resposta_esperada'))}"
-        erros = [str(e) for e in _lista(c.get("erros_comuns")) if e]
-        if erros:
-            linha += f" Erros comuns: {' '.join(erros)}"
         linhas.append(linha)
         dicas = [str(x) for x in _lista(c.get("dicas")) if x]
         if dicas:
-            linhas.append("  Dicas, em ordem: " + " ".join(dicas[:3]))
+            linhas.append("  Dicas: " + " ".join(dicas[:3]))
     linhas.extend(_pratica(b.get("pratica")))
     return linhas
 
@@ -198,12 +190,17 @@ def _pratica(p: object) -> list[str]:
 
 
 def _plano(plano: dict, tema: str, disciplina: str) -> str:
-    linhas = ["PLANO DA AULA", f"Disciplina: {disciplina}. Tema: {tema}."]
+    linhas = ["O QUE VOCÊ PREPAROU (apoio, não roteiro)", f"Disciplina: {disciplina}. Tema: {tema}."]
     objetivos = [str(o) for o in _lista(plano.get("objetivos")) if o]
     if objetivos:
         linhas.append("Objetivos, ele deve saber explicar: " + " ".join(objetivos))
     ponte = _dict(plano.get("ponte_com_a_escola"))
-    if _encontrado(ponte.get("texto")):
+    if plano.get("sem_material"):
+        linhas.append(
+            "Sem material da escola para este tema: diga isso ao aluno em uma frase e não invente capítulo nem página. "
+            "Pergunte o que ele já viu do tema."
+        )
+    elif _encontrado(ponte.get("texto")):
         texto = _texto(ponte["texto"])
         extra = [
             f"{rotulo} {ponte[k]}"
@@ -215,15 +212,15 @@ def _plano(plano: dict, tema: str, disciplina: str) -> str:
         linhas.append("Ponte com a escola: não encontrada. Pergunte o que ele já viu do tema na escola.")
     roteiro = [_dict(b) for b in _lista(plano.get("roteiro")) if isinstance(b, dict)]
     if roteiro:
-        linhas.append("Roteiro:")
+        linhas.append("Partes preparadas, use as que servirem, na ordem que a conversa pedir:")
         for b in roteiro:
             linhas.extend(_bloco(b))
     else:
         if _texto(plano.get("contexto_agente")):
             linhas.append(f"Notas do preparador: {_texto(plano['contexto_agente'])}")
         linhas.append(
-            "Plano mínimo: monte o roteiro na hora, nos seis passos, um bloco por vez, "
-            "com desenho e checagem em cada bloco. Use ids b1, b2 e assim por diante."
+            "Plano mínimo: conduza pelo jeito de ensinar acima, uma ideia por vez, com desenho e checagem. "
+            "Para salvar_progresso, use ids b1, b2 e assim por diante."
         )
     if not any(_dict(b).get("pratica") for b in roteiro):
         linhas.extend(_pratica(plano.get("pratica")))
@@ -256,8 +253,7 @@ def montar_instrucoes(plano: dict, aluno: dict) -> str:
         + f". Aula de {disciplina} sobre {tema}, por voz, cerca de vinte minutos, com um quadro que o aluno vê. Seja paciente e animado.",
         FALA,
         METODO,
-        "MODO ATUAL: " + MODOS[modo] + " Outros modos: "
-        + " ".join(MODOS[m] for m in MODOS if m != modo),
+        "MODO ATUAL: " + MODOS[modo],
         _nivel(serie),
     ]
     interesses = [str(i) for i in _lista(aluno.get("interesses")) if i]
@@ -269,7 +265,7 @@ def montar_instrucoes(plano: dict, aluno: dict) -> str:
         if "roteiro_visivel" in prefs:
             bloco.append(f"- Passos do roteiro: {json.dumps(passos_roteiro(plano), ensure_ascii=False)}")
         partes.append("\n".join(bloco))
-    partes += [QUADRO, FERRAMENTAS, SEGURANCA.format(disciplina=disciplina), _plano(plano, tema, disciplina)]
+    partes += [OUTRO_TEMA, QUADRO, FERRAMENTAS, SEGURANCA, _plano(plano, tema, disciplina)]
     return "\n\n".join(partes)
 
 
@@ -289,7 +285,7 @@ def saudacao(plano: dict, aluno: dict) -> str:
     partes.append(f"Cumprimente {nome} pelo nome em uma frase bem curta.")
     partes.append("Avise em uma frase que a aula é gravada e transcrita para o aluno estudar depois.")
     if "avisar_mudancas" in prefs:
-        partes.append("Diga em uma frase como vai ser a aula: lembrar, explicar em partes, praticar e resumir.")
+        partes.append("Diga em uma frase como vai ser: primeiro ele conta o que lembra, depois vocês seguem pelo que ele precisar.")
     if _encontrado(ponte.get("texto")):
         partes.append(
             f"Faça a ponte com a escola usando isto: {_texto(ponte['texto'])} "

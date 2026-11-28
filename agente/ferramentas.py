@@ -7,6 +7,10 @@ from typing import Any
 
 from livekit.agents import Agent, ToolError, function_tool
 
+from quadro_estado import Quadro
+from tutor_prompt import PASSOS_PADRAO, montar_instrucoes
+from voz import papel
+
 log = logging.getLogger("tutor.ferramentas")
 
 AREAS = {
@@ -28,6 +32,7 @@ OBRIGATORIOS = {
 }
 RESULTADOS = {"certa", "parcial", "errada"}
 MODOS = {"guiado", "socratico", "explicativo"}
+ATRASO_REPUBLICAR = 0.5
 
 _arquivo_aula: Path | None = None
 
@@ -139,12 +144,44 @@ class Tutor(Agent):
         self.aluno = aluno or {}
         self.inicio = time.time()
         self.encerrando = False
+        self.espelho = Quadro()
         self._estado_mascote: str | None = None
 
     def _mascote(self, estado: str) -> None:
         if estado != self._estado_mascote:
             self._estado_mascote = estado
             self.canal.mascote(estado)
+
+    def _no_quadro(self, evento: dict) -> str:
+        self.espelho.aplicar(self.canal.quadro(evento))
+        return self.espelho.resumo()
+
+    def republicar_quadro(self) -> None:
+        self.canal.quadro(self.espelho.estado_completo())
+
+    def quadro_entrou(self, participante: Any, mudou: dict | None = None) -> bool:
+        """Agenda o estado_completo quando a página do quadro entra, reconecta ou ganha o papel."""
+        if papel(participante) != "quadro" or (mudou is not None and "papel" not in mudou):
+            return False
+        try:
+            asyncio.get_running_loop().call_later(ATRASO_REPUBLICAR, self.republicar_quadro)
+        except RuntimeError:
+            self.republicar_quadro()
+        return True
+
+    def _atualizar_instrucoes(self) -> None:
+        async def atualizar() -> None:
+            try:
+                await self.update_instructions(montar_instrucoes(self.plano, self.aluno))
+            except Exception as e:
+                log.debug("instruções não atualizadas: %s", e)
+
+        try:
+            tarefa = asyncio.get_running_loop().create_task(atualizar())
+        except RuntimeError:
+            return
+        self.canal._tarefas.add(tarefa)
+        tarefa.add_done_callback(self.canal._tarefas.discard)
 
     async def on_enter(self) -> None:
         self.session.on("user_state_changed", self._usuario_mudou)
@@ -171,25 +208,40 @@ class Tutor(Agent):
         """Desenha no quadro. Chame ANTES de falar a frase que o desenho acompanha.
 
         Args:
-            elementos: lista de {id, tipo, conteudo, area?}. tipo e conteudo: titulo {texto} · texto {itens: até 4 frases curtas} · formula {tex, legenda?} · grafico_funcao {expressao: "x^2 - 4", x?: [min,max], y?: [min,max], pontos?: [{x,y,rotulo?}]} · diagrama {forma: fluxo|ciclo|mapa, nos: [{id,texto}], ligacoes?: [{de,para,rotulo?}]} · figura {peca: celula|cromossomo|triangulo|atomo|fracao, rotulos?, legenda?, partes?, pintadas?} · seta {de: id, para: id, rotulo?} · destaque {alvo: id, estilo?: circulo|caixa|sublinhado}. area (opcional): topo, sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir, esquerda, centro, direita, superior, inferior. Mesmo id substitui o elemento.
+            elementos: lista de {id, tipo, conteudo, area?}, de preferência um só. tipo e conteudo: titulo {texto} · texto {itens: até 4 frases curtas} · formula {tex, legenda?} · grafico_funcao {expressao: "x^2 - 4", x?: [min,max], y?: [min,max], pontos?: [{x,y,rotulo?}]} · diagrama {forma: fluxo|ciclo|mapa, nos: [{id,texto}], ligacoes?: [{de,para,rotulo?}]} · figura {peca: celula|cromossomo|triangulo|atomo|fracao, rotulos?, legenda?, partes?, pintadas?} · seta {de: id, para: id, rotulo?} · destaque {alvo: id, estilo?: circulo|caixa|sublinhado}. area (opcional): topo, sup_esq, sup_centro, sup_dir, inf_esq, inf_centro, inf_dir, esquerda, centro, direita, superior, inferior. Mesmo id substitui o elemento.
         """
         if not isinstance(elementos, list) or not elementos:
             raise ToolError("desenhar precisa de pelo menos um elemento")
         for el in elementos:
             if erro := validar_elemento(el):
                 raise ToolError(f"desenho inválido: {erro}")
-        self.canal.quadro({"tipo": "desenhar", "elementos": [limpar_elemento(el) for el in elementos]})
-        return "desenhado"
+        return "desenhado. " + self._no_quadro({"tipo": "desenhar", "elementos": [limpar_elemento(el) for el in elementos]})
 
     @function_tool
     async def limpar_quadro(self) -> str:
-        """Apaga tudo do quadro, ao mudar de bloco."""
-        self.canal.quadro({"tipo": "limpar_quadro"})
-        return "quadro limpo"
+        """Apaga tudo do quadro, ao mudar de assunto."""
+        return "quadro limpo. " + self._no_quadro({"tipo": "limpar_quadro"})
+
+    @function_tool
+    async def ver_quadro(self) -> str:
+        """Mostra o que está no quadro agora: id, tipo, posição e conteúdo de cada elemento. Use quando o aluno apontar para algo do quadro."""
+        return self.espelho.resumo()
+
+    @function_tool
+    async def apagar(self, ids: list[str]) -> str:
+        """Apaga do quadro só os elementos indicados.
+
+        Args:
+            ids: ids dos elementos a apagar.
+        """
+        existentes = [i for i in ids if isinstance(i, str) and i in self.espelho.ids()] if isinstance(ids, list) else []
+        if not existentes:
+            raise ToolError("nenhum desses ids está no quadro. " + self.espelho.resumo())
+        return "apagado. " + self._no_quadro({"tipo": "remover", "ids": existentes})
 
     @function_tool
     async def destacar(self, id: str, estilo: str | None = None) -> str:
-        """Destaca um elemento já desenhado.
+        """Destaca um elemento já desenhado, para apontar para ele enquanto fala.
 
         Args:
             id: id do elemento.
@@ -199,11 +251,12 @@ class Tutor(Agent):
             raise ToolError("informe o id do elemento")
         if estilo is not None and estilo not in ESTILOS:
             raise ToolError("estilo deve ser circulo, caixa ou sublinhado")
+        if id not in self.espelho.ids():
+            raise ToolError(f"{id} não está no quadro. " + self.espelho.resumo())
         evento = {"tipo": "destacar", "id": id}
         if estilo:
             evento["estilo"] = estilo
-        self.canal.quadro(evento)
-        return "destacado"
+        return "destacado. " + self._no_quadro(evento)
 
     @function_tool
     async def mostrar_roteiro(self, passos: list[str], atual: int) -> str:
@@ -217,8 +270,7 @@ class Tutor(Agent):
             raise ToolError("passos deve ser lista de textos curtos")
         if not 0 <= atual < len(passos):
             raise ToolError(f"atual deve estar entre 0 e {len(passos) - 1}")
-        self.canal.quadro({"tipo": "roteiro", "passos": passos, "atual": atual})
-        return "roteiro atualizado"
+        return "roteiro atualizado. " + self._no_quadro({"tipo": "roteiro", "passos": passos, "atual": atual})
 
     @function_tool
     async def registrar_checagem(self, pergunta: str, resultado: str, dicas_usadas: int, nota: str = "") -> str:
@@ -264,15 +316,38 @@ class Tutor(Agent):
             raise ToolError("modo deve ser guiado, socratico ou explicativo")
         self.aluno["modo"] = modo
         registrar({"evento": "modo", "modo": modo})
-        try:
-            from tutor_prompt import montar_instrucoes
-
-            tarefa = asyncio.get_running_loop().create_task(self.update_instructions(montar_instrucoes(self.plano, self.aluno)))
-            self.canal._tarefas.add(tarefa)
-            tarefa.add_done_callback(self.canal._tarefas.discard)
-        except Exception as e:
-            log.debug("instruções não atualizadas: %s", e)
+        self._atualizar_instrucoes()
         return f"modo {modo} a partir de agora"
+
+    @function_tool
+    async def novo_tema(self, disciplina: str, tema: str) -> str:
+        """Troca para outro assunto na mesma chamada, de qualquer matéria. Antes, feche o tema atual com o resumo do aluno.
+
+        Args:
+            disciplina: matéria do novo tema, como Matemática.
+            tema: o novo assunto, como frações.
+        """
+        disciplina, tema = (disciplina or "").strip(), (tema or "").strip()
+        if not disciplina or not tema:
+            raise ToolError("informe a disciplina e o tema")
+        registrar({"evento": "novo_tema", "disciplina": disciplina, "tema": tema, "instante_s": round(time.time() - self.inicio)})
+        self.espelho = Quadro()
+        self.republicar_quadro()
+        self.plano = {
+            "tema": tema, "disciplina": disciplina, "sem_material": True,
+            **{k: self.plano[k] for k in ("serie", "preferencias", "modo") if k in self.plano},
+        }
+        self._atualizar_instrucoes()
+        prefs = self.aluno.get("preferencias")
+        roteiro = ""
+        if "roteiro_visivel" in (prefs if prefs is not None else self.plano.get("preferencias") or []):
+            roteiro = f" Chame mostrar_roteiro com passos {json.dumps(PASSOS_PADRAO, ensure_ascii=False)} e atual 1."
+        return (
+            f"Tema agora: {tema}, de {disciplina}. Quadro e roteiro limpos."
+            " Para este tema você não tem o material da escola: diga isso ao aluno em uma frase e não invente capítulo nem página."
+            f" Recomece o método pela sondagem: pergunte o que ele já sabe de {tema} e parta da resposta, uma ideia por vez, com desenho e checagem."
+            + roteiro
+        )
 
     @function_tool
     async def alertar_responsavel(self, tipo: str, trecho: str) -> str:

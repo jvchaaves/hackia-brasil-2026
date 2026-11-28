@@ -61,6 +61,14 @@ def ligar_ouvinte(ctx: agents.JobContext, session: AgentSession, atual: str | No
     religar()
 
 
+def ligar_quadro(ctx: agents.JobContext, agente: Tutor) -> None:
+    """Republica o quadro inteiro (estado_completo, D15) quando a página do quadro entra ou reconecta."""
+    ctx.room.on("participant_connected", agente.quadro_entrou)
+    ctx.room.on("participant_attributes_changed", lambda mudou, p: agente.quadro_entrou(p, mudou))
+    for p in list(ctx.room.remote_participants.values()):
+        agente.quadro_entrou(p)
+
+
 server = AgentServer()
 
 
@@ -93,6 +101,7 @@ async def tutor(ctx: agents.JobContext):
     await session.start(room=ctx.room, agent=agente, **opcoes)
     if not console:
         ligar_ouvinte(ctx, session, alvo)
+        ligar_quadro(ctx, agente)
     await session.generate_reply(instructions=saudacao(plano, aluno))
 
 

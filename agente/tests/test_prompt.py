@@ -22,8 +22,8 @@ CHAVES_CONTEUDO = {
     "seta": {"de", "para", "rotulo"},
     "destaque": {"alvo", "estilo"},
 }
-FERRAMENTAS = ["desenhar", "limpar_quadro", "destacar", "mostrar_roteiro", "registrar_checagem",
-               "salvar_progresso", "mudar_modo", "alertar_responsavel", "encerrar_aula"]
+FERRAMENTAS = ["desenhar", "limpar_quadro", "destacar", "apagar", "ver_quadro", "mostrar_roteiro", "registrar_checagem",
+               "salvar_progresso", "mudar_modo", "novo_tema", "alertar_responsavel", "encerrar_aula"]
 PLANOS = ["meiose", "equacao-2-grau"]
 
 
@@ -65,6 +65,42 @@ def test_instrucoes_tem_aluno_tema_ferramentas_e_cvv():
     assert "CVV" in t and "188" in t
     assert "capítulo 4" in t
     assert 1200 <= len(t.split()) <= 1800, len(t.split())
+
+
+def test_ferramentas_do_prompt_existem_no_agente():
+    from ferramentas import Tutor
+
+    nomes = {f.info.name for f in Tutor(instructions="x").tools}
+    assert set(FERRAMENTAS) <= nomes
+
+
+def test_plano_e_mapa_nao_roteiro():
+    t = tutor_prompt.montar_instrucoes(preferencias.carregar_plano(), _aluno())
+    assert "não um roteiro para recitar" in t and "não ordem fixa" in t
+    assert "NESTA ORDEM" not in t and "Siga o roteiro do plano" not in t
+    assert "Erros comuns" not in t
+    assert "Desenho sugerido" in t and "Checagem sugerida" in t
+    assert "Um elemento por vez" in t and "nunca o quadro inteiro" in t
+
+
+def test_aluno_aponta_para_o_quadro():
+    t = tutor_prompt.montar_instrucoes(preferencias.carregar_plano(), _aluno())
+    assert "ver_quadro" in t and "destacar nele" in t and "esse aqui?" in t
+    assert "apagar com os ids" in t and "mesmo id" in t
+
+
+def test_outro_tema_na_mesma_chamada():
+    t = tutor_prompt.montar_instrucoes(preferencias.carregar_plano(), _aluno())
+    assert "marcar outra aula" not in t
+    assert "mesmo de outra matéria" in t and "novo_tema" in t and "resuma em uma frase" in t
+    novo = tutor_prompt.montar_instrucoes({"tema": "frações", "disciplina": "Matemática", "sem_material": True}, _aluno())
+    assert "Sem material da escola" in novo and "não invente capítulo nem página" in novo
+    assert "Ponte com a escola" not in novo and "frações" in novo
+
+
+def test_saudacao_sem_ordem_fixa():
+    s = tutor_prompt.saudacao(preferencias.carregar_plano(), _aluno(preferencias=["avisar_mudancas"]))
+    assert "praticar e resumir" not in s and "pelo que ele precisar" in s
 
 
 def test_cvv_188_e_aviso_de_gravacao():

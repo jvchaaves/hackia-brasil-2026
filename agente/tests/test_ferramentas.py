@@ -85,7 +85,9 @@ def test_elementos_invalidos(elemento, trecho):
 def test_desenhar_publica_payload_d08(aula):
     tutor, sala, arquivo = aula
     entrada = [{**ELEMENTOS[1], "extra": "lixo"}, ELEMENTOS[0]]
-    assert rodar(lambda: tutor.desenhar(entrada)) == "desenhado"
+    resultado = rodar(lambda: tutor.desenhar(entrada))
+    assert resultado.startswith("desenhado.")
+    assert "- t, titulo, no topo: Meiose" in resultado and "- fases, diagrama, coluna da esquerda" in resultado
     topico, confiavel, payload = sala.enviados[0]
     assert (topico, confiavel) == ("quadro", True)
     assert set(payload) == {"tipo", "elementos", "seq"}
@@ -110,6 +112,7 @@ def test_desenhar_invalido_devolve_erro_e_nao_publica(aula):
 def test_limpar_destacar_roteiro(aula):
     tutor, sala, _ = aula
     rodar(lambda: tutor.limpar_quadro())
+    rodar(lambda: tutor.desenhar([ELEMENTOS[2]]))
     rodar(lambda: tutor.destacar("cel"))
     rodar(lambda: tutor.destacar("cel", "caixa"))
     rodar(lambda: tutor.mostrar_roteiro(["Ponte", "Bloco 1"], 1))
@@ -117,6 +120,7 @@ def test_limpar_destacar_roteiro(aula):
     sem_seq = [{k: v for k, v in p.items() if k != "seq"} for p in payloads]
     assert sem_seq == [
         {"tipo": "limpar_quadro"},
+        {"tipo": "desenhar", "elementos": [ELEMENTOS[2]]},
         {"tipo": "destacar", "id": "cel"},
         {"tipo": "destacar", "id": "cel", "estilo": "caixa"},
         {"tipo": "roteiro", "passos": ["Ponte", "Bloco 1"], "atual": 1},
@@ -125,6 +129,8 @@ def test_limpar_destacar_roteiro(aula):
     assert seqs == sorted(set(seqs))
     with pytest.raises(ToolError):
         rodar(lambda: tutor.destacar("cel", "brilho"))
+    with pytest.raises(ToolError, match="não está no quadro"):
+        rodar(lambda: tutor.destacar("fantasma"))
     with pytest.raises(ToolError):
         rodar(lambda: tutor.mostrar_roteiro(["a"], 3))
 
@@ -158,9 +164,105 @@ def test_sem_sala_ou_com_falha_nao_quebra(tmp_path):
     ferramentas.abrir_registro(tmp_path / "aula.jsonl")
     for canal in (Canal(None), Canal(SalaFalsa(conectada=False)), Canal(SalaFalsa(falha=True))):
         tutor = Tutor(instructions="x", canal=canal)
-        assert rodar(lambda: tutor.desenhar([ELEMENTOS[0]])) == "desenhado"
+        assert rodar(lambda: tutor.desenhar([ELEMENTOS[0]])).startswith("desenhado.")
         assert rodar(lambda: tutor.registrar_checagem("p", "certa", 0)) == "registrado"
+        assert "Meiose" in rodar(lambda: tutor.ver_quadro())
+        tutor.republicar_quadro()
     ferramentas._arquivo_aula = None
+
+
+def test_ver_quadro_e_resumo_por_posicao(aula):
+    tutor, _, _ = aula
+    assert rodar(lambda: tutor.ver_quadro()) == "Quadro vazio."
+    rodar(lambda: tutor.desenhar(ELEMENTOS[:3]))
+    rodar(lambda: tutor.desenhar([ELEMENTOS[5]]))
+    resumo = rodar(lambda: tutor.ver_quadro())
+    assert resumo.splitlines() == [
+        "Quadro agora, em ordem de leitura:",
+        "- t, titulo, no topo: Meiose",
+        "- fases, diagrama, coluna da esquerda: fluxo: Prófase I → Metáfase I",
+        "- ideias, texto, em cima no meio: 1. duas divisões; 2. quatro células",
+        "- cel, figura, em cima à direita: celula, 2n",
+    ]
+
+
+def test_apagar_publica_remover_d15(aula):
+    tutor, sala, _ = aula
+    rodar(lambda: tutor.desenhar([ELEMENTOS[1], ELEMENTOS[2], ELEMENTOS[6]]))
+    resultado = rodar(lambda: tutor.apagar(["cel", "nao_existe"]))
+    topico, _, payload = sala.enviados[-1]
+    assert topico == "quadro" and payload["tipo"] == "remover" and payload["ids"] == ["cel"]
+    assert resultado.startswith("apagado.") and "cel" not in resultado and "s1" not in resultado
+    assert tutor.espelho.ids() == ["fases"]
+    with pytest.raises(ToolError, match="nenhum desses ids"):
+        rodar(lambda: tutor.apagar(["nao_existe"]))
+
+
+def test_novo_tema_limpa_quadro_e_roteiro_e_registra(aula):
+    tutor, sala, arquivo = aula
+    tutor.aluno["preferencias"] = ["roteiro_visivel"]
+    rodar(lambda: tutor.desenhar(ELEMENTOS[:2]))
+    rodar(lambda: tutor.mostrar_roteiro(["Ponte", "Bloco 1"], 1))
+    resultado = rodar(lambda: tutor.novo_tema("Matemática", "frações"))
+    _, _, payload = sala.enviados[-1]
+    assert payload["tipo"] == "estado_completo" and payload["elementos"] == [] and payload["roteiro"] is None
+    assert tutor.espelho.elementos == [] and tutor.espelho.roteiro is None
+    assert "não tem o material da escola" in resultado and "não invente capítulo nem página" in resultado
+    assert "sondagem" in resultado and "mostrar_roteiro" in resultado
+    assert tutor.plano["tema"] == "frações" and tutor.plano["sem_material"] is True
+    eventos = [json.loads(ln) for ln in arquivo.read_text().splitlines()]
+    assert {"evento": "novo_tema", "disciplina": "Matemática", "tema": "frações"}.items() <= eventos[-2].items()
+    with pytest.raises(ToolError):
+        rodar(lambda: tutor.novo_tema("", "frações"))
+
+
+def test_estado_completo_quando_o_quadro_entra(aula, monkeypatch):
+    tutor, sala, _ = aula
+    monkeypatch.setattr(ferramentas, "ATRASO_REPUBLICAR", 0)
+    rodar(lambda: tutor.desenhar([ELEMENTOS[0], ELEMENTOS[5]]))
+    rodar(lambda: tutor.destacar("ideias", "caixa"))
+    rodar(lambda: tutor.mostrar_roteiro(["Ponte", "Bloco 1"], 0))
+    sala.enviados.clear()
+    quadro = SimpleNamespace(identity="quadro-x", attributes={"papel": "quadro"})
+    mascote = SimpleNamespace(identity="mascote-x", attributes={"papel": "mascote"})
+
+    async def entrar():
+        assert not tutor.quadro_entrou(mascote)
+        assert not tutor.quadro_entrou(quadro, {"lk.agent.state": "x"})
+        assert tutor.quadro_entrou(quadro)
+        await asyncio.sleep(0.01)
+
+    rodar(entrar)
+    ((topico, confiavel, payload),) = sala.enviados
+    assert (topico, confiavel, payload["tipo"]) == ("quadro", True, "estado_completo")
+    assert payload["elementos"] == [
+        {"id": "t", "tipo": "titulo", "conteudo": {"texto": "Meiose"}, "area": "topo"},
+        {"id": "ideias", "tipo": "texto", "conteudo": ELEMENTOS[5]["conteudo"], "area": "sup_esq"},
+        {"id": "destaque-ideias", "tipo": "destaque", "conteudo": {"alvo": "ideias", "estilo": "caixa"}},
+    ]
+    assert payload["roteiro"] == {"passos": ["Ponte", "Bloco 1"], "atual": 0}
+    assert isinstance(payload["seq"], int)
+
+
+def test_agent_liga_quadro_nos_eventos_da_sala(aula, monkeypatch):
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    import agent
+    from livekit.rtc import EventEmitter
+
+    tutor, sala, _ = aula
+    monkeypatch.setattr(ferramentas, "ATRASO_REPUBLICAR", 0)
+    quadro = SimpleNamespace(identity="quadro-x", attributes={"papel": "quadro"})
+    room = EventEmitter()
+    room.remote_participants = {}
+
+    async def principal():
+        agent.ligar_quadro(SimpleNamespace(room=room), tutor)
+        room.emit("participant_connected", quadro)
+        room.emit("participant_attributes_changed", {"papel": "quadro"}, quadro)
+        await asyncio.sleep(0.01)
+
+    rodar(principal)
+    assert [p["tipo"] for _, _, p in sala.enviados] == ["estado_completo", "estado_completo"]
 
 
 def ev(**kw):
