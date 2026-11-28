@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usaSala } from "../quadro/canal-livekit";
 import { useSalaDoBot } from "../quadro/canal-livekit-bot";
+import { FundoSala, lerFundo } from "./FundoSala";
 import { MascoteSvg } from "./MascoteSvg";
 import { PainelTesteMascote } from "./PainelTesteMascote";
 import { validarEventoMascote, type EstadoMascote } from "./tipos";
@@ -20,6 +21,7 @@ export function TelaTutor() {
   const busca = useSearchParams();
   const teste = aula === "teste" && !busca.has("limpo");
   const inicial = validarEventoMascote({ estado: busca.get("estado") })?.estado ?? "parado"; // /tutor/teste?estado=pensando
+  const fundo = lerFundo(busca.get("fundo")); // /tutor/<aula>?fundo=lousa|quadro_branco|projetor|biblioteca
   const [estadoLocal, setEstado] = useState<EstadoMascote>(inicial);
   const [medidorLocal, setMedidor] = useState<(() => number) | undefined>();
   const [menosEstimulo, setMenosEstimulo] = useState(false);
@@ -43,8 +45,10 @@ export function TelaTutor() {
     <main style={{ margin: 0, background: "#0d1411", minHeight: "100vh", width: "fit-content" }}>
       <div style={{
         width: 1280, height: 720, display: "flex", alignItems: "center", justifyContent: "center",
+        position: "relative", isolation: "isolate",
         background: "radial-gradient(circle at 50% 45%, #fff7e6 0%, #ffe3a8 60%, #f5c56b 100%)",
       }}>
+        <FundoSala fundo={fundo} />
         <MascoteSvg estado={estado} obterBoca={medidor} menosEstimulo={menosEstimulo} />
       </div>
       {teste && (
