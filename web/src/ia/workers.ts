@@ -1,0 +1,190 @@
+// Helpers comuns dos workers de IA (preparador T12, pós-aula T13).
+// Fila = tabela `eventos` (D08): {id, tipo, aula_id, dados, criado_em, processado_em}.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabaseServer } from "@/src/lib/supabase";
+
+export type ErroBanco = { code?: string; message?: string } | null | undefined;
+
+/** 42P01 = relation does not exist (Postgres); PGRST205 = tabela fora do schema cache do PostgREST. */
+export function tabelaAusente(err: ErroBanco): boolean {
+  if (!err) return false;
+  return err.code === "42P01" || err.code === "PGRST205" || (err.message ?? "").includes("does not exist");
+}
+
+export function descreverErro(tabela: string, err: ErroBanco): string {
+  if (tabelaAusente(err)) return `tabela "${tabela}" não existe ainda (núcleo do Meireles?)`;
+  return `${tabela}: ${err?.message ?? "erro desconhecido"}${err?.code ? ` (${err.code})` : ""}`;
+}
+
+export function logger(rotulo: string) {
+  const p = `[${rotulo}]`;
+  return {
+    info: (...a: unknown[]) => console.log(p, ...a),
+    aviso: (...a: unknown[]) => console.warn(p, ...a),
+    erro: (...a: unknown[]) => console.error(p, ...a),
+  };
+}
+
+export class ErroWorker extends Error {
+  constructor(message: string, public readonly status = 500) {
+    super(message);
+    this.name = "ErroWorker";
+  }
+}
+
+/**
+ * Consulta de tabela opcional: erro ou tabela ausente viram [] com aviso no log.
+ * Para entradas que enriquecem o prompt mas não podem derrubar o worker.
+ */
+export async function consultarOpcional<T = Record<string, unknown>>(
+  rotulo: string,
+  tabela: string,
+  consulta: PromiseLike<{ data: unknown; error: ErroBanco }>,
+): Promise<T[]> {
+  try {
+    const { data, error } = await consulta;
+    if (error) {
+      logger(rotulo).aviso(`seguindo sem ${tabela}: ${descreverErro(tabela, error)}`);
+      return [];
+    }
+    if (Array.isArray(data)) return data as T[];
+    return data ? [data as T] : [];
+  } catch (e) {
+    logger(rotulo).aviso(`seguindo sem ${tabela}: ${(e as Error).message}`);
+    return [];
+  }
+}
+
+/**
+ * TODO(D08): trocar por `transicionar(aula_id, novo)` do núcleo (frente do Meireles) quando existir.
+ * Provisório: update direto em `aulas.estado`, só se ainda estiver em `de` (evita corrida),
+ * e publica `aula.<para>` em `eventos` como o transicionar faria (spec 01: Observer).
+ */
+export async function transicionarProvisorio(
+  db: SupabaseClient,
+  rotulo: string,
+  aulaId: string,
+  de: string,
+  para: string,
+  extra: Record<string, unknown> = {},
+): Promise<boolean> {
+  const log = logger(rotulo);
+  const { data, error } = await db
+    .from("aulas")
+    .update({ ...extra, estado: para })
+    .eq("id", aulaId)
+    .eq("estado", de)
+    .select("id");
+  if (error) throw new ErroWorker(descreverErro("aulas", error));
+  if (!data?.length) {
+    log.aviso(`aula ${aulaId} não estava mais em "${de}"; não movi para "${para}"`);
+    return false;
+  }
+  log.info(`aula ${aulaId}: ${de} → ${para} (update direto; TODO usar transicionar do núcleo, D08)`);
+
+  const pub = await db.from("eventos").insert({ tipo: `aula.${para}`, aula_id: aulaId, dados: { origem: rotulo } });
+  if (pub.error) log.aviso(`não publiquei aula.${para}: ${descreverErro("eventos", pub.error)}`);
+  return true;
+}
+
+export interface Evento {
+  id: string;
+  tipo: string;
+  aula_id: string;
+  dados: unknown;
+  criado_em: string;
+  processado_em: string | null;
+}
+
+export type Resultado = "feito" | "plano_minimo" | "falhou_ia" | "ignorado";
+
+export interface ItemFila {
+  evento_id: string;
+  aula_id: string;
+  resultado: Resultado | "erro";
+  detalhe?: string;
+}
+
+export interface RespostaFila {
+  ok: boolean;
+  fila: string;
+  ocupado?: boolean;
+  processados: ItemFila[];
+  erro?: string;
+}
+
+const emExecucao = new Set<string>();
+
+/**
+ * Lê até `limite` eventos `tipo` não processados (mais antigos primeiro), trata um por vez
+ * e marca `processado_em` ao terminar. Se `tratar` lançar (ex.: banco fora), o evento fica
+ * pendente para a próxima chamada. Falha de IA é tratada dentro de `tratar` e conta como terminado.
+ */
+export async function processarFila(opts: {
+  tipo: string;
+  rotulo: string;
+  limite?: number;
+  tratar: (db: SupabaseClient, evento: Evento) => Promise<{ resultado: Resultado; detalhe?: string }>;
+}): Promise<RespostaFila> {
+  const { tipo, rotulo, limite = 3, tratar } = opts;
+  const log = logger(rotulo);
+  if (emExecucao.has(tipo)) return { ok: true, fila: tipo, ocupado: true, processados: [] };
+  emExecucao.add(tipo);
+  try {
+    let db: SupabaseClient;
+    try {
+      db = supabaseServer();
+    } catch (e) {
+      throw new ErroWorker((e as Error).message, 503);
+    }
+
+    const { data, error } = await db
+      .from("eventos")
+      .select("*")
+      .eq("tipo", tipo)
+      .is("processado_em", null)
+      .order("criado_em", { ascending: true })
+      .limit(limite);
+    if (error) throw new ErroWorker(descreverErro("eventos", error), tabelaAusente(error) ? 503 : 500);
+
+    const eventos = (data ?? []) as Evento[];
+    if (!eventos.length) log.info(`fila ${tipo} vazia`);
+
+    const processados: ItemFila[] = [];
+    for (const ev of eventos) {
+      const t0 = Date.now();
+      try {
+        const { resultado, detalhe } = await tratar(db, ev);
+        const marca = await db.from("eventos").update({ processado_em: new Date().toISOString() }).eq("id", ev.id);
+        if (marca.error) log.erro(`evento ${ev.id}: não marquei processado_em: ${descreverErro("eventos", marca.error)}`);
+        log.info(`evento ${ev.id} (aula ${ev.aula_id}): ${resultado} em ${Date.now() - t0} ms${detalhe ? ` · ${detalhe}` : ""}`);
+        processados.push({ evento_id: ev.id, aula_id: ev.aula_id, resultado, detalhe });
+      } catch (e) {
+        const msg = (e as Error)?.message ?? String(e);
+        log.erro(`evento ${ev.id} (aula ${ev.aula_id}) ficou pendente: ${msg}`);
+        processados.push({ evento_id: ev.id, aula_id: ev.aula_id, resultado: "erro", detalhe: msg });
+      }
+    }
+    return { ok: true, fila: tipo, processados };
+  } finally {
+    emExecucao.delete(tipo);
+  }
+}
+
+/** Corpo comum das rotas POST /api/workers/*. */
+export async function responderFila(fn: () => Promise<RespostaFila>, fila: string): Promise<Response> {
+  try {
+    return Response.json(await fn());
+  } catch (e) {
+    const status = e instanceof ErroWorker ? e.status : 500;
+    const msg = (e as Error)?.message ?? String(e);
+    logger(fila).erro(`worker falhou: ${msg}`);
+    const corpo: RespostaFila = { ok: false, fila, processados: [], erro: msg };
+    return Response.json(corpo, { status });
+  }
+}
+
+/** Lê um campo de linha sem tipo do banco como string (vazio se ausente). */
+export function str(v: unknown): string {
+  return typeof v === "string" ? v : v == null ? "" : String(v);
+}
