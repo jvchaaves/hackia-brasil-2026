@@ -3,6 +3,13 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D28 · 28/11 · Bruno via Devin**: a logo é a palavra "sapio", sem a coruja e sem acento (T47 de marca e T51).
+
+- Na navegação, a marca é o lettering de `web/src/components/marca.tsx` (o de `559e08b`, sem o acento; pingo do "i" em urucum). O favicon, o `apple-icon` e os ícones do manifesto são o "s" do lettering em creme sobre tinta com um ponto urucum (`web/app/icon.svg`, `web/public/marca/icon-*.png`).
+- O nome se escreve "Sapio" em todo texto visível, inclusive o `bot_name` padrão no Meet e a descrição do evento no Calendar.
+- _Substitui_ a parte "coruja como marca" da D26. O cenário do mascote da D26 não muda, e a coruja continua como personagem (home, estados, 404, cartão do resumo, Meet).
+- _Por quê:_ pedido do Bruno: a coruja como logo e favicon incomodava.
+
 **D27 · 28/11 · João via Devin-backend**: o Sápio entra sozinho na aula (V20). Ninguém precisa admitir o bot.
 
 - **Meet aberto:** `googleCalendar.criar` (`web/src/nucleo/calendario.ts`) cria o espaço pela Meet REST API (`POST https://meet.googleapis.com/v2/spaces` com `{"config":{"accessType":"OPEN","entryPointAccess":"ALL"}}`, em `web/src/nucleo/meet.ts`). O `meetingUri` vira `aulas.link` e vai no `location` e na `description` do evento, **sem `conferenceData`**. O token OAuth sai de **`GOOGLE_MEET_REFRESH_TOKEN`** (variável nova, escopo `meetings.space.created`), com o mesmo `GOOGLE_CALENDAR_CLIENT_ID/SECRET`. O retry é o `comRetry` da chamada: 3 tentativas em 429/5xx, com backoff e jitter. Sem o token, ou se a API falhar ou devolver uma URL que não é do Meet, o agendamento usa o Meet do Calendar como antes (com sala de espera) e registra um aviso no log. Ao ler um evento que já existe, o link sai primeiro do `location` (se for do Meet) e depois do `hangoutLink`.

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-// Ícones de app: a coruja, que é a marca (public/mascote/; web/DESIGN.md, "Marca").
+// Ícones de app: o "s" da marca com o ponto urucum (public/marca/; web/DESIGN.md, "Marca").
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Sapio",
@@ -8,12 +8,17 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Sapio, tutor digital de reforço escolar por voz.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FFF9E7",
+    background_color: "#1C2735",
     theme_color: "#1C2735",
     icons: [
-      { src: "/mascote/mascote-64.png", sizes: "64x64", type: "image/png" },
-      { src: "/mascote/mascote-256.png", sizes: "256x256", type: "image/png" },
-      { src: "/mascote/mascote-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/marca/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/marca/icon-512.png", sizes: "512x512", type: "image/png" },
+      {
+        src: "/marca/maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
     ],
   };
 }

@@ -5,7 +5,7 @@ import { meetingUrlValida } from "@/src/chamada/protecao";
 import { supabaseServer } from "@/src/lib/supabase";
 import type { Fundo } from "@/src/mascote/tipos";
 
-// Orquestrador do bot (D11, D27): quando a aula fica `preparada`, o Sápio é agendado no Meet
+// Orquestrador do bot (D11, D27): quando a aula fica `preparada`, o Sapio é agendado no Meet
 // da aula com join_at = horário − 15 s. Mesma lógica de /api/chamada/entrar, sem HTTP para si mesmo.
 
 export const ANTECEDENCIA_BOT_MS = 15_000;
@@ -13,7 +13,7 @@ export const ANTECEDENCIA_BOT_MS = 15_000;
 export const MINIMO_AGENDADO_MS = 10 * 60_000;
 /** Passado o fim da aula de 30 min, não faz sentido mandar o bot. */
 const FIM_DA_AULA_MS = 30 * 60_000;
-const NOME_PADRAO = "Sápio";
+const NOME_PADRAO = "Sapio";
 
 // Espelho de `cenario_da_disciplina` em agente/ferramentas.py (D26).
 const CENARIO_POR_DISCIPLINA: Record<string, Fundo> = {

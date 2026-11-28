@@ -1,5 +1,5 @@
 // Rodar de web/: node --test "tests/**/*.test.mjs"
-// D11/D27: aula preparada agenda o Sápio no Meet com join_at = horário − 15 s, sem APIs reais.
+// D11/D27: aula preparada agenda o Sapio no Meet com join_at = horário − 15 s, sem APIs reais.
 import "../redacao/carregar.mjs";
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -135,7 +135,7 @@ test("URL do mascote leva fundo da disciplina e assinatura; quadro só a assinat
   const { deps } = cenario({ env: { CHAMADA_CHAVE: "chave-teste" } });
   const r = await agendarBotDaAula(AULA_ID, {
     ...deps,
-    presenca: () => new PresencaRecall({ chave: "k", urlPublica: "https://sapio.exemplo.app", nome: "Sápio", fetch: fetchRecall }),
+    presenca: () => new PresencaRecall({ chave: "k", urlPublica: "https://sapio.exemplo.app", nome: "Sapio", fetch: fetchRecall }),
   });
   assert.equal(r.ok, true);
   const camera = new URL(corpos[0].output_media.camera.config.url);
@@ -148,7 +148,7 @@ test("URL do mascote leva fundo da disciplina e assinatura; quadro só a assinat
   assert.equal(corpos[0].join_at, r.joinAt);
 });
 
-test("padrão do ambiente: bot_name vem de TUTOR_NOME, senão Sápio", async () => {
+test("padrão do ambiente: bot_name vem de TUTOR_NOME, senão Sapio", async () => {
   const corpos = [];
   globalThis.fetch = async (_url, init) => (corpos.push(JSON.parse(init.body)), json(201, { id: `bot-${corpos.length}` }));
   const base = { RECALL_API_KEY: "k", URL_PUBLICA: "https://sapio.exemplo.app" };
@@ -156,7 +156,7 @@ test("padrão do ambiente: bot_name vem de TUTOR_NOME, senão Sápio", async () 
   delete deps.presenca;
   await agendarBotDaAula(AULA_ID, { ...deps, env: base });
   await agendarBotDaAula(AULA_ID, { ...deps, env: { ...base, TUTOR_NOME: "Coruja" } });
-  assert.equal(corpos[0].bot_name, "Sápio");
+  assert.equal(corpos[0].bot_name, "Sapio");
   assert.equal(corpos[1].bot_name, "Coruja");
   assert.equal(new URL(corpos[0].output_media.camera.config.url).searchParams.get("fundo"), "lousa");
 });

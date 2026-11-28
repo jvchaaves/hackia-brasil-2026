@@ -85,7 +85,7 @@ export const googleCalendar: SalaDeAula = {
     // D27: Meet aberto (sem sala de espera) no local do evento; sem ele, o Meet do próprio Calendar.
     const salaAberta = await criarEspacoAberto();
     const sala = salaAberta
-      ? { location: salaAberta, description: `Aula com o Sápio. Entre pelo link: ${salaAberta}` }
+      ? { location: salaAberta, description: `Aula com o Sapio. Entre pelo link: ${salaAberta}` }
       : { conferenceData: { createRequest: { requestId: id, conferenceSolutionKey: { type: "hangoutsMeet" } } } };
     const resposta = await requisicao(`${url}?${salaAberta ? "" : "conferenceDataVersion=1&"}sendUpdates=all`, {
       method: "POST",

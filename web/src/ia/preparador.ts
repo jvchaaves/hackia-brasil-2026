@@ -487,7 +487,7 @@ export async function prepararAula(db: SupabaseClient, ev: Evento): Promise<{ re
 
   const ctx = await carregarContexto(db, aula);
   const plano = await gerarPlano(ctx);
-  // D11/D27: aula preparada agenda o Sápio no Meet (nunca lança; o resultado vai para o log).
+  // D11/D27: aula preparada agenda o Sapio no Meet (nunca lança; o resultado vai para o log).
   if (await transicionarProvisorio(db, ROTULO, ev.aula_id, "agendada", "preparada", { plano })) await agendarBotDaAula(ev.aula_id);
 
   return plano.meta.minimo
