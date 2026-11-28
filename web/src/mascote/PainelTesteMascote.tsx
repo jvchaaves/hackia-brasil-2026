@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { criarMedidorBoca, tocarSilabas } from "./boca";
+import { MascoteSvg } from "./MascoteSvg";
 import { ESTADOS, type EstadoMascote } from "./tipos";
 
 interface Props {
@@ -17,6 +18,16 @@ export function PainelTesteMascote({ estado, aoMudarEstado, aoTerMedidor, menosE
   const ctx = useRef<AudioContext | null>(null);
   const parar = useRef<() => void>(() => {});
   const [fonte, setFonte] = useState<"nenhuma" | "silabas" | "microfone" | "arquivo">("nenhuma");
+  const [percorrendo, setPercorrendo] = useState(false);
+
+  // "percorrer estados": troca sozinho a cada 2,5 s, para comparar todos de longe
+  useEffect(() => {
+    if (!percorrendo) return;
+    let i = ESTADOS.indexOf(estado);
+    const t = window.setInterval(() => { i = (i + 1) % ESTADOS.length; aoMudarEstado(ESTADOS[i]); }, 2500);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só liga/desliga; o estado corrente é lido ao ligar
+  }, [percorrendo]);
 
   /** Liga uma fonte de áudio ao analisador; a saída vai para os alto-falantes (exceto o microfone). */
   const ligar = async (tipo: "silabas" | "microfone" | "arquivo", arquivo?: File) => {
@@ -60,9 +71,21 @@ export function PainelTesteMascote({ estado, aoMudarEstado, aoTerMedidor, menosE
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <strong>Estado:</strong>
         {ESTADOS.map((e) => <button key={e} style={b(e === estado)} onClick={() => aoMudarEstado(e)}>{e}</button>)}
+        <button style={b(percorrendo)} onClick={() => setPercorrendo((v) => !v)}>{percorrendo ? "■ parar ciclo" : "↻ percorrer estados"}</button>
         <label style={{ marginLeft: 16 }}>
           <input type="checkbox" checked={menosEstimulo} onChange={(e) => aoMenosEstimulo(e.target.checked)} /> menos_estimulo
         </label>
+      </div>
+      <div style={{ display: "flex", gap: 20, alignItems: "flex-end" }}>
+        <strong style={{ alignSelf: "center" }}>Miniaturas:</strong>
+        {[64, 96, 150].map((t) => (
+          <figure key={t} style={{ margin: 0, textAlign: "center" }}>
+            <div style={{ background: "#fbf6ea", borderRadius: 12, padding: 6 }}>
+              <MascoteSvg estado={estado} tamanho={t} menosEstimulo={menosEstimulo} />
+            </div>
+            <figcaption style={{ fontSize: 12, opacity: 0.7 }}>{t}px{t === 96 ? " (bloco do Meet)" : t === 64 ? " (WhatsApp)" : ""}</figcaption>
+          </figure>
+        ))}
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <strong>Áudio (boca):</strong>

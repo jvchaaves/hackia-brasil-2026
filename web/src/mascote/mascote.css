@@ -1,67 +1,118 @@
-/* Cores provisórias até o DESIGN.msc-md (M4). */
+/* Tutor: a coruja de feltro de moletom azul-petróleo (web/public/mascote/tutor-base.png, fundo transparente)
+   com a mandíbula de baixo em SVG. Os 6 estados mudam postura (transforms leves), aura e elementos em volta.
+   Paleta do quadro (web/src/quadro/quadro.css). Só transforms e opacidade: o bot roda a 15 fps e sem GPU. */
+
+/* a cor da aura muda com o estado e desliza (precisa ser propriedade registrada para animar) */
+@property --aura { syntax: "<color>"; inherits: true; initial-value: #ffd84a; }
+
 .msc-mascote {
-  --mascote-cor: #3d7bf7;
-  --mascote-claro: #8fb6ff;
-  --mascote-traco: #0f1d3a;
-  --mascote-marca: #ffd166;
-  --mascote-bochecha: #ff9bb0;
+  --tinta: #1c2735;
+  --marca: #ffd84a;
+  --azul: #2458c6;
+  --vermelha: #d23c32;
+  --verde: #23825a;
+  --laranja: #f2853a;
+  --aura: #ffd84a;
   overflow: visible;
+  transition: --aura 0.6s ease;
 }
 
-.msc-corpo, .msc-cabeca, .msc-olhos, .msc-sobrancelhas, .msc-sobrancelhas path, .msc-marca, .msc-brilhos, .msc-bocaAberta, .msc-sorriso {
+/* origem das transformações: cada peça gira/escala em torno de si mesma (só classes dentro do :is,
+   senão o :is herda especificidade maior e passa por cima das origens específicas logo abaixo) */
+.msc-mascote :is(.msc-corpo, .msc-mandibula, .msc-onda, .msc-pensamento, .msc-ponto, .msc-particula, .msc-coracao, .msc-aura) {
   transform-box: fill-box;
   transform-origin: center;
 }
-.msc-rosto { stroke: var(--mascote-traco); stroke-width: 6; }
-.msc-sombra { fill: #000; opacity: 0.18; }
-.msc-marca { fill: var(--mascote-marca); stroke: var(--mascote-traco); stroke-width: 4; stroke-linejoin: round; }
-.msc-bochecha { fill: var(--mascote-bochecha); opacity: 0.55; }
-.msc-olhos ellipse { fill: var(--mascote-traco); }
-.msc-reflexo { fill: #fff; }
-.msc-sobrancelhas path { fill: none; stroke: var(--mascote-traco); stroke-width: 7; stroke-linecap: round; opacity: 0; transition: opacity 0.2s, transform 0.25s; }
-.msc-sorriso { fill: none; stroke: var(--mascote-traco); stroke-width: 7; stroke-linecap: round; transition: opacity 0.12s; }
-.msc-bocaAberta { fill: var(--mascote-traco); transform: scaleY(0.08); opacity: 0; transition: opacity 0.12s; }
-.msc-brilhos path { fill: var(--mascote-marca); opacity: 0; }
+/* o corpo inclina e respira a partir da base do busto */
+.msc-mascote .msc-corpo { transform-origin: 50% 100%; transition: transform 0.45s cubic-bezier(.3, 1.3, .5, 1); }
+/* a mandíbula só desce (translateY); recorte da imagem, sem origem própria */
+.msc-mascote .msc-mandibula { will-change: transform; }
 
-/* parado: respira e pisca */
-.msc-mascote[data-estado="parado"] .msc-cabeca { animation: respirar 3.6s ease-in-out infinite; }
-.msc-olhos { animation: piscar 4.2s infinite; }
+/* ---------- Pintura ---------- */
+.msc-auraCentro { stop-color: var(--aura); stop-opacity: 0.95; }
+.msc-auraMeio { stop-color: var(--aura); stop-opacity: 0.5; }
+.msc-auraBorda { stop-color: var(--aura); stop-opacity: 0; }
+.msc-bocaFala { opacity: 0; transition: opacity 0.12s; }
+.msc-bocaInterior { opacity: 0; }
 
-/* ouvindo: atento, aceno leve, sobrancelhas levantadas */
-.msc-mascote[data-estado="ouvindo"] .msc-cabeca { animation: acenar 1.8s ease-in-out infinite; }
-.msc-mascote[data-estado="ouvindo"] .msc-sobrancelhas path { opacity: 1; transform: translateY(-6px); }
+/* indicadores de estado: escondidos por padrão */
+.msc-ondas path { fill: none; stroke: var(--azul); stroke-width: 5; stroke-linecap: round; opacity: 0; }
+.msc-pensamento { opacity: 0; transform: scale(0.6); transition: opacity 0.25s, transform 0.3s cubic-bezier(.3, 1.5, .5, 1); }
+.msc-pensamento :is(circle, ellipse) { fill: #fffdf7; stroke: #b9a98c; stroke-width: 2.5; }
+.msc-pensamento .msc-ponto { fill: var(--tinta); stroke: none; }
+.msc-particula { opacity: 0; }
+.msc-cor_marca { fill: var(--marca); }
+.msc-cor_azul { fill: var(--azul); }
+.msc-cor_vermelha { fill: var(--vermelha); }
+.msc-cor_verde { fill: var(--verde); }
+.msc-cor_laranja { fill: var(--laranja); }
+.msc-coracao { fill: #f4a7b9; opacity: 0; transition: opacity 1.2s ease; }
 
-/* pensando: olhos para cima, cabeça inclinada, faísca pulsando */
-.msc-mascote[data-estado="pensando"] .msc-cabeca { transform: rotate(-5deg); transition: transform 0.3s; }
-.msc-mascote[data-estado="pensando"] .msc-olhos { animation: none; transform: translate(10px, -14px) scaleY(0.9); transition: transform 0.25s; }
-.msc-mascote[data-estado="pensando"] .msc-marca { animation: pulsar 0.9s ease-in-out infinite; }
-.msc-mascote[data-estado="pensando"] .msc-sorriso { transform: scaleX(0.5); }
+/* ---------- parado: respiração lenta e suave, aura amarela ---------- */
+.msc-mascote[data-estado="parado"] { --aura: #ffd84a; }
+.msc-mascote[data-estado="parado"] .msc-corpo { animation: msc-respirar 4.5s ease-in-out infinite; }
 
-/* falando: a boca segue o volume (escala aplicada pelo componente) */
-.msc-mascote[data-estado="falando"] .msc-sorriso { opacity: 0; }
-.msc-mascote[data-estado="falando"] .msc-bocaAberta { opacity: 1; transition: opacity 0.08s; }
-.msc-mascote[data-estado="falando"] .msc-cabeca { animation: respirar 2.4s ease-in-out infinite; }
+/* ---------- ouvindo: inclinado para a frente e para o lado, ondas azuis pulsando, aura azul ---------- */
+.msc-mascote[data-estado="ouvindo"] { --aura: #8fb8ff; }
+.msc-mascote[data-estado="ouvindo"] .msc-corpo { transform: translate(6px, 6px) scale(1.05) rotate(4deg); animation: msc-acenar 1.7s ease-in-out infinite; }
+.msc-mascote[data-estado="ouvindo"] .msc-ondas path { animation: msc-onda 1.4s ease-out infinite; }
+.msc-mascote[data-estado="ouvindo"] .msc-ondas path:nth-child(2) { animation-delay: 0.2s; }
+.msc-mascote[data-estado="ouvindo"] .msc-ondas path:nth-child(3) { animation-delay: 0.4s; }
 
-/* comemorando: pulo + brilho curtos (máx. 1 s, uma vez) */
-.msc-mascote[data-estado="comemorando"] .msc-corpo { animation: pular 0.9s cubic-bezier(.3,1.6,.5,1) 1; }
-.msc-mascote[data-estado="comemorando"] .msc-brilhos path { animation: brilhar 0.9s ease-out 1; }
-.msc-mascote[data-estado="comemorando"] .msc-sorriso { transform: scale(1.3, 1.5); }
-.msc-mascote[data-estado="comemorando"] .msc-olhos { animation: none; transform: scaleY(0.55); }
+/* ---------- pensando: inclinado para o outro lado, balão com 3 pontinhos, aura lilás ---------- */
+.msc-mascote[data-estado="pensando"] { --aura: #c9b6f2; }
+.msc-mascote[data-estado="pensando"] .msc-corpo { transform: rotate(-5deg) translateX(-4px); }
+.msc-mascote[data-estado="pensando"] .msc-pensamento { opacity: 1; transform: scale(1); }
+.msc-mascote[data-estado="pensando"] .msc-ponto { animation: msc-ponto 1.1s ease-in-out infinite; }
+.msc-mascote[data-estado="pensando"] .msc-ponto:nth-of-type(4) { animation-delay: 0.18s; }
+.msc-mascote[data-estado="pensando"] .msc-ponto:nth-of-type(5) { animation-delay: 0.36s; }
 
-/* cuidado: calmo e acolhedor, nada chamativo */
-.msc-mascote[data-estado="cuidado"] .msc-cabeca { animation: respirar 5.5s ease-in-out infinite; }
-.msc-mascote[data-estado="cuidado"] .msc-sobrancelhas path { opacity: 1; }
-.msc-mascote[data-estado="cuidado"] .msc-sobrancelhas path:first-child { transform: rotate(-12deg) translateY(4px); }
-.msc-mascote[data-estado="cuidado"] .msc-sobrancelhas path:last-child { transform: rotate(12deg) translateY(4px); }
-.msc-mascote[data-estado="cuidado"] .msc-sorriso { transform: scaleX(0.7); }
-.msc-mascote[data-estado="cuidado"] .msc-marca { opacity: 0.4; }
+/* ---------- falando: balanço expressivo + bico articulado pelo volume (JS), aura laranja ---------- */
+.msc-mascote[data-estado="falando"] { --aura: #ffc56b; }
+.msc-mascote[data-estado="falando"] .msc-corpo { animation: msc-falar 2.2s ease-in-out infinite; }
+.msc-mascote[data-estado="falando"] .msc-bocaFala { opacity: 1; }
 
-/* preferência menos_estimulo (spec 10): sem pulo nem brilho */
-.msc-calmo[data-estado="comemorando"] .msc-corpo, .msc-calmo[data-estado="comemorando"] .msc-brilhos path { animation: none; }
+/* ---------- comemorando: salto alegre de 0,9 s + estrelas e confete, aura dourada ---------- */
+.msc-mascote[data-estado="comemorando"] { --aura: #ffe066; }
+.msc-mascote[data-estado="comemorando"] .msc-corpo { animation: msc-pular 0.9s cubic-bezier(.3, 1.6, .5, 1) 1; }
+.msc-mascote[data-estado="comemorando"] .msc-particula { animation: msc-confete 0.95s cubic-bezier(.2, .8, .3, 1) calc(var(--i) * 0.025s) 1 both; }
 
-@keyframes respirar { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.012); } }
-@keyframes piscar { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-@keyframes acenar { 0%, 100% { transform: rotate(0) translateY(0); } 30% { transform: rotate(1.5deg) translateY(3px); } 60% { transform: rotate(-1deg) translateY(0); } }
-@keyframes pulsar { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
-@keyframes pular { 0% { transform: translateY(0); } 35% { transform: translateY(-46px) scale(1.03); } 70% { transform: translateY(0) scale(1.04, 0.96); } 100% { transform: translateY(0); } }
-@keyframes brilhar { 0% { opacity: 0; transform: scale(0.3); } 40% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(1); } }
+/* ---------- cuidado: respiração bem calma e estável + coração sereno, aura verde-clara ---------- */
+.msc-mascote[data-estado="cuidado"] { --aura: #a8d8c4; }
+.msc-mascote[data-estado="cuidado"] .msc-corpo { animation: msc-respirar 7s ease-in-out infinite; }
+.msc-mascote[data-estado="cuidado"] .msc-coracao { opacity: 0.9; }
+
+/* ---------- preferência menos_estimulo (spec 10): sem pulo, balanço, confete nem ondas animadas ---------- */
+.msc-calmo { --aura: #e8dcc2 !important; }
+.msc-calmo :is(.msc-corpo, .msc-onda, .msc-ponto, .msc-particula) { animation: none !important; }
+.msc-calmo .msc-ondas path { opacity: 0.5; }
+
+/* ---------- Palco da câmera (/tutor/<aula>, 1280×720): caderno quente com luz suave atrás do mascote ----------
+   Fica aqui até a TelaTutor.tsx ganhar o próprio palco (o fundo inline dela é sobrescrito). */
+div:has(> .msc-mascote[data-palco]) {
+  background:
+    radial-gradient(ellipse 42% 58% at 50% 55%, rgba(255, 216, 74, 0.2), transparent 70%),
+    radial-gradient(circle, rgba(120, 104, 78, 0.22) 1.4px, transparent 1.9px) 15px 15px / 30px 30px,
+    radial-gradient(ellipse 80% 78% at 50% 45%, #faf6ee 58%, #ece0c6 100%) !important;
+}
+
+/* ---------- Animações ---------- */
+@keyframes msc-respirar { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.008, 1.014); } }
+@keyframes msc-acenar {
+  0%, 100% { transform: translate(6px, 6px) scale(1.05) rotate(4deg); }
+  30% { transform: translate(6px, 10px) scale(1.05) rotate(5.5deg); }
+  60% { transform: translate(6px, 6px) scale(1.05) rotate(3.5deg); }
+}
+@keyframes msc-onda { 0% { opacity: 0; transform: translateX(14px) scale(0.85); } 35% { opacity: 0.9; } 100% { opacity: 0; transform: translateX(-10px) scale(1); } }
+@keyframes msc-ponto { 0%, 100% { transform: translateY(0); opacity: 0.35; } 40% { transform: translateY(-7px); opacity: 1; } }
+@keyframes msc-falar { 0%, 100% { transform: rotate(0) translateY(0); } 30% { transform: rotate(-1.6deg) translateY(-4px); } 65% { transform: rotate(1.3deg) translateY(-1px); } }
+@keyframes msc-pular { 0% { transform: translateY(0); } 15% { transform: translateY(6px) scale(1.03, 0.96); } 45% { transform: translateY(-46px) scale(0.98, 1.03); } 75% { transform: translateY(0) scale(1.03, 0.97); } 100% { transform: translateY(0); } }
+@keyframes msc-confete {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.2) rotate(0); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(200deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msc-mascote * { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
+}

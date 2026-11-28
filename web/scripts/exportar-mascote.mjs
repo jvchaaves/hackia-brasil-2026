@@ -1,4 +1,5 @@
 // Exporta o mascote estático a partir do componente (web/src/mascote/MascoteSvg.tsx + mascote.css).
+// A coruja vem de web/public/mascote/tutor-base.png, embutida em base64 em cada SVG avulso.
 // Uso, da raiz do repo: node web/scripts/exportar-mascote.mjs
 // Não precisa do servidor de dev nem de pacote novo: usa typescript, react-dom/server e next/og
 // que já estão em web/node_modules. Rode de novo sempre que o desenho mudar (M6).
@@ -134,7 +135,18 @@ async function main() {
     transpilar("MascoteSvg.tsx", "MascoteSvg.js");
     // Os require relativos ("./tipos") resolvem para os .js do TMP; os de pacote, de web/node_modules.
     const requireTmp = createRequire(join(TMP, "entrada.js"));
-    const { MascoteSvg } = requireTmp("./MascoteSvg.js");
+    const { MascoteSvg, IMAGEM_TUTOR } = requireTmp("./MascoteSvg.js");
+    // A coruja é uma imagem (public/mascote/tutor-base.png): nos SVGs avulsos ela vai embutida em base64.
+    const imagemBase64 = IMAGEM_TUTOR
+      ? `data:image/png;base64,${readFileSync(join(WEB, "public", IMAGEM_TUTOR)).toString("base64")}`
+      : null;
+    const embutirImagem = (markup) =>
+      imagemBase64
+        ? markup
+            // a boca falante (mandíbula e bico de cima recortados da imagem) é invisível em repouso: sai do arquivo
+            .replace(/<g class="msc-bocaFala">[\s\S]*?<\/g><image[^>]*?(?:\/>|><\/image>)<\/g>/, "")
+            .replaceAll(`href="${IMAGEM_TUTOR}"`, `href="${imagemBase64}"`)
+        : markup;
     const { ESTADOS } = requireTmp("./tipos.js");
     const React = requireTmp("react");
     const { renderToStaticMarkup } = requireTmp("react-dom/server");
@@ -146,7 +158,7 @@ async function main() {
     const svgs = {};
     for (const estado of ESTADOS) {
       // Sem obterBoca: o useEffect não roda no SSR, então a boca fica em repouso.
-      const markup = renderToStaticMarkup(React.createElement(MascoteSvg, { estado, tamanho: TAMANHO_SVG }));
+      const markup = embutirImagem(renderToStaticMarkup(React.createElement(MascoteSvg, { estado, tamanho: TAMANHO_SVG })));
       const abertura = markup.match(/^<svg\b[^>]*>/);
       if (!abertura) throw new Error(`o componente não renderizou um <svg> no estado "${estado}"`);
       let tag = abertura[0];

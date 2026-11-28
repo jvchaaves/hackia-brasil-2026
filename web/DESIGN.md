@@ -114,23 +114,19 @@ As cores ficam nas variáveis de `web/src/mascote/mascote.css` e `web/src/quadro
 
 ### O mascote
 
-Um carcará de óculos: bicho do Nordeste com acessório de professor (spec 09). A silhueta foi pensada para 64 px: corpo em ovo, topete escuro para trás e bico em gancho.
+Uma coruja tutora em feltro, de moletom azul-petróleo com uma caneta amarela presa na gola. É uma ilustração tátil (`web/public/mascote/tutor-base.png`, 768×768, fundo transparente e base do busto esmaecida), não um desenho vetorial. Por cima dela, só a boca é SVG: a mandíbula de baixo e o bico de cima são recortes da própria imagem (`clipPath`), e a mandíbula desce pelo volume da voz. Com a boca fechada, a tela fica idêntica à ilustração.
 
-| Variável | Valor | Papel |
+Silhueta para 64 px: tufos das orelhas em azul-marinho, rosto creme com olhos grandes, bico amarelo e o bloco azul-petróleo do moletom.
+
+| Cor (na ilustração e no CSS) | Valor | Papel |
 | --- | --- | --- |
-| `--tinta` | `#1c2735` | contorno, topete, boné, pupilas. É a mesma tinta do quadro |
-| `--plumagem` | `#f3e3c6` | corpo |
-| `--peito` | `#fff8ea` | peito claro |
-| `--listra` | `#b98a63` | listras do peito |
-| `--asa` / `--asa-risco` | `#96643f` / `#6b452a` | asas e riscos das penas |
-| `--bico` / `--bico-baixo` | `#ffd36b` / `#efb247` | bico de cima e bico de baixo |
-| `--cera` | `#f2853a` | base do bico e pés |
-| `--sobrancelha` | `#fff6e0` | listra clara acima do olho |
-| `--marca` | `#ffd84a` | estrelas do confete. É o amarelo do marca-texto do quadro |
+| Moletom | azul-petróleo, perto de `#2e7f86` | roupa; o bloco que identifica o tutor de longe |
+| Tufos e sobrancelhas | azul-marinho, perto de `--tinta` `#1c2735` | a mesma tinta do quadro |
+| Rosto e penas | creme e bege em feltro | contraste com os olhos escuros |
+| Bico e caneta | amarelo, perto de `--marca` `#ffd84a` | o amarelo do marca-texto do quadro |
 | `--azul` / `--vermelha` / `--verde` / `--laranja` | `#2458c6` / `#d23c32` / `#23825a` / `#f2853a` | confete e ondas do "ouvindo". São as canetas do quadro |
 | `--aura` | muda com o estado | luz suave atrás do personagem (tabela abaixo) |
-
-Contraste: a tinta sobre a plumagem dá 11,9:1.
+| Interior da boca | `#8e3527` → `#4a1810` | aparece só quando a mandíbula desce |
 
 ### O quadro
 
@@ -185,12 +181,12 @@ O agente publica `{"estado": ...}` no tópico `mascote` do canal de dados (D08).
 
 | Estado | Quando o agente publica (D08) | O que muda | Aura |
 | --- | --- | --- | --- |
-| `parado` | Esperando o aluno entrar (spec 09). A D08 não dá gatilho próprio | Respira devagar (4 s) e pisca a cada 5,3 s | `#ffd84a` amarela |
-| `ouvindo` | O aluno começa a falar | Inclina para a frente, asa direita na "orelha", pupilas maiores, sobrancelhas sobem, ondas azuis chegando, cabeça acena | `#8fb8ff` azul |
-| `pensando` | O aluno termina de falar | Corpo inclina −4°, olhar para cima e para o lado, sobrancelhas desiguais, asa no queixo, balão com três pontinhos | `#c9b6f2` lilás |
-| `falando` | O tutor começa a falar | Corpo balança, asa direita gesticula, sobrancelhas acompanham. O bico abre pelo volume da voz (`AnalyserNode`); sem áudio, faz uma fala leve para não travar | `#ffc56b` laranja |
-| `comemorando` | O aluno acerta uma checagem | Um pulo de 0,9 s, olhos em ^ ^, asas para cima, confete de 8 peças. Tudo uma vez só, em menos de 1 s | `#ffe066` amarela |
-| `cuidado` | Ferramenta `alertar_responsavel` | Respira bem devagar (6,5 s), asas juntas no peito, olhar baixo e sereno, coração pequeno e parado. Nada chamativo | `#a8d8c4` verde-água |
+| `parado` | Esperando o aluno entrar (spec 09). A D08 não dá gatilho próprio | Respira devagar (4,5 s) | `#ffd84a` amarela |
+| `ouvindo` | O aluno começa a falar | Inclina para a frente e para o lado (4°), aceno leve, ondas azuis pulsando ao lado | `#8fb8ff` azul |
+| `pensando` | O aluno termina de falar | Inclina para o outro lado (−5°), balão com três pontinhos animados | `#c9b6f2` lilás |
+| `falando` | O tutor começa a falar | Balanço expressivo. O bico abre pelo volume da voz (`AnalyserNode`); sem áudio, faz uma fala leve e contínua para não travar | `#ffc56b` laranja |
+| `comemorando` | O aluno acerta uma checagem | Um pulo de 0,9 s e confete de 8 peças (estrelas e retângulos). Tudo uma vez só, em menos de 1 s | `#ffe066` dourada |
+| `cuidado` | Ferramenta `alertar_responsavel` | Respira bem devagar (7 s), coração pequeno e parado ao lado. Nada chamativo | `#a8d8c4` verde-clara |
 
 Se o LiveKit publicar `lk.agent.state` no participante do agente, a página converte sozinha (`DO_AGENTE_LIVEKIT` em `tipos.ts`). Aí o agente só precisa mandar `comemorando` e `cuidado`.
 
@@ -203,7 +199,7 @@ Se o LiveKit publicar `lk.agent.state` no participante do agente, a página conv
 - **15 fps:** movimentos curtos e lentos. Nada de piscar rápido.
 - **`menos_estimulo`** (spec 10):
   - Quadro (`.qd-menosEstimulo`): todas as canetas viram tinta; as aquarelas viram cinza claro; o marca-texto vira sublinhado de tinta; o sublinhado do título some; os elementos param de girar; o pontilhado fica mais fraco.
-  - Mascote (`.msc-calmo`): aura neutra `#e8dcc2`; sem pulo, confete, aceno nem gesto de asa; as ondas do "ouvindo" ficam paradas a meia opacidade; a fala leve sem áudio cai para 60%.
+  - Mascote (`.msc-calmo`): aura neutra `#e8dcc2`; sem pulo, balanço, aceno nem confete; as ondas do "ouvindo" ficam paradas a meia opacidade; a fala leve sem áudio cai para 60%.
 - **`texto_ampliado`** (`.qd-ampliado`): `--escala` vai a 1,18, e todo texto do quadro cresce 18%.
 - **`prefers-reduced-motion`:** as animações das duas páginas caem para 0,01 s.
 
@@ -211,7 +207,7 @@ Se o LiveKit publicar `lk.agent.state` no participante do agente, a página conv
 
 `node web/scripts/exportar-mascote.mjs`, rodado da raiz, gera em `web/public/mascote/`:
 
-- `mascote-<estado>.svg` para os 6 estados, com a boca em repouso. O `mascote.css` vai embutido num `<style>`, então o arquivo abre sozinho no navegador.
+- `mascote-<estado>.svg` para os 6 estados, com a boca em repouso. A ilustração vai embutida em base64 e o `mascote.css` num `<style>`, então o arquivo abre sozinho no navegador (renderizadores sem CSS moderno, como o librsvg, perdem a cor da aura).
 - `mascote-64.png`, `mascote-256.png` e `mascote-512.png`, do estado `parado`: avatar, favicon, WhatsApp, README.
 
 O script lê o componente atual. Mudou o desenho? Rode de novo. O arquivo `.riv` do Rive não sai daqui: ele é feito no editor do Rive.
@@ -223,6 +219,6 @@ O script lê o componente atual. Mudou o desenho? Rode de novo. O arquivo `.riv`
 - **Faça:** escrita no quadro entre 0,5 e 1,5 s, como quem escreve.
 - **Não faça:** animação de comemoração com mais de 1 s, ou que repita.
 - **Não faça:** mais de 6 elementos no quadro, nem texto corrido. Tópicos curtos, até 4 por bloco.
-- **Não faça:** depender de WebGL. O bot não tem; o Rive roda em Canvas 2D (`@rive-app/canvas`, D07) e a reserva é SVG + CSS.
+- **Não faça:** depender de WebGL nem de filtro SVG. O bot não tem GPU; a reserva é a ilustração + SVG + CSS (só transforms e opacidade).
 - **Não faça:** usar o vermelho ou o verde em texto pequeno, nem o amarelo `--marca` como cor de texto.
 - **Não faça:** chamar atenção no `cuidado`. Nada de pulo, brilho ou cor forte.
