@@ -1,4 +1,14 @@
 import Link from "next/link";
+import {
+  ArrowLeft,
+  CalendarCheck,
+  Check,
+  ChevronRight,
+  CircleCheck,
+  Clock,
+  Sparkles,
+} from "lucide-react";
+import { IconeMateria } from "@/src/components/aula-item";
 import { Suspense } from "react";
 import { Button } from "@/src/components/ui/button";
 import { Carregando, Erro, Vazio } from "@/src/components/estado";
@@ -48,7 +58,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     return (
       <>
         <Nav />
-        <main className="mx-auto w-full max-w-3xl flex-1 p-6">
+        <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
           <Erro titulo="Banco indisponível" detalhe={alunoRes.erro} />
         </main>
       </>
@@ -58,7 +68,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     return (
       <>
         <Nav />
-        <main className="mx-auto w-full max-w-3xl flex-1 p-6">
+        <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
           <Vazio titulo="Aluno não encontrado">
             <form action={sairAluno} className="mt-3">
               <Button type="submit" variant="outline" size="sm">
@@ -80,8 +90,11 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
   return (
     <>
       <Nav alunoNome={aluno.nome} />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-        <header>
+      <main
+        id="conteudo"
+        className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8"
+      >
+        <header className="surgir">
           <h1 className="text-3xl font-bold tracking-tight">Marcar aula</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Três passos e o tutor prepara tudo pra você.
@@ -94,7 +107,11 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
           <Erro titulo={ERROS[codigoErro] ?? "Não foi possível agendar."} />
         ) : null}
         {texto(sp.ok) ? (
-          <div className="rounded-2xl border border-tutor-teal-forte/30 bg-tutor-teal-fundo p-4 text-sm font-medium text-tutor-teal-forte">
+          <div
+            className="flex items-center gap-2 rounded-2xl border border-tutor-teal-forte/30 bg-tutor-teal-fundo p-4 text-sm font-medium text-tutor-teal-forte"
+            role="status"
+          >
+            <CircleCheck className="size-5 shrink-0" aria-hidden />
             Aula agendada!{" "}
             <Link href="/minhas-aulas" className="underline">
               Ver minhas aulas
@@ -121,33 +138,40 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
 function Passos({ atual }: { atual: number }) {
   const etapas = ["Matéria", "Tema", "Horário"];
   return (
-    <ol className="flex items-center gap-2" aria-label={`Passo ${atual} de 3`}>
+    <ol
+      className="grid grid-cols-3 gap-2"
+      aria-label={`Passo ${atual} de 3`}
+    >
       {etapas.map((e, i) => {
         const n = i + 1;
         const ativo = n === atual;
         const feito = n < atual;
         return (
-          <li key={e} className="flex items-center gap-2">
-            {i > 0 ? (
-              <span className="h-px w-4 bg-border sm:w-8" aria-hidden />
-            ) : null}
+          <li
+            key={e}
+            className="flex flex-col gap-1.5"
+            aria-current={ativo ? "step" : undefined}
+          >
             <span
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                ativo
-                  ? "bg-primary text-primary-foreground"
-                  : feito
-                    ? "bg-tutor-teal-fundo text-tutor-teal-forte"
-                    : "bg-muted text-muted-foreground"
+              className={`h-1.5 rounded-full transition-colors ${
+                ativo ? "bg-primary" : feito ? "bg-tutor-teal" : "bg-border"
               }`}
-              aria-current={ativo ? "step" : undefined}
+              aria-hidden
+            />
+            <span
+              className={`flex items-center gap-1.5 text-xs font-bold ${
+                ativo
+                  ? "text-tutor-azul-forte"
+                  : feito
+                    ? "text-tutor-teal-forte"
+                    : "text-muted-foreground"
+              }`}
             >
-              <span
-                className={`flex size-4 items-center justify-center rounded-full text-[0.65rem] ${
-                  ativo ? "bg-white/25" : feito ? "bg-tutor-teal/30" : "bg-border"
-                }`}
-              >
-                {n}
-              </span>
+              {feito ? (
+                <Check className="size-3.5" aria-hidden />
+              ) : (
+                <span aria-hidden>{n}.</span>
+              )}
               {e}
             </span>
           </li>
@@ -175,18 +199,19 @@ async function PassoDisciplina() {
   return (
     <section>
       <h2 className="titulo-secao mb-3">Escolha a matéria</h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-3">
         {res.dados.map((d) => (
           <li key={d.id}>
             <Link
               href={`/marcar?disciplina=${d.id}`}
-              className="cartao flex items-center gap-3 px-4 py-3.5 font-semibold transition-colors hover:border-tutor-azul/50 hover:bg-tutor-lilas-fundo/40"
+              className="cartao cartao-clicavel group flex items-center gap-3 p-4 font-bold sm:flex-col sm:items-start sm:gap-4 sm:p-5"
             >
-              <span
-                className="size-2.5 shrink-0 rounded-full bg-tutor-azul"
+              <IconeMateria nome={d.nome} tamanho="lg" />
+              <span className="flex-1 text-lg">{d.nome}</span>
+              <ChevronRight
+                className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:hidden"
                 aria-hidden
               />
-              {d.nome}
             </Link>
           </li>
         ))}
@@ -225,7 +250,7 @@ async function PassoTema({
       {voltar}
       <div>
         <h2 className="titulo-secao mb-3">
-          Escolha o tema — sugestões do que a turma viu (ou vai ver)
+          Sugestões do cronograma da sua turma
         </h2>
         {!turmaId ? (
           <Vazio titulo="Aluno sem turma">
@@ -246,12 +271,16 @@ async function PassoTema({
               <li key={s.id}>
                 <Link
                   href={`/marcar?disciplina=${disciplinaId}&tema=${encodeURIComponent(s.topico)}`}
-                  className="cartao flex items-baseline gap-3 px-4 py-3 transition-colors hover:border-tutor-azul/50 hover:bg-tutor-lilas-fundo/40"
+                  className="cartao cartao-clicavel group flex items-center gap-3 px-4 py-3.5"
                 >
                   <span className="selo shrink-0 bg-tutor-lilas-fundo text-tutor-azul-forte">
                     {s.data}
                   </span>
-                  <span className="font-medium">{s.topico}</span>
+                  <span className="flex-1 font-semibold">{s.topico}</span>
+                  <ChevronRight
+                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
                 </Link>
               </li>
             ))}
@@ -271,15 +300,17 @@ async function PassoTema({
         >
           Ou escreva outro tema
         </label>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="tema"
             name="tema"
             required
             placeholder="ex.: equações do 2º grau"
-            className="campo flex-1"
+            className="campo h-11 flex-1"
           />
-          <Button type="submit">Usar este tema</Button>
+          <Button type="submit" size="lg">
+            Usar este tema
+          </Button>
         </div>
       </form>
     </section>
@@ -298,9 +329,9 @@ function PassoHorario({
     <section className="flex flex-col gap-4">
       <Link
         href={`/marcar?disciplina=${disciplinaId}`}
-        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 self-start rounded-full text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
       >
-        ← trocar tema
+        <ArrowLeft className="size-4" aria-hidden /> Trocar tema
       </Link>
       <div className="rounded-2xl border border-tutor-teal-forte/30 bg-tutor-teal-fundo p-4">
         <p className="text-xs font-bold tracking-wider text-tutor-teal-forte uppercase">
@@ -319,17 +350,27 @@ function PassoHorario({
           htmlFor="horario"
           className="text-sm font-semibold text-muted-foreground"
         >
-          Escolha dia e horário (30 min)
+          Escolha dia e horário
         </label>
         <input
           id="horario"
           name="horario"
           type="datetime-local"
           required
-          className="campo"
+          className="campo h-11 text-base"
         />
-        <Button type="submit" size="lg" className="self-start">
-          Confirmar aula
+        <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+          <li className="flex items-center gap-2">
+            <Clock className="size-4 text-tutor-azul" aria-hidden /> A aula
+            dura 30 minutos, por voz, no Google Meet.
+          </li>
+          <li className="flex items-center gap-2">
+            <Sparkles className="size-4 text-tutor-teal-forte" aria-hidden /> O
+            tutor prepara o plano com o material da sua escola.
+          </li>
+        </ul>
+        <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-start">
+          <CalendarCheck aria-hidden /> Confirmar aula
         </Button>
       </form>
     </section>
