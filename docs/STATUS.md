@@ -21,6 +21,8 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Bruno/Devin+Claude · T16 feito: tela da aula completa (tópicos com âncora no instante, resumo, slides em iframe sandbox, exercícios MC na hora + abertas corrigidas pela IA, transcrição filtrável, chat integrado) + `/progresso` com sugestão de próxima aula.
+- 28/11 · Bruno/Claude · T12+T13 feitos: `POST /api/workers/{preparador,pos-aula}` processam a fila `eventos` (aula.agendada→preparada com plano por blocos D08; aula.concluida→entregue com 5 artefatos). `transicionarProvisorio` até o `transicionar` do núcleo existir.
 - 28/11 · João/Devin · V1: `agente/agent.py` sobe no console, conecta no Realtime e transcreve em português; num teste de 15 s sem ninguém ao microfone, o barulho da sala cancelou todas as respostas, então a voz do tutor ainda não foi confirmada. Falta o João testar com fone. Voz feminina (Alice) ou masculina (Will) por `TUTOR_VOZ`. ElevenLabs no plano gratuito (10 mil caracteres/mês).
 - 28/11 · Bruno/Devin · T17 feito: `<ConversaAula>` (streaming, para no meio, tolera SSE/JSON), `<BotaoMicrofone>` (MediaRecorder→revisão antes de enviar) e `POST /api/transcricao` (`gpt-4o-transcribe`, fetch nativo; 503 sem chave).
 - 28/11 · Bruno/Claude · T14 feito: `POST /api/aulas/<id>/conversa` streaming texto puro via `gerarStream()` (novo `src/ia/stream.ts`, mesmo fallback de provedores), cita trecho/instante, fallbacks graciosos (aula inexistente, sem dados, IA fora).
