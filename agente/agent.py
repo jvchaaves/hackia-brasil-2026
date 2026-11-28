@@ -1,3 +1,4 @@
+import logging
 import os
 import time
 from datetime import datetime
@@ -5,8 +6,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from livekit import agents
-from livekit.agents import AgentServer, AgentSession
-from livekit.plugins import elevenlabs, openai
+from livekit.agents import AgentServer, AgentSession, room_io
+from livekit.plugins import openai
 from openai.types.realtime import AudioTranscription
 from openai.types.realtime.realtime_audio_input_turn_detection import SemanticVad
 
@@ -16,29 +17,17 @@ from medicao import Medicao
 from preferencias import aluno_padrao, carregar_plano, eagerness
 from transcricao import Transcricao
 from tutor_prompt import montar_instrucoes, saudacao
+from voz import VOZES_REALTIME, aula_id_da_sala, escolher_ouvinte, montar_tts
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
+log = logging.getLogger("tutor")
 LOGS = Path(__file__).resolve().parent / "logs"
-VOZES = {
-    "feminina": "Xb7hH8MSUJpSbSDYk0k2",
-    "masculina": "bIHbv24MWmeRgasZH58o",
-}
-VOZES_OPENAI = {"feminina": "marin", "masculina": "cedar"}
-
-
-def montar_aluno() -> dict:
-    aluno = aluno_padrao()
-    if prefs := os.getenv("TUTOR_PREFERENCIAS"):
-        aluno["preferencias"] = [p.strip() for p in prefs.split(",") if p.strip()]
-    voz = os.getenv("TUTOR_VOZ") or aluno.get("voz")
-    aluno["voz"] = voz if voz in VOZES else "feminina"
-    return aluno
 
 
 def montar_sessao(abordagem: str, aluno: dict) -> AgentSession:
     hibrida = abordagem != "openai"
-    extra = {"modalities": ["text"]} if hibrida else {"voice": VOZES_OPENAI[aluno["voz"]]}
+    extra = {"modalities": ["text"]} if hibrida else {"voice": VOZES_REALTIME[aluno["voz"]]}
     llm = openai.realtime.RealtimeModel(
         model="gpt-realtime-2.1",
         input_audio_transcription=AudioTranscription(model="gpt-4o-transcribe", language="pt"),
@@ -53,10 +42,23 @@ def montar_sessao(abordagem: str, aluno: dict) -> AgentSession:
     )
     if not hibrida:
         return AgentSession(llm=llm)
-    return AgentSession(
-        llm=llm,
-        tts=elevenlabs.TTS(model="eleven_flash_v2_5", voice_id=VOZES[aluno["voz"]], language="pt"),
-    )
+    return AgentSession(llm=llm, tts=montar_tts(aluno["voz"]))
+
+
+def ligar_ouvinte(ctx: agents.JobContext, session: AgentSession, atual: str | None) -> None:
+    """Mantém a sessão ouvindo o aluno, senão o mascote; nunca o quadro."""
+
+    def religar(*_args) -> None:
+        nonlocal atual
+        novo = escolher_ouvinte(ctx.room.remote_participants.values())
+        if novo and novo != atual:
+            log.info("ouvindo %s (antes: %s)", novo, atual)
+            atual = novo
+            session.room_io.set_participant(novo)
+
+    for evento in ("participant_connected", "participant_disconnected", "participant_attributes_changed"):
+        ctx.room.on(evento, religar)
+    religar()
 
 
 server = AgentServer()
@@ -68,16 +70,29 @@ async def tutor(ctx: agents.JobContext):
     carimbo = datetime.now().strftime("%Y%m%d-%H%M%S")
     abordagem = "openai" if os.getenv("TUTOR_ABORDAGEM", "hibrida") == "openai" else "hibrida"
     plano = carregar_plano(os.getenv("TUTOR_PLANO") or None)
-    aluno = montar_aluno()
+    aluno = aluno_padrao()
 
     session = montar_sessao(abordagem, aluno)
     Medicao(LOGS / f"medicao-{carimbo}.jsonl", abordagem).ligar(session)
     Transcricao(LOGS / f"transcricao-{carimbo}.jsonl", inicio).ligar(session)
     ferramentas.abrir_registro(LOGS / f"aula-{carimbo}.jsonl")
 
-    canal = Canal(None if ctx.is_fake_job() else ctx.room)
+    console = ctx.is_fake_job()
+    opcoes: dict = {}
+    alvo = None
+    if not console:
+        await ctx.connect()
+        aula_id = aula_id_da_sala(ctx.room.name)
+        alvo = escolher_ouvinte(ctx.room.remote_participants.values()) or (f"mascote-{aula_id}" if aula_id else None)
+        log.info("sala %s, aula %s, ouvinte inicial %s", ctx.room.name, aula_id, alvo)
+        filtro = {"participant_identity": alvo} if alvo else {}
+        opcoes["room_options"] = room_io.RoomOptions(close_on_disconnect=False, **filtro)
+
+    canal = Canal(None if console else ctx.room)
     agente = Tutor(instructions=montar_instrucoes(plano, aluno), canal=canal, plano=plano, aluno=aluno)
-    await session.start(room=ctx.room, agent=agente)
+    await session.start(room=ctx.room, agent=agente, **opcoes)
+    if not console:
+        ligar_ouvinte(ctx, session, alvo)
     await session.generate_reply(instructions=saudacao(plano, aluno))
 
 

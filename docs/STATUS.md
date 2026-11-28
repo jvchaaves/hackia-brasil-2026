@@ -29,6 +29,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · João/Devin · V2 a V7, V9 e V12 escritas por quatro agentes e conferidas só por teste automático (agente: 49 testes; web: 35 testes, tipos e lint limpos). Sem prova real: medição de demora, interrupção, sala do LiveKit e bot do Recall. Contratos na D16. Calendar API ligada no projeto Google do João; falta o cliente OAuth.
 - 28/11 · Bruno/Claude · T24+T25 feitas: workers com Vercel Cron 1min + CRON_SECRET, tentativas em `eventos.dados`, plano mínimo com roteiro; sessão obrigatória em conversa/exercícios/redação, modo demo cobre as APIs de IA.
 - 28/11 · Bruno/Claude · T21+T22 feitas: modo demo sem banco (`demoSemBanco()`, dataset da Ana/meiose espelhando o seed, auto-login) e `docs/revisao-web.md` com 15 achados — 5 🔴: workers sem gatilho, marcar depende do Calendar, seed sem aula, rotas de IA fora do modo demo, vazamento sem sessão. Correções viraram T24/T25 (Bruno/Claude).
 - 28/11 · Bruno/Devin-frontend · T23 feito: tema próprio inspirado no Teachy — `web/DESIGN.md` com a pesquisa real (Quicksand, azul/teal/amarelo, gradiente de marca), `globals.css` com tokens `--tutor-*` e utilitários `.cartao`/`.selo`/`.campo`/`.titulo-secao`/`.grad-tutor`, Quicksand via `next/font`, botões em pill, hero da próxima aula em gradiente, passos numerados em `/marcar`, seções em cards na tela da aula. tsc + build verdes (18 rotas).

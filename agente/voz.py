@@ -1,0 +1,88 @@
+import logging
+import os
+import re
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from livekit.agents import tts
+from livekit.agents.job import DEFAULT_PARTICIPANT_KINDS
+from livekit.plugins import elevenlabs, openai
+
+log = logging.getLogger("tutor.voz")
+
+VOZES = {"feminina": "Xb7hH8MSUJpSbSDYk0k2", "masculina": "bIHbv24MWmeRgasZH58o"}
+VOZES_REALTIME = {"feminina": "marin", "masculina": "cedar"}
+VOZES_OPENAI_TTS = {"feminina": "coral", "masculina": "ash"}
+PRIORIDADE = {"aluno": 0, "mascote": 1, "": 2}
+
+
+def chaves_eleven(env: Mapping[str, str] = os.environ) -> list[str]:
+    brutas = env.get("ELEVEN_API_KEYS", "").split(",") + [env.get("ELEVEN_API_KEY", ""), env.get("ELEVENLABS_API_KEY", "")]
+    chaves: list[str] = []
+    for c in (c.strip() for c in brutas):
+        if c and c not in chaves:
+            chaves.append(c)
+    return chaves
+
+
+def final(chave: str) -> str:
+    return f"…{chave[-4:]}"
+
+
+def voz_openai(voz: str) -> tts.TTS:
+    return openai.TTS(
+        model="gpt-4o-mini-tts",
+        voice=VOZES_OPENAI_TTS.get(voz, "coral"),
+        instructions="Fale em português do Brasil, com tom acolhedor de professor e ritmo calmo.",
+    )
+
+
+def montar_tts(voz: str, chaves: list[str] | None = None) -> tts.TTS:
+    """ElevenLabs com uma instância por chave, em ordem; a voz da OpenAI (TTS) fecha a lista."""
+    chaves = chaves_eleven() if chaves is None else chaves
+    reserva = voz_openai(voz)
+    if not chaves:
+        log.warning("nenhuma chave da ElevenLabs (ELEVEN_API_KEYS, ELEVEN_API_KEY, ELEVENLABS_API_KEY); usando a voz da OpenAI")
+        return reserva
+    elevens = [
+        elevenlabs.TTS(model="eleven_flash_v2_5", voice_id=VOZES.get(voz, VOZES["feminina"]), language="pt", api_key=c)
+        for c in chaves
+    ]
+    adaptador = tts.FallbackAdapter([*elevens, reserva], max_retry_per_tts=0, sample_rate=elevens[0].sample_rate)
+    nomes = {id(t): f"ElevenLabs {final(c)}" for t, c in zip(elevens, chaves)} | {id(reserva): "voz da OpenAI"}
+    ordem = [*elevens, reserva]
+
+    def mudou(ev: Any) -> None:
+        nome = nomes.get(id(ev.tts), ev.tts.label)
+        if ev.available:
+            log.warning("%s voltou a responder", nome)
+            return
+        i = next((i for i, t in enumerate(ordem) if t is ev.tts), len(ordem) - 1)
+        proxima = nomes[id(ordem[i + 1])] if i + 1 < len(ordem) else "nenhuma"
+        log.warning("%s falhou (cota ou chave inválida); passando para %s", nome, proxima)
+
+    adaptador.on("tts_availability_changed", mudou)
+    return adaptador
+
+
+def aula_id_da_sala(nome: str | None) -> str | None:
+    m = re.fullmatch(r"aula_(.+)", nome or "")
+    return m.group(1) if m else None
+
+
+def papel(participante: Any) -> str:
+    p = (getattr(participante, "attributes", None) or {}).get("papel", "")
+    if p:
+        return p
+    prefixo = (participante.identity or "").split("-", 1)[0]
+    return prefixo if prefixo in ("aluno", "mascote", "quadro") else ""
+
+
+def escolher_ouvinte(participantes: Iterable[Any]) -> str | None:
+    """Quem o agente escuta: aluno, senão mascote, senão um participante comum sem papel; nunca o quadro."""
+    candidatos = [
+        (PRIORIDADE[papel(p)], p.identity)
+        for p in participantes
+        if p.kind in DEFAULT_PARTICIPANT_KINDS and papel(p) in PRIORIDADE
+    ]
+    return min(candidatos)[1] if candidatos else None

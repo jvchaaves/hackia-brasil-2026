@@ -18,10 +18,10 @@
 | T10 | Documento de submissão | em andamento | Bruno/Claude | `docs/SUBMISSAO.md` | 15h45 |
 | T11 | Pitch: roteiro + ensaio com cronômetro | livre | | `specs/04-demo-e-pitch.md` | 16h15 |
 | V1 | Agente mínimo no console: Realtime em texto + ElevenLabs, voz feminina ou masculina | feito | João/Devin | `agente/**` | 11h30 |
-| V2–V4, V9, V10a | Agente: medição por fala, interrupção, troca híbrido/voz OpenAI por env, ferramentas (D08/D15), estado do mascote, transcrição em arquivo | em andamento | João/Devin-voz | `agente/agent.py`, `agente/medicao.py`, `agente/ferramentas.py`, `agente/transcricao.py`, `agente/tests/test_ferramentas.py` | 13h |
-| V5, V12 | Prompt do tutor (tutoria guiada, spec 10), plano de exemplo de meiose, preferências, segurança | em andamento | João/Devin-ia | `agente/tutor_prompt.py`, `agente/preferencias.py`, `agente/planos/**`, `agente/tests/test_prompt.py` | 13h |
-| V7, V10b | Orquestrador: `PresencaNaChamada` com Recall, rotas entrar/sair/status e webhook | em andamento | João/Devin-voz | `web/src/chamada/**`, `web/app/api/chamada/**`, `web/tests/chamada/**` | 13h |
-| V6 | Token LiveKit (D08) e página de teste da sala | em andamento | João/Devin-frontend | `web/app/api/livekit/**`, `web/app/teste-sala/**`, `web/src/sala/**`, `web/tests/sala/**` | 13h |
+| V2–V4, V9, V10a | Agente: medição por fala, interrupção, troca híbrido/voz OpenAI por env, ferramentas (D08/D15), estado do mascote, transcrição em arquivo | código pronto, sem teste real | João/Devin-voz | `agente/agent.py`, `agente/medicao.py`, `agente/ferramentas.py`, `agente/transcricao.py`, `agente/tests/test_ferramentas.py` | 13h |
+| V5, V12 | Prompt do tutor (tutoria guiada, spec 10), plano de exemplo de meiose, preferências, segurança | código pronto, sem teste real | João/Devin-ia | `agente/tutor_prompt.py`, `agente/preferencias.py`, `agente/planos/**`, `agente/tests/test_prompt.py` | 13h |
+| V7, V10b | Orquestrador: `PresencaNaChamada` com Recall, rotas entrar/sair/status e webhook | código pronto, sem teste real | João/Devin-voz | `web/src/chamada/**`, `web/app/api/chamada/**`, `web/tests/chamada/**` | 13h |
+| V6 | Token LiveKit (D08) e página de teste da sala | código pronto, sem teste real | João/Devin-frontend | `web/app/api/livekit/**`, `web/app/teste-sala/**`, `web/src/sala/**`, `web/tests/sala/**` | 13h |
 | V8, V11, V13 | Aula no Meet de ponta a ponta, falhas e deploy do agente. Esperam as chaves do LiveKit Cloud e URL pública | bloqueado | João/Devin | — | 14h |
 | T12 | Preparador: consome `aula.agendada`, gera `aulas.plano` (spec 03), transiciona para `preparada` | feito | Bruno/Claude | `web/src/ia/preparador*`, `web/src/prompts/preparador*`, `web/app/api/workers/preparador/**` | 11h00 |
 | T13 | Pós-aula: consome `aula.concluida`, gera artefatos em `aula_artefatos`, transiciona `entregue` (spec 06) | feito | Bruno/Claude | `web/src/ia/pos-aula*`, `web/src/prompts/pos-aula*`, `web/app/api/workers/pos-aula/**` | 12h00 |
