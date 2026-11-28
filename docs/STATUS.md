@@ -10,7 +10,7 @@
 - Agente de voz no console (`cd agente && uv run agent.py console`): ouve pelo microfone e responde em português com a voz da ElevenLabs (V1).
 - `web/` sobe com `npm run dev`; build e lint verdes
 - `/quadro/teste` e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
-- Schema e dados fictícios do núcleo validados em Postgres 17. A migração e o seed estão prontos para o Supabase da demo.
+- Schema e dados fictícios do núcleo validados em Postgres 17. O seed inclui a aula entregue de meiose da Ana, com plano D08, transcrição, cinco artefatos, dúvidas e respostas.
 - `POST /api/agendar` usa o núcleo. Consentimento, conflito de horários, reenvio, cancelamento, remarcação e transições dos workers foram verificados com Postgres 17, PostgREST e Google Calendar simulado.
 - A triagem de WhatsApp usa o cronograma e o agendamento do núcleo. A conversa e a fila de avisos passaram pelo teste da API com Postgres e Calendar simulado.
 
@@ -19,8 +19,8 @@
 
 ## Bloqueios / precisa de alguém
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
-- Agendamento real da demo: aplicar as migrações no Supabase da demo, configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite.
-- Calendário: `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo. Seed sem nenhuma aula `entregue` (Meireles incluir a da meiose?).
+- Supabase da demo: projeto criado, ainda precisa aplicar as migrações e o seed com acesso de escrita ao banco.
+- Agendamento real da demo: configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite. `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo.
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
 - (Resolvido 28/11) Meet: alguém admite o tutor na reunião.
 
@@ -29,6 +29,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Meireles · T05 complementada: aula entregue de meiose no seed e colunas da D13 validadas em Postgres 17.
 - 28/11 · João/Devin · V2 a V7, V9 e V12 escritas por quatro agentes e conferidas só por teste automático (agente: 49 testes; web: 35 testes, tipos e lint limpos). Sem prova real: medição de demora, interrupção, sala do LiveKit e bot do Recall. Contratos na D16. Calendar API ligada no projeto Google do João; falta o cliente OAuth.
 - 28/11 · Bruno/Claude · T24+T25 feitas: workers com Vercel Cron 1min + CRON_SECRET, tentativas em `eventos.dados`, plano mínimo com roteiro; sessão obrigatória em conversa/exercícios/redação, modo demo cobre as APIs de IA.
 - 28/11 · Bruno/Claude · T21+T22 feitas: modo demo sem banco (`demoSemBanco()`, dataset da Ana/meiose espelhando o seed, auto-login) e `docs/revisao-web.md` com 15 achados — 5 🔴: workers sem gatilho, marcar depende do Calendar, seed sem aula, rotas de IA fora do modo demo, vazamento sem sessão. Correções viraram T24/T25 (Bruno/Claude).
