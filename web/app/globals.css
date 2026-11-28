@@ -211,11 +211,6 @@
 
 /* T32 · polimento do site do aluno (web/DESIGN.md, "Movimento"). */
 @layer components {
-  /* Card clicável: sobe 1px e ganha borda azul no hover. */
-  .cartao-clicavel {
-    @apply transition-[border-color,background-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-tutor-azul/50 hover:shadow-[0_6px_18px_rgb(71_110_228/0.12)] focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none active:translate-y-0;
-  }
-
   /* Ícone em ladrilho pastel (matérias, atalhos, seções). */
   .ladrilho {
     @apply inline-flex shrink-0 items-center justify-center rounded-xl;
@@ -243,32 +238,268 @@
   }
 }
 
-/* No celular a navegação fica embaixo: reserva o espaço dela. */
-@media (max-width: 767px) {
-  body:has([data-nav-inferior]) {
-    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
-  }
+/* T34 · movimento e nav premium. Só transform/opacity/cores; hover só em
+   ponteiro que tem hover, foco por teclado espelha o hover. */
+:root {
+  --mola: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --saida: cubic-bezier(0.22, 1, 0.36, 1);
+  --topo: 4.6rem;
 }
 
 html {
   scroll-behavior: smooth;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  overflow-x: clip;
 }
 
-/* Altura do topo fixo (com a faixa do modo demo quando ela aparece). */
-:root {
-  --topo: 3.85rem;
+@layer components {
+/* Barra do topo: vidro flutuante que ganha sombra e encolhe ao rolar. */
+.vidro-topo {
+  border: 1px solid rgb(255 255 255 / 0.75);
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    0 1px 2px rgb(15 21 26 / 0.04),
+    0 0 0 1px rgb(71 110 228 / 0.06);
+  transition:
+    transform 0.35s var(--saida),
+    box-shadow 0.35s var(--saida),
+    background-color 0.35s var(--saida);
 }
-:root:has([data-faixa-demo]) {
-  --topo: 5.15rem;
+.topo-flutuante[data-rolado] .vidro-topo {
+  transform: translateY(-4px) scale(0.985);
+  background: rgb(255 255 255 / 0.8);
+  box-shadow:
+    0 1px 2px rgb(15 21 26 / 0.05),
+    0 10px 30px rgb(39 58 120 / 0.14),
+    0 0 0 1px rgb(71 110 228 / 0.08);
+}
+.texto-grad {
+  background: linear-gradient(100deg, var(--tutor-azul-forte), var(--tutor-teal-forte));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Indicador do item ativo (nav do topo e abas de baixo). */
+.nav-pilula {
+  transition:
+    transform 0.45s var(--saida),
+    width 0.45s var(--saida),
+    opacity 0.2s;
+}
+
+/* Doca de abas do celular: flutua acima da safe-area. */
+.doca {
+  position: fixed;
+  inset-inline: 0.625rem;
+  bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+  z-index: 30;
+  border-radius: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.8);
+  background: rgb(255 255 255 / 0.78);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    0 1px 2px rgb(15 21 26 / 0.05),
+    0 12px 32px rgb(39 58 120 / 0.16),
+    0 0 0 1px rgb(71 110 228 / 0.07);
+  padding: 0.25rem 0.25rem 0.3rem;
+}
+
+/* Cartões clicáveis: sobem, ganham sombra azul; ícone e seta reagem. */
+.cartao-clicavel {
+  transition:
+    transform 0.3s var(--saida),
+    box-shadow 0.3s var(--saida),
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.cartao-clicavel :is(.ladrilho, .lucide-chevron-right, .lucide-arrow-right, .lucide-arrow-up-right) {
+  transition: transform 0.35s var(--mola);
+}
+.cartao-clicavel:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(71 110 228 / 0.35);
+}
+.cartao-clicavel:active {
+  transform: scale(0.985);
+}
+@media (hover: hover) {
+  .cartao-clicavel:hover {
+    transform: translateY(-2px);
+    border-color: rgb(88 128 241 / 0.45);
+    box-shadow:
+      0 2px 4px rgb(15 21 26 / 0.04),
+      0 12px 28px rgb(71 110 228 / 0.16);
+  }
+  .cartao-clicavel:hover .ladrilho {
+    transform: scale(1.08) rotate(-4deg);
+  }
+  .cartao-clicavel:hover :is(.lucide-chevron-right, .lucide-arrow-right, .lucide-arrow-up-right) {
+    transform: translateX(3px);
+  }
+  .elevar:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 2px 4px rgb(15 21 26 / 0.04),
+      0 10px 24px rgb(71 110 228 / 0.12);
+  }
+  .elevar:hover .ladrilho {
+    transform: scale(1.1) rotate(-6deg);
+  }
+}
+.cartao-clicavel:focus-visible .ladrilho {
+  transform: scale(1.08) rotate(-4deg);
+}
+.cartao-clicavel:focus-visible :is(.lucide-chevron-right, .lucide-arrow-right, .lucide-arrow-up-right) {
+  transform: translateX(3px);
+}
+.elevar {
+  transition:
+    transform 0.3s var(--saida),
+    box-shadow 0.3s var(--saida);
+}
+.elevar .ladrilho {
+  transition: transform 0.35s var(--mola);
+}
+
+/* Entrada das seções em cascata. Não anima bloco com elemento fixo dentro
+   (transform viraria contêiner do fixed durante a animação). */
+main#conteudo > :not(:has(.fixed)),
+.escalonar > * {
+  animation: surgir 0.5s var(--saida) both;
+}
+main#conteudo > :nth-child(2),
+.escalonar > :nth-child(2) {
+  animation-delay: 60ms;
+}
+main#conteudo > :nth-child(3),
+.escalonar > :nth-child(3) {
+  animation-delay: 120ms;
+}
+main#conteudo > :nth-child(4),
+.escalonar > :nth-child(4) {
+  animation-delay: 180ms;
+}
+main#conteudo > :nth-child(n + 5),
+.escalonar > :nth-child(n + 5) {
+  animation-delay: 240ms;
+}
+
+/* Gráficos: linha se desenhando, barras crescendo, pontos estourando. */
+.desenhar {
+  animation: desenhar 1.1s var(--saida) 0.15s both;
+}
+.crescer {
+  transform-origin: left center;
+  animation: crescer 0.8s var(--saida) both;
+}
+.estourar {
+  animation: estourar 0.45s var(--mola) both;
+}
+
+/* Lista de gráfico: destaca o item sob o cursor e esmaece os outros. */
+.lista-foco > * {
+  transition: opacity 0.2s;
+}
+@media (hover: hover) {
+  .lista-foco:has(> :hover) > :not(:hover) {
+    opacity: 0.45;
+  }
+}
+
+/* Dica (tooltip) em CSS: aparece no hover e no foco. */
+.dica {
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  z-index: 10;
+  width: max-content;
+  max-width: 14rem;
+  border-radius: 0.6rem;
+  background: var(--foreground);
+  color: var(--background);
+  padding: 0.35rem 0.6rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgb(15 21 26 / 0.2);
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.96);
+  transition:
+    opacity 0.15s,
+    transform 0.2s var(--saida);
+}
+.dica[data-lado="esq"] {
+  left: 0;
+  transform: translate(0, 4px) scale(0.96);
+}
+.dica[data-lado="dir"] {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px) scale(0.96);
+}
+.tem-dica:focus-visible .dica {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+.tem-dica:focus-visible .dica:is([data-lado="esq"], [data-lado="dir"]) {
+  transform: none;
+}
+@media (hover: hover) {
+  .tem-dica:hover .dica {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  .tem-dica:hover .dica:is([data-lado="esq"], [data-lado="dir"]) {
+    transform: none;
+  }
+}
+
+}
+
+@keyframes desenhar {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes crescer {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes estourar {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+/* No celular a navegação fica embaixo: reserva o espaço da doca. */
+@media (max-width: 767px) {
+  body:has([data-nav-inferior]) {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .surgir,
-  .cartao-clicavel {
-    animation: none;
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

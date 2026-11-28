@@ -59,7 +59,7 @@ export function Metrica({
   barra?: number;
 }) {
   return (
-    <div className="cartao flex min-w-0 flex-col gap-2 p-4">
+    <div className="cartao elevar flex min-w-0 flex-col gap-2 p-4">
       <div className="flex items-center justify-between gap-2">
         <dt className="text-xs font-semibold text-muted-foreground">
           {rotulo}
@@ -78,8 +78,11 @@ export function Metrica({
             aria-hidden
           >
             <span
-              className="block h-full rounded-full bg-tutor-teal-forte"
-              style={{ width: `${Math.max(2, barra)}%` }}
+              className="crescer block h-full rounded-full bg-tutor-teal-forte"
+              style={{
+                width: `${Math.max(2, barra)}%`,
+                animationDelay: "250ms",
+              }}
             />
           </span>
         ) : null}
@@ -131,7 +134,7 @@ export function GraficoEvolucao({ pontos }: { pontos: PontoEvolucao[] }) {
             </span>
           ))}
         </div>
-        <div className="relative h-44 flex-1 sm:h-52" aria-hidden>
+        <div className="relative h-44 flex-1 sm:h-52">
           {[0, 25, 50, 75, 100].map((v) => (
             <span
               key={v}
@@ -146,7 +149,8 @@ export function GraficoEvolucao({ pontos }: { pontos: PontoEvolucao[] }) {
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            className="absolute inset-0 size-full overflow-visible"
+            className="desenhar absolute inset-0 size-full overflow-visible"
+            aria-hidden
           >
             <defs>
               <linearGradient id="evolucao-area" x1="0" x2="0" y1="0" y2="1">
@@ -177,18 +181,36 @@ export function GraficoEvolucao({ pontos }: { pontos: PontoEvolucao[] }) {
               </>
             ) : null}
           </svg>
-          {pontos.map((p, i) => (
-            <span
-              key={p.id}
-              title={`${p.tema}: ${p.certas} de ${p.total}`}
-              className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-tutor-azul-forte shadow-[0_0_0_3px_rgb(71_110_228/0.2)]"
-              style={{ left: `${xs[i]}%`, top: `${ys[i]}%` }}
-            >
-              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-foreground px-1.5 py-0.5 text-[0.65rem] font-bold whitespace-nowrap text-background tabular-nums">
-                {pct((p.certas / p.total) * 100)}
+          {pontos.map((p, i) => {
+            const lado = xs[i] < 25 ? "esq" : xs[i] > 75 ? "dir" : undefined;
+            return (
+              <span
+                key={p.id}
+                tabIndex={0}
+                aria-label={`${p.rotulo}, ${p.tema}: ${p.certas} de ${p.total} certas`}
+                className="tem-dica group/ponto absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline-none"
+                style={{ left: `${xs[i]}%`, top: `${ys[i]}%` }}
+              >
+                <span
+                  className="estourar block size-full rounded-full border-2 border-card bg-tutor-azul-forte shadow-[0_0_0_3px_rgb(71_110_228/0.2)] transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover/ponto:scale-150 group-focus-visible/ponto:scale-150 group-focus-visible/ponto:ring-2 group-focus-visible/ponto:ring-ring"
+                  style={{ animationDelay: `${400 + i * 110}ms` }}
+                />
+                <span
+                  className="estourar absolute bottom-3 left-1/2 -translate-x-1/2 rounded-md bg-foreground px-1.5 py-0.5 text-[0.65rem] font-bold whitespace-nowrap text-background tabular-nums transition-opacity group-hover/ponto:opacity-0 group-focus-visible/ponto:opacity-0"
+                  style={{ animationDelay: `${450 + i * 110}ms` }}
+                  aria-hidden
+                >
+                  {pct((p.certas / p.total) * 100)}
+                </span>
+                <span className="dica" data-lado={lado} aria-hidden>
+                  <span className="block font-bold">{p.tema}</span>
+                  <span className="tabular-nums opacity-80">
+                    {p.rotulo} · {p.certas} de {p.total} certas
+                  </span>
+                </span>
               </span>
-            </span>
-          ))}
+            );
+          })}
         </div>
       </div>
       <div
@@ -254,8 +276,8 @@ export function AcertoPorMateria({ linhas }: { linhas: LinhaMateria[] }) {
     return <SemDados texto="Sem aulas feitas neste período." />;
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-3.5">
-        {linhas.map((l) => {
+      <ul className="lista-foco flex flex-col gap-3.5">
+        {linhas.map((l, i) => {
           const total = l.certas + l.erradas;
           return (
             <li key={l.id} className="flex flex-col gap-1.5">
@@ -279,10 +301,16 @@ export function AcertoPorMateria({ linhas }: { linhas: LinhaMateria[] }) {
                 {total > 0 ? (
                   <>
                     <span
-                      className="h-full rounded-full bg-tutor-teal-forte"
-                      style={{ width: `${(l.certas / total) * 100}%` }}
+                      className="crescer h-full rounded-full bg-tutor-teal-forte"
+                      style={{
+                        width: `${(l.certas / total) * 100}%`,
+                        animationDelay: `${200 + i * 90}ms`,
+                      }}
                     />
-                    <span className="h-full flex-1 rounded-full bg-tutor-rosa" />
+                    <span
+                      className="crescer h-full flex-1 rounded-full bg-tutor-rosa"
+                      style={{ animationDelay: `${320 + i * 90}ms` }}
+                    />
                   </>
                 ) : null}
               </div>
@@ -314,8 +342,8 @@ export function TravasPorTema({ linhas }: { linhas: LinhaTema[] }) {
   const max = Math.max(...linhas.map((l) => l.duvidas + l.erros));
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-3">
-        {linhas.map((l) => {
+      <ul className="lista-foco flex flex-col gap-3">
+        {linhas.map((l, i) => {
           const total = l.duvidas + l.erros;
           return (
             <li key={`${l.materia}|${l.tema}`} className="flex flex-col gap-1">
@@ -334,8 +362,11 @@ export function TravasPorTema({ linhas }: { linhas: LinhaTema[] }) {
                 </span>
               </div>
               <div
-                className="flex h-2 gap-0.5"
-                style={{ width: `${(total / max) * 100}%` }}
+                className="crescer flex h-2 gap-0.5"
+                style={{
+                  width: `${(total / max) * 100}%`,
+                  animationDelay: `${200 + i * 70}ms`,
+                }}
                 aria-hidden
               >
                 {l.duvidas > 0 ? (
@@ -383,7 +414,7 @@ export function Ritmo({ dias }: { dias: Dia[] }) {
   return (
     <div className="flex flex-col gap-4">
       <ol className="grid grid-cols-7 gap-1.5 sm:gap-2">
-        {dias.map((d) => {
+        {dias.map((d, idx) => {
           const feita = d.feitas.length > 0;
           const marcada = d.marcadas.length > 0;
           const titulo = [
@@ -391,16 +422,13 @@ export function Ritmo({ dias }: { dias: Dia[] }) {
             ...d.marcadas.map((a) => `marcada: ${a.tema} (${a.materia})`),
           ].join(", ");
           return (
-            <li
-              key={d.chave}
-              className="flex flex-col items-center gap-1"
-              title={titulo || undefined}
-            >
+            <li key={d.chave} className="flex flex-col items-center gap-1">
               <span className="text-[0.6rem] font-semibold text-muted-foreground uppercase">
                 {d.semana}
               </span>
               <span
-                className={`flex aspect-square w-full max-w-11 items-center justify-center rounded-lg text-xs font-bold tabular-nums ${
+                tabIndex={titulo ? 0 : undefined}
+                className={`tem-dica relative flex aspect-square w-full max-w-11 items-center justify-center rounded-lg text-xs font-bold tabular-nums transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] focus-visible:outline-none ${titulo ? "hover:-translate-y-0.5 hover:scale-110 focus-visible:scale-110" : ""} ${
                   feita
                     ? "bg-tutor-teal-forte text-white"
                     : marcada
@@ -409,6 +437,17 @@ export function Ritmo({ dias }: { dias: Dia[] }) {
                 } ${d.hoje ? "ring-2 ring-tutor-ambar ring-offset-2 ring-offset-card" : ""}`}
               >
                 {d.dia}
+                {titulo ? (
+                  <span
+                    className="dica font-semibold"
+                    data-lado={
+                      idx % 7 < 2 ? "esq" : idx % 7 > 4 ? "dir" : undefined
+                    }
+                    aria-hidden
+                  >
+                    {titulo}
+                  </span>
+                ) : null}
               </span>
               <span className="sr-only">
                 {d.hoje ? "hoje, " : ""}

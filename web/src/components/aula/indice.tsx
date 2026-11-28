@@ -72,7 +72,7 @@ export function IndiceAula({
       {atalhoConversa && atual !== atalhoConversa ? (
         <a
           href={`#${atalhoConversa}`}
-          className="surgir fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-[0_10px_24px_rgb(71_110_228/0.4)] transition-transform hover:scale-105 active:scale-95 md:bottom-6 lg:hidden"
+          className="surgir fixed right-4 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-20 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-[0_10px_24px_rgb(71_110_228/0.4)] transition-transform hover:scale-105 active:scale-95 md:bottom-6 lg:hidden"
         >
           <MessagesSquare className="size-5" aria-hidden /> Perguntar
         </a>
