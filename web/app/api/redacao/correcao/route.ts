@@ -1,16 +1,22 @@
 // POST /api/redacao/correcao
-// Body: {tema, texto?} ou {tema, imagem_base64?} (+ aluno_id opcional).
+// Body: {tema, texto?} ou {tema, imagem_base64?}. O aluno vem SÓ do cookie
+// `aluno_id` (T25): sem sessão → 401; `aluno_id` no body é ignorado.
 // Aceita também os nomes do contrato TutorIA: essay_theme, essay_text, image_base64.
 // Resposta: CorrecaoRedacao + {id?, persistido} — a chamada ao TutorIA sai
 // deste servidor, nunca do navegador (D04, spec 07).
 
 import { NextRequest } from "next/server";
 import { corrigirRedacao } from "@/src/redacao";
-import { resolverAlunoId, salvarRedacao } from "@/src/redacao/supabase";
+import { alunoDaSessao, salvarRedacao } from "@/src/redacao/supabase";
 
 export const maxDuration = 180; // TutorIA pode demorar até 120 s
 
 export async function POST(req: NextRequest) {
+  const alunoId = await alunoDaSessao();
+  if (!alunoId) {
+    return Response.json({ erro: "entre com seu aluno para corrigir a redação" }, { status: 401 });
+  }
+
   let corpo: Record<string, unknown>;
   try {
     corpo = (await req.json()) as Record<string, unknown>;
@@ -33,14 +39,6 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-
-  const alunoId = await resolverAlunoId(
-    typeof corpo.aluno_id === "string" && corpo.aluno_id
-      ? corpo.aluno_id
-      : typeof corpo.aluno === "string" && corpo.aluno
-        ? corpo.aluno
-        : null,
-  );
 
   try {
     // corrigirRedacao nunca lança por rede: esgotado o TutorIA, cai na Simulada.
