@@ -85,8 +85,10 @@ async def desenhar(pedido: str, contexto: str = "") -> dict:
 SISTEMA_STREAM = re.sub(
     r"Responda só JSON .*?\n",
     "Responda em texto puro, sem JSON e sem markdown: a primeira linha é LEGENDA: <legenda curta, até 100 letras>; "
-    "depois o <svg viewBox=\"0 0 400 300\">. Dentro do svg, nesta ordem: <defs>, as formas grandes do fundo, os detalhes, "
-    "e por último os rótulos com suas linhas, para o desenho poder ser mostrado enquanto é escrito.\n",
+    "depois o <svg viewBox=\"0 0 400 300\">. O desenho aparece para o aluno enquanto você escreve, então: "
+    "comece JÁ pelo contorno principal (primeiro elemento visível), depois as partes grandes, os detalhes, "
+    "e por último os rótulos com suas linhas. Gradiente só se for curto, num <defs> pequeno logo antes da forma que o usa. "
+    "Entre 15 e 35 elementos no total.\n",
     SISTEMA,
     count=1,
 )
