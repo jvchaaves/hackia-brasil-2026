@@ -3,6 +3,16 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D20 · 28/11 · João via Claude (código do Devin)**: contrato da prova ou lista enviada durante a aula (V17).
+_Por quê:_ o site e o agente de voz se encontram no canal de dados da sala; sem contrato fixo, um quebra o outro.
+_Consequência:_
+
+- `POST /api/aulas/<id>/material`, multipart, campo `arquivo` (PDF, PNG, JPEG ou WEBP, até 10 MB, tipo conferido pelos bytes). Responde `{ok, id, titulo, disciplina?, questoes, entregue}`. Só Claude e OpenAI leem anexo; com apenas o Ollama disponível, responde 503. O arquivo não é guardado.
+- O adaptador de IA ganhou `anexos` em `gerar()` e `aceitaAnexos` no provedor; o fallback pula quem não lê arquivo.
+- O texto extraído vai para `eventos` com tipo `aula.material_enviado` (`dados`: id, titulo, disciplina?, questoes). Nenhum worker consome esse tipo.
+- O servidor entrega na sala `aula_<id>` (modo demo: também `aula_demo`) por `sendData`, entrega confiável, tópico `material`, em pacotes JSON de até 12 KB: `{tipo:"material", id, parte, total, titulo, questoes:[{numero, enunciado, alternativas?, tem_figura}]}`. Sala fechada não é erro: `entregue: false`.
+- O agente (`agente/material.py`) só aceita pacotes do servidor (sem participante), junta as partes por `id`, avisa o tutor com `generate_reply` e ganha a ferramenta `ver_material(numero?)`. O tutor resolve uma questão por vez com a escada de dicas, sem dar a resposta.
+
 **D19 · 28/11 · Meireles**: a revisão espaçada da spec 10 começa 48 horas após o evento `aula.concluida`. O WhatsApp prepara duas perguntas com a aula disponível, deduplicadas por aula e telefone, com prazo de envio de 24 horas.
 _Consequência:_ o envio usa o consentimento vigente e o roteamento por idade da spec 08. O worker reaproveita perguntas do plano e do pós-aula, sem incluir respostas, e usa perguntas abertas sobre o tema quando faltam perguntas específicas.
 
