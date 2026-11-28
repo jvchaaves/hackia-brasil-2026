@@ -18,6 +18,7 @@
 
 ## Bloqueios / precisa de alguém
 - Agendamento real da demo: aplicar as migrações no Supabase da demo, configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite.
+- Calendário: `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo. Seed sem nenhuma aula `entregue` (Meireles incluir a da meiose?).
 - Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
 - (Resolvido 28/11) Meet: alguém admite o tutor na reunião.
 
@@ -26,6 +27,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Bruno/Claude · T21+T22 feitas: modo demo sem banco (`demoSemBanco()`, dataset da Ana/meiose espelhando o seed, auto-login) e `docs/revisao-web.md` com 15 achados — 5 🔴: workers sem gatilho, marcar depende do Calendar, seed sem aula, rotas de IA fora do modo demo, vazamento sem sessão. Correções viraram T24/T25 (Bruno/Claude).
 - 28/11 · Bruno/Devin-frontend · T23 feito: tema próprio inspirado no Teachy — `web/DESIGN.md` com a pesquisa real (Quicksand, azul/teal/amarelo, gradiente de marca), `globals.css` com tokens `--tutor-*` e utilitários `.cartao`/`.selo`/`.campo`/`.titulo-secao`/`.grad-tutor`, Quicksand via `next/font`, botões em pill, hero da próxima aula em gradiente, passos numerados em `/marcar`, seções em cards na tela da aula. tsc + build verdes (18 rotas).
 - 28/11 · Bruno/Devin · T20 feito: `docs/pesquisa-mentoedu.md` — achados úteis para João (voz em cascata por turnos Deepgram→SSE→TTS = plano B sem LiveKit; eco por overlap léxico) e Marcello (shapes semânticas com refs relativas + golden tests; animação stroke-dashoffset; `text_to_match`). Mock de demo offline com SSE cronometrado.
 - 28/11 · Meireles/Devin · implementação da N01 pronta: rota do site, consultas do núcleo e Google Calendar; workers usam a RPC atômica. Validação a dois canais depende da N02 e da configuração da demo.
