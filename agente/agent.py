@@ -100,7 +100,7 @@ def ligar_banco(ctx: agents.JobContext, banco: Banco | None, transcricao: Transc
 server = AgentServer()
 
 
-@server.rtc_session()
+@server.rtc_session(agent_name=os.getenv("TUTOR_AGENT_NAME", ""))  # nome só para despacho explícito (teste local ao lado do Railway)
 async def tutor(ctx: agents.JobContext):
     inicio = time.time()
     carimbo = datetime.now().strftime("%Y%m%d-%H%M%S")
