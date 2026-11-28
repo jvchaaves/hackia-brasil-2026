@@ -27,6 +27,7 @@
 | T17 | Chat "conversar com a aula" no front + mic com `gpt-4o-transcribe` | feito | Bruno/Devin-frontend | `web/src/components/conversa/**`, `web/app/api/transcricao/**` | 14h00 |
 | T18 | Redação: adaptador `CorretorRedacao` (TutorIA + Simulada) + rota e tela (D04, spec 07) | feito | Bruno/Devin-integracoes | `web/src/redacao/**`, `web/app/api/redacao/**`, `web/app/redacao/**` | 14h00 |
 | T20 | Pesquisa: reverse-engineering mentoedu.vercel.app / repo morluto/rea — o que aproveitar | em andamento | Bruno/Devin | `docs/pesquisa-mentoedu.md` | 11h30 |
+| T21 | Modo demo sem banco: dataset local + auto-login quando Supabase faltar (resiliência da demo) | em andamento | Bruno/Claude | `web/src/lib/demo/**`, `web/src/lib/dados.ts`, `web/src/lib/sessao.ts`, `web/src/components/aula/dados.ts`, `web/app/entrar/**` | 12h00 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | bloqueado | Bruno/Devin-frontend | `web/app/aulas/[id]/sala/**` | 15h00 |
 | N01 | Banco Supabase, estados, consentimento e agendamento compartilhado (spec 01) | em andamento | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` (integrar RPC de transição) | |
 | N02 | Triagem, agendamento via WhatsApp e avisos da aula (spec 02) | livre | Meireles | — | |
