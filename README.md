@@ -6,19 +6,25 @@ Um tutor digital para alunos do 6º ano do fundamental ao 3º do médio. Ele **m
 
 Não é um chatbot. É um funcionário digital que trabalha antes, durante e depois da aula.
 
+## Demonstração publicada
+
+1. Acesse [sapio-edu.vercel.app/entrar](https://sapio-edu.vercel.app/entrar) e selecione **Ana Lima**.
+2. Em **Minhas aulas**, abra **Meiose** para ver o resumo, a transcrição, os slides e os exercícios da aula de demonstração já entregue. Também dá para abrir a [aula de Meiose](https://sapio-edu.vercel.app/aulas/90000000-0000-4000-8000-000000000001) após entrar.
+3. Para ver o painel docente, abra a [entrada do professor](https://sapio-edu.vercel.app/professor/entrar), selecione **Prof. Rita** e abra o painel da turma. O portal do responsável usa o link de acesso enviado ao contato cadastrado.
+
 ## Como rodar (para jurados)
 
-O caminho garantido é o **modo demo**. Ele não precisa de banco nem de chaves, e funciona até sem internet.
+O **modo demo** usa dados locais e dispensa banco e chaves. Com as dependências já instaladas, as telas e os exercícios de múltipla escolha funcionam offline.
 
 ```bash
 git clone https://github.com/jvchaaves/hackia-brasil-2026 && cd hackia-brasil-2026/web
-npm install
+npm ci
 DEMO_SEM_BANCO=1 npm run dev
 ```
 
 Depois, abra **http://localhost:3000**. O site já entra como a aluna de teste **Ana Lima**, e o aviso "Modo demo" aparece no topo.
 
-Requisito: Node.js 20 ou mais novo.
+Requisito do site: Node.js 20.9 ou mais novo.
 
 ### Rodando com as chaves (banco e IA de verdade)
 
