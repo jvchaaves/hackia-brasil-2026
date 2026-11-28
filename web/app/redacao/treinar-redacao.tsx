@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Camera, ImageUp, Keyboard, Sparkles } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
 import {
   COMPETENCIAS,
@@ -189,8 +190,10 @@ export function TreinarRedacao() {
             key={valor}
             variant={modo === valor ? "default" : "outline"}
             size="sm"
+            aria-pressed={modo === valor}
             onClick={() => setModo(valor)}
           >
+            {valor === "texto" ? <Keyboard aria-hidden /> : <Camera aria-hidden />}
             {rotulo}
           </Button>
         ))}
@@ -218,9 +221,19 @@ export function TreinarRedacao() {
             className="hidden"
             onChange={(e) => lerArquivo(e.target.files?.[0])}
           />
-          <Button variant="outline" onClick={() => arquivoRef.current?.click()}>
-            {imagem ? `Trocar foto (${nomeImagem})` : "Escolher foto da redação"}
-          </Button>
+          <button
+            type="button"
+            onClick={() => arquivoRef.current?.click()}
+            className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-tutor-azul/40 bg-tutor-lilas-fundo/40 p-6 text-center transition-colors hover:border-tutor-azul hover:bg-tutor-lilas-fundo focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
+          >
+            <ImageUp className="size-7 text-tutor-azul" aria-hidden />
+            <span className="text-sm font-semibold text-tutor-azul-forte">
+              {imagem ? `Trocar foto (${nomeImagem})` : "Escolher foto da redação"}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Foto nítida, folha inteira, boa luz
+            </span>
+          </button>
           {imagem && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -237,7 +250,13 @@ export function TreinarRedacao() {
           role="status"
           className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-tutor-azul/50 bg-tutor-lilas-fundo/40 p-6 text-center"
         >
-          <div className="size-6 animate-spin rounded-full border-2 border-tutor-lilas border-t-tutor-azul-forte" />
+          <div className="size-8 animate-spin rounded-full border-[3px] border-tutor-lilas border-t-tutor-azul-forte" />
+          <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-tutor-lilas">
+            <div
+              className="h-full rounded-full bg-tutor-azul transition-[width] duration-1000"
+              style={{ width: `${Math.min(95, (segundos / 120) * 100)}%` }}
+            />
+          </div>
           <p className="text-sm font-semibold">
             Corrigindo sua redação… {formatarTempo(segundos)}
           </p>
@@ -251,14 +270,15 @@ export function TreinarRedacao() {
           onClick={enviar}
           disabled={!prontoParaEnviar}
           size="lg"
-          className="self-start"
+          className="w-full sm:w-auto sm:self-start"
         >
+          <Sparkles aria-hidden />
           Corrigir redação
         </Button>
       )}
 
       {fase === "erro" && (
-        <div className="rounded-xl border border-destructive/40 bg-tutor-rosa/25 p-4 text-sm">
+        <div role="alert" className="rounded-xl border border-destructive/40 bg-tutor-rosa/25 p-4 text-sm">
           <p className="font-medium">Não deu para corrigir agora.</p>
           <p className="mt-1 text-muted-foreground">{erro}</p>
           <Button
