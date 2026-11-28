@@ -43,8 +43,7 @@ def _agora() -> str:
 
 class Banco:
     def __init__(self, url: str, chave: str, aula_id: str, transporte: Transporte | None = None,
-                 tentativas: int = TENTATIVAS, backoff_s: float = BACKOFF_S, timeout_s: float = TIMEOUT_S,
-                 *, finalizar_ao_fechar: bool = False):
+                 tentativas: int = TENTATIVAS, backoff_s: float = BACKOFF_S, timeout_s: float = TIMEOUT_S):
         self.base = url.rstrip("/") + "/rest/v1"
         self.aula_id = aula_id
         self._cabecalhos = {
@@ -61,7 +60,7 @@ class Banco:
         self._contador = itertools.count()
         self._fechado = False
         self._perdeu_fala = False
-        self._finalizar_ao_fechar = finalizar_ao_fechar
+        self._sessao_transcricao_id: str | None = None
 
     def __repr__(self) -> str:
         return f"Banco(aula_id={self.aula_id!r})"
@@ -80,7 +79,25 @@ class Banco:
                 _avisado = True
                 log.info("aula fica só nos logs locais: %s", motivo)
             return None
-        return cls(url, chave, aula_id.lower(), finalizar_ao_fechar=True)
+        return cls(url, chave, aula_id.lower())
+
+    async def iniciar_sessao(self) -> dict | None:
+        sessao_id = self._sessao_transcricao_id or str(uuid.uuid4())
+        dados = None
+
+        async def receber(metodo, url, cabecalhos, corpo):
+            nonlocal dados
+            cabecalhos["Prefer"] = "return=representation"
+            status, dados = await self._requisitar(metodo, url, cabecalhos, corpo, ler_json=True)
+            return status
+
+        ok = await self._gravar(PRIORIDADE_COMUM, "POST", "rpc/iniciar_sessao_transcricao", {
+            "p_aula_id": self.aula_id, "p_sessao_id": sessao_id,
+        }, transporte=receber)
+        if not ok or not isinstance(dados, dict):
+            return None
+        self._sessao_transcricao_id = sessao_id
+        return dados
 
     # ---- entrada (não bloqueia) ----
 
@@ -120,9 +137,10 @@ class Banco:
                 finally:
                     self._trabalhador.cancel()
                     await asyncio.gather(self._trabalhador, return_exceptions=True)
-            if self._finalizar_ao_fechar and not self._perdeu_fala:
+            if self._sessao_transcricao_id and not self._perdeu_fala:
                 ok = await self._gravar(PRIORIDADE_COMUM, "POST", "rpc/finalizar_transcricao", {
                     "p_aula_id": self.aula_id,
+                    "p_sessao_id": self._sessao_transcricao_id,
                 })
                 if ok:
                     await self._disparar_pos_aula()
@@ -175,7 +193,10 @@ class Banco:
                 "topico": str(ev.get("pergunta") or "(sem pergunta)"), "nota": " · ".join(partes),
             })
         if nome == "progresso":
-            return ("PATCH", f"aulas?id=eq.{self.aula_id}", {"progresso": {
+            filtro = f"aulas?id=eq.{self.aula_id}"
+            if self._sessao_transcricao_id:
+                filtro += f"&transcricao_sessao_id=eq.{self._sessao_transcricao_id}"
+            return ("PATCH", filtro, {"progresso": {
                 "bloco_id": ev.get("bloco_id"), "instante_s": ev.get("instante_s"), "atualizado_em": _agora(),
             }})
         if nome == "quadro":
@@ -225,16 +246,18 @@ class Banco:
                     self._perdeu_fala = True
                 self._fila.task_done()
 
-    async def _gravar(self, prioridade: int, metodo: str, caminho: str, corpo: dict) -> bool:
+    async def _gravar(self, prioridade: int, metodo: str, caminho: str, corpo: dict,
+                      *, transporte: Transporte | None = None) -> bool:
         tabela = caminho.split("?", 1)[0]
         url = f"{self.base}/{caminho}"
         cabecalhos = dict(self._cabecalhos)
         if metodo == "POST" and tabela == "quadro_eventos":
             cabecalhos["Prefer"] = "return=minimal,resolution=ignore-duplicates"
+        enviar = transporte or self._transporte
         motivo = ""
         for tentativa in range(1, self.tentativas + 1):
             try:
-                status = await asyncio.wait_for(self._transporte(metodo, url, cabecalhos, corpo), self.timeout_s)
+                status = await asyncio.wait_for(enviar(metodo, url, cabecalhos, corpo), self.timeout_s)
                 # 409: o id já existe, ou seja, uma tentativa anterior chegou.
                 if 200 <= status < 300 or (status == 409 and not caminho.startswith("rpc/")):
                     return True
@@ -257,6 +280,11 @@ class Banco:
         return False
 
     async def _http(self, metodo: str, url: str, cabecalhos: dict, corpo: Any) -> int:
+        status, _ = await self._requisitar(metodo, url, cabecalhos, corpo)
+        return status
+
+    async def _requisitar(self, metodo: str, url: str, cabecalhos: dict, corpo: Any,
+                         *, ler_json: bool = False) -> tuple[int, Any]:
         import aiohttp
 
         if self._sessao is None or self._sessao.closed:
@@ -265,7 +293,8 @@ class Banco:
             if resp.status >= 400:
                 corpo_erro = (await resp.text())[:200]
                 log.debug("banco %s %s -> %s %s", metodo, url.split("/rest/v1/", 1)[-1], resp.status, corpo_erro)
-            return resp.status
+            dados = await resp.json() if ler_json and 200 <= resp.status < 300 else None
+            return resp.status, dados
 
 
 def _erro_de_rede(e: Exception) -> bool:

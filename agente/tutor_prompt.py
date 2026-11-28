@@ -269,14 +269,30 @@ def montar_instrucoes(plano: dict, aluno: dict) -> str:
     return "\n\n".join(partes)
 
 
-def saudacao(plano: dict, aluno: dict) -> str:
-    """Instrução para a primeira fala: aviso de gravação e ponte com recuperação."""
+def saudacao(plano: dict, aluno: dict, progresso: object = None) -> str:
+    """Orienta a abertura da aula ou a retomada após o último bloco concluído."""
     plano = _dict(plano)
     aluno = _dict(aluno)
     nome = _texto(aluno.get("nome")) or "aluno"
     tema = _texto(plano.get("tema")) or "o tema da aula"
     prefs = _preferencias(plano, aluno)
     ponte = _dict(plano.get("ponte_com_a_escola"))
+    concluido = _texto(_dict(progresso).get("bloco_id"))
+    blocos = [_texto(_dict(b).get("bloco_id")) for b in _lista(plano.get("roteiro"))]
+    if concluido and concluido in blocos:
+        posicao = blocos.index(concluido)
+        proxima = next((i for i in range(posicao + 1, len(blocos)) if blocos[i]), None)
+        retomada = f"A aula reconectou. O último bloco concluído foi [{concluido}]. "
+        retomada += (
+            f"Diga em uma frase de onde vão retomar e siga com o bloco [{blocos[proxima]}]. "
+            if proxima is not None else "O roteiro terminou. Faça uma breve recapitulação e siga para o encerramento. "
+        )
+        if "roteiro_visivel" in prefs:
+            passos = passos_roteiro(plano)
+            atual = posicao if proxima is None else proxima
+            if atual < len(passos):
+                retomada += f"Atualize mostrar_roteiro com passos {json.dumps(passos, ensure_ascii=False)} e atual {atual}. "
+        return retomada + "Continue a aula em curso sem repetir a abertura nem reiniciar a sondagem."
     partes = []
     if "roteiro_visivel" in prefs:
         partes.append(

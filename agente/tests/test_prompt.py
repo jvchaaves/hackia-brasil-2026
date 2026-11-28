@@ -138,6 +138,32 @@ def test_roteiro_visivel_entra_na_saudacao():
     assert "mostrar_roteiro" in tutor_prompt.saudacao(plano, _aluno(preferencias=["roteiro_visivel"]))
 
 
+def test_saudacao_retomada_usa_a_ordem_dos_blocos_do_plano():
+    plano = {"roteiro": [{"bloco_id": "b2"}, {"bloco_id": "b7"}, {"bloco_id": "b3"}]}
+    retomada = tutor_prompt.saudacao(plano, _aluno(), {"bloco_id": "b2"})
+    assert "último bloco concluído foi [b2]" in retomada
+    assert "siga com o bloco [b7]" in retomada
+    assert "Cumprimente" not in retomada
+
+
+def test_saudacao_retomada_atualiza_roteiro_visivel():
+    plano = {"roteiro": [{"bloco_id": "b2", "titulo": "Revisão"}, {"bloco_id": "b7", "titulo": "Prática"}]}
+    retomada = tutor_prompt.saudacao(plano, _aluno(preferencias=["roteiro_visivel"]), {"bloco_id": "b2"})
+    assert 'mostrar_roteiro com passos ["Revisão", "Prática"] e atual 1' in retomada
+
+
+def test_saudacao_retomada_depois_do_ultimo_bloco_encaminha_para_o_fecho():
+    plano = {"roteiro": [{"bloco_id": "b2"}]}
+    retomada = tutor_prompt.saudacao(plano, _aluno(), {"bloco_id": "b2"})
+    assert "siga para o encerramento" in retomada
+    assert "Cumprimente" not in retomada
+
+
+def test_saudacao_com_bloco_desconhecido_preserva_a_abertura_padrao():
+    plano = {"roteiro": [{"bloco_id": "b2"}]}
+    assert tutor_prompt.saudacao(plano, _aluno(), {"bloco_id": "outro"}) == tutor_prompt.saudacao(plano, _aluno())
+
+
 def test_plano_minimo_nao_quebra():
     plano = {"tema": "frações", "objetivos": ["..."]}
     aluno = _aluno(serie="6º ano do ensino fundamental")

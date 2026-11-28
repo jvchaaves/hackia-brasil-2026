@@ -95,7 +95,6 @@ async def tutor(ctx: agents.JobContext):
     inicio = time.time()
     carimbo = datetime.now().strftime("%Y%m%d-%H%M%S")
     abordagem = "openai" if os.getenv("TUTOR_ABORDAGEM", "hibrida") == "openai" else "hibrida"
-    plano = carregar_plano(os.getenv("TUTOR_PLANO") or None)
     aluno = aluno_padrao()
 
     session = montar_sessao(abordagem, aluno)
@@ -109,27 +108,42 @@ async def tutor(ctx: agents.JobContext):
     opcoes: dict = {}
     alvo = None
     aula_id = None
+    dados_aula = {}
     if not console:
         await ctx.connect()
         aula_id = aula_id_da_sala(ctx.room.name)
         alvo = escolher_ouvinte(ctx.room.remote_participants.values()) or (f"mascote-{aula_id}" if aula_id else None)
         log.info("sala %s, aula %s, ouvinte inicial %s", ctx.room.name, aula_id, alvo)
-        ligar_banco(ctx, Banco.do_ambiente(aula_id), transcricao)
+        banco = Banco.do_ambiente(aula_id)
+        ligar_banco(ctx, banco, transcricao)
+        if banco is not None:
+            dados_aula = await banco.iniciar_sessao()
+            if dados_aula is None:
+                log.warning("aula %s sem sessão de transcrição vigente", aula_id)
+                ctx.shutdown(reason="sessao_transcricao_indisponivel")
+                return
+            deslocamento = dados_aula.get("deslocamento_ms")
+            if isinstance(deslocamento, int) and deslocamento > 0:
+                transcricao.inicio = time.time() - deslocamento / 1000
         filtro = {"participant_identity": alvo} if alvo else {}
         opcoes["room_options"] = room_io.RoomOptions(close_on_disconnect=False, **filtro)
 
+    plano = dados_aula.get("plano")
+    if not isinstance(plano, dict) or not plano:
+        plano = carregar_plano(os.getenv("TUTOR_PLANO") or None)
     canal = Canal(None if console else ctx.room)
     agente = TutorComRedacao(
         instructions=montar_instrucoes(plano, aluno), canal=canal, plano=plano, aluno=aluno,
         cliente=None if console else ClienteRedacao.do_ambiente(aula_id),
     )
+    agente.inicio = transcricao.inicio
     await session.start(room=ctx.room, agent=agente, **opcoes)
     if not console:
         ligar_ouvinte(ctx, session, alvo)
         ligar_quadro(ctx, agente)
         ligar_redacao(ctx, agente)
         material.ligar(ctx.room, session, agente)
-    await session.generate_reply(instructions=saudacao(plano, aluno))
+    await session.generate_reply(instructions=saudacao(plano, aluno, dados_aula.get("progresso")))
 
 
 if __name__ == "__main__":
