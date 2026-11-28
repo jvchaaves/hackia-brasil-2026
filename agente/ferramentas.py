@@ -429,6 +429,31 @@ class Tutor(Agent):
         except Exception as e:
             log.debug("aviso ao tutor não falado: %s", type(e).__name__)
 
+    def _avisar_desenho_pronto(self, id_: str, pedido: str) -> None:
+        """Fala e desenho juntos: quando o desenho termina de aparecer, o tutor explica apontando as partes dele."""
+        el = next((e["elemento"] for f in self.espelho.paginas for e in f if e["elemento"]["id"] == id_), None)
+        rotulos: list[str] = []
+
+        def coletar(no: Any) -> None:
+            if isinstance(no, list) and len(no) >= 2:
+                for f in no[2:]:
+                    if isinstance(f, str) and no[0] in ("text", "tspan"):
+                        rotulos.append(f)
+                    else:
+                        coletar(f)
+
+        if el:
+            coletar((el.get("conteudo") or {}).get("svg"))
+        sessao = getattr(self, "_activity", None) and getattr(self, "session", None)
+        if sessao is not None and getattr(sessao, "user_state", "") == "speaking":
+            return  # o aluno está falando: não atropela; ele vê o desenho e o tutor fala dele na próxima vez
+        partes = f" As partes nomeadas são: {', '.join(dict.fromkeys(rotulos))[:300]}." if rotulos else ""
+        self._avisar(
+            f"O desenho {id_} ({pedido}) acabou de aparecer no quadro.{partes} Agora explique a dúvida do aluno usando o desenho, "
+            "apontando duas ou três partes pelo nome, em no máximo três frases curtas, e termine com uma pergunta curta. "
+            "Não anuncie o desenho nem repita o pedido dele."
+        )
+
     def _avisar_falha_do_desenho(self, id_: str, pedido: str) -> None:
         self._avisar(
             f"O desenho {id_} ({pedido}) não saiu no quadro. Diga ao aluno em uma frase que não deu para desenhar agora,"
@@ -602,6 +627,7 @@ class Tutor(Agent):
                         if final:
                             raise
                 registrar({"evento": "ilustracao", "id": id_, "bytes": bytes_})
+                self._avisar_desenho_pronto(id_, pedido)
             except Exception as e:
                 log.warning("ilustração %s não saiu: %s", id_, e)
                 self.ilustracoes_falhas[id_] = pedido
@@ -617,7 +643,7 @@ class Tutor(Agent):
         self.ilustracoes_falhas.pop(id_, None)
         self.canal._tarefas.add(tarefa)
         tarefa.add_done_callback(self.canal._tarefas.discard)
-        return f"desenho {id_} encomendado; aparece no quadro em alguns segundos. Continue a explicação e só aponte para ele quando ele aparecer."
+        return f"desenho {id_} encomendado: ele vai se montando no quadro em poucos segundos. Agora diga só uma frase curta com a ideia principal da resposta, sem descrever o desenho; quando ele terminar, você recebe um aviso para explicar apontando as partes."
 
     @function_tool
     async def limpar_quadro(self) -> str:
