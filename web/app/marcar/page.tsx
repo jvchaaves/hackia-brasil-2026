@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   ArrowLeft,
-  CalendarCheck,
   Check,
   ChevronRight,
   CircleCheck,
@@ -10,17 +9,20 @@ import {
 } from "lucide-react";
 import { IconeMateria } from "@/src/components/aula-item";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Button } from "@/src/components/ui/button";
 import { Carregando, Erro, Vazio } from "@/src/components/estado";
 import { Nav } from "@/src/components/nav";
 import { sairAluno } from "@/src/lib/acoes";
 import {
   buscarAluno,
+  listarAulasDoAluno,
   listarDisciplinas,
   listarTemasCronograma,
 } from "@/src/lib/dados";
 import { exigirAlunoId } from "@/src/lib/sessao";
-import { formatarDataCurta } from "@/src/lib/tipos";
+import { ESTADOS_AULA_FUTURA, formatarDataCurta, FUSO } from "@/src/lib/tipos";
+import { SeletorHorario, type AulaMarcada } from "./seletor-horario";
 
 // Marcar aula (spec 07): matéria → tema sugerido pelo cronograma da turma →
 // horário. Cada passo é uma navegação com ?param= (sem JS no navegador).
@@ -35,7 +37,8 @@ const ERROS: Record<string, string> = {
   banco: "Não foi possível falar com o banco. Tente de novo.",
   inserir: "O banco recusou o agendamento (a tabela `aulas` existe?).",
   limite: "Você já marcou muitas aulas hoje. Tente de novo amanhã.",
-  muitas_aulas: "Você já tem 4 aulas marcadas. Cancele uma em Minhas aulas para marcar outra.",
+  muitas_aulas:
+    "Você já tem 4 aulas marcadas. Cancele uma em Minhas aulas para marcar outra.",
 };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
@@ -61,7 +64,10 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     return (
       <>
         <Nav />
-        <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
+        <main
+          id="conteudo"
+          className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6"
+        >
           <Erro titulo="Banco indisponível" detalhe={alunoRes.erro} />
         </main>
       </>
@@ -71,7 +77,10 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     return (
       <>
         <Nav />
-        <main id="conteudo" className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6">
+        <main
+          id="conteudo"
+          className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6"
+        >
           <Vazio titulo="Aluno não encontrado">
             <form action={sairAluno} className="mt-3">
               <Button type="submit" variant="outline" size="sm">
@@ -125,12 +134,13 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
         {!disciplinaId ? (
           <PassoDisciplina />
         ) : !tema ? (
-          <PassoTema
-            turmaId={aluno.turma_id}
-            disciplinaId={disciplinaId}
-          />
+          <PassoTema turmaId={aluno.turma_id} disciplinaId={disciplinaId} />
         ) : (
-          <PassoHorario disciplinaId={disciplinaId} tema={tema} />
+          <PassoHorario
+            alunoId={alunoId}
+            disciplinaId={disciplinaId}
+            tema={tema}
+          />
         )}
       </main>
     </>
@@ -141,10 +151,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
 function Passos({ atual }: { atual: number }) {
   const etapas = ["Matéria", "Tema", "Horário"];
   return (
-    <ol
-      className="grid grid-cols-3 gap-2"
-      aria-label={`Passo ${atual} de 3`}
-    >
+    <ol className="grid grid-cols-3 gap-2" aria-label={`Passo ${atual} de 3`}>
       {etapas.map((e, i) => {
         const n = i + 1;
         const ativo = n === atual;
@@ -260,10 +267,7 @@ async function PassoTema({
             Sem turma não há cronograma; escreva o tema abaixo.
           </Vazio>
         ) : erroCronograma ? (
-          <Erro
-            titulo="Cronograma indisponível"
-            detalhe={erroCronograma}
-          />
+          <Erro titulo="Cronograma indisponível" detalhe={erroCronograma} />
         ) : sugestoes.length === 0 ? (
           <Vazio titulo="Nada no cronograma recente">
             Escreva o tema abaixo.
@@ -320,14 +324,52 @@ async function PassoTema({
   );
 }
 
-// Passo 3: horário. O POST vai direto para a rota /api/agendar.
-function PassoHorario({
+/** Agora, lido por requisição (o horário mínimo muda a cada minuto). */
+async function instanteAtual() {
+  await connection();
+  return Date.now();
+}
+
+// Passo 3: horário (T42). Calendário + roda/chips no cliente; o POST vai para
+// /api/agendar com os mesmos campos `dia` e `hora` de antes.
+async function PassoHorario({
+  alunoId,
   disciplinaId,
   tema,
 }: {
+  alunoId: string;
   disciplinaId: string;
   tema: string;
 }) {
+  const agora = await instanteAtual();
+  const aulas = await listarAulasDoAluno(alunoId);
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: FUSO,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const marcadas: AulaMarcada[] = (aulas.ok ? aulas.dados : [])
+    .filter(
+      (a) =>
+        a.horario &&
+        ESTADOS_AULA_FUTURA.has(a.estado) &&
+        new Date(a.horario).getTime() > agora,
+    )
+    .map((a) => {
+      const p = Object.fromEntries(
+        partes.formatToParts(new Date(a.horario)).map((x) => [x.type, x.value]),
+      );
+      return {
+        dia: `${p.year}-${p.month}-${p.day}`,
+        hora: `${p.hour}:${p.minute}`,
+        tema: a.tema ?? "Aula",
+      };
+    });
+
   return (
     <section className="flex flex-col gap-4">
       <Link
@@ -342,62 +384,25 @@ function PassoHorario({
         </p>
         <p className="mt-0.5 font-semibold">{tema}</p>
       </div>
-      <form
-        action="/api/agendar"
-        method="post"
-        className="cartao flex flex-col gap-3 p-4"
-      >
-        <input type="hidden" name="disciplina_id" value={disciplinaId} />
-        <input type="hidden" name="tema" value={tema} />
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="text-sm font-semibold text-muted-foreground">
-            Escolha dia e horário
-          </legend>
-          <div className="flex gap-2">
-            <label htmlFor="dia" className="sr-only">
-              Dia (dd/mm/aaaa)
-            </label>
-            <input
-              id="dia"
-              name="dia"
-              type="text"
-              inputMode="numeric"
-              placeholder="dd/mm/aaaa"
-              pattern="\d{2}/\d{2}/\d{4}"
-              title="Dia no formato dd/mm/aaaa"
-              required
-              className="campo h-11 w-36 text-base"
-            />
-            <label htmlFor="hora" className="sr-only">
-              Horário (hh:mm, 24h)
-            </label>
-            <input
-              id="hora"
-              name="hora"
-              type="text"
-              inputMode="numeric"
-              placeholder="hh:mm"
-              pattern="([01]\d|2[0-3]):[0-5]\d"
-              title="Horário no formato hh:mm (24h)"
-              required
-              className="campo h-11 w-24 text-base"
-            />
-          </div>
-        </fieldset>
-        <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-          <li className="flex items-center gap-2">
-            <Clock className="size-4 text-tutor-azul" aria-hidden /> A aula
-            dura 30 minutos, por voz, no Google Meet.
-          </li>
-          <li className="flex items-center gap-2">
-            <Sparkles className="size-4 text-tutor-teal-forte" aria-hidden /> O
-            tutor prepara o plano com o material da sua escola.
-          </li>
-        </ul>
-        <Button type="submit" size="lg" className="w-full sm:w-auto sm:self-start">
-          <CalendarCheck aria-hidden /> Confirmar aula
-        </Button>
-      </form>
+      <h2 className="titulo-secao">Escolha dia e horário</h2>
+      <SeletorHorario
+        disciplinaId={disciplinaId}
+        tema={tema}
+        agora={agora}
+        marcadas={marcadas}
+        rodape={
+          <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+            <li className="flex items-center gap-2">
+              <Clock className="size-4 text-tutor-azul" aria-hidden /> A aula
+              dura 30 minutos, por voz, no Google Meet. Horário de Brasília.
+            </li>
+            <li className="flex items-center gap-2">
+              <Sparkles className="size-4 text-tutor-teal-forte" aria-hidden />{" "}
+              O tutor prepara o plano com o material da sua escola.
+            </li>
+          </ul>
+        }
+      />
     </section>
   );
 }
