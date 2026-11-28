@@ -1,13 +1,27 @@
 // POST /api/redacao/ocr
 // Body: {tema, imagem_base64} -> {ocr_text, fonte}
 // Mostra ao aluno o texto lido da foto antes de corrigir (TutorIA extract-ocr).
+// T29 (pentest #4): exige o cookie `aluno_id`; sem ele → 401 e a foto não sai do servidor.
 
 import { NextRequest } from "next/server";
+import { alunoDemoExiste, demoSemBanco } from "@/src/lib/demo";
+import { alunoIdAtual } from "@/src/lib/sessao";
 import { extrairOcrRedacao } from "@/src/redacao";
+
+/** Só o cookie vale (sem o auto-login das telas demo). No modo demo, o cookie precisa ser de um aluno demo. */
+async function alunoDoCookie(): Promise<string | null> {
+  const id = await alunoIdAtual();
+  if (!id) return null;
+  return demoSemBanco() && !alunoDemoExiste(id) ? null : id;
+}
 
 export const maxDuration = 180;
 
 export async function POST(req: NextRequest) {
+  if (!(await alunoDoCookie())) {
+    return Response.json({ erro: "entre com seu aluno para ler a foto da redação" }, { status: 401 });
+  }
+
   let corpo: Record<string, unknown>;
   try {
     corpo = (await req.json()) as Record<string, unknown>;

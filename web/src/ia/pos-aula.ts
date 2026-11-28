@@ -15,7 +15,9 @@ import {
   type Evento,
   type Resultado,
 } from "@/src/ia/workers";
+import { DesenhoIASchema, normalizarDesenho } from "@/src/ia/preparador";
 import {
+  conteudoAntigo,
   montarPedidoMaterial,
   montarPedidoSlides,
   SISTEMA_POS_AULA,
@@ -53,10 +55,13 @@ export const MaterialSchema = z.object({
   ),
 });
 
+// `desenhos_novos` usa o mesmo vocabulário D15 do preparador (T27): redesenha o que veio
+// em texto livre (plano/quadro antigo) e cria desenho para slide que não tem.
 export const SlidesSchema = z.object({
   slides: z
     .array(z.object({ titulo: z.string(), html: z.string(), desenhos: z.array(z.string()) }))
     .refine(entre(5, 8), "5–8 slides"),
+  desenhos_novos: z.array(z.object({ id: z.string(), desenho: DesenhoIASchema })).refine(entre(0, 6), "0–6 desenhos novos"),
 });
 
 type Material = z.infer<typeof MaterialSchema>;
@@ -70,6 +75,24 @@ function ancorarTopicos(topicos: Material["topicos"], falas: Fala[]) {
     for (const f of falas) if (Math.abs(f.instante_ms - t.instante_ms) < Math.abs(melhor.instante_ms - t.instante_ms)) melhor = f;
     return { ...t, instante_ms: melhor.instante_ms, fala: { quem: melhor.quem, texto: melhor.texto.slice(0, 280) } };
   });
+}
+
+/**
+ * Elementos do artefato `slides`: os do quadro/plano (já D15) mais os `desenhos_novos` da IA,
+ * normalizados como no preparador. Novo com id de um antigo substitui o texto livre; novo
+ * com id de um elemento já tipado é ignorado (o que foi desenhado na aula manda).
+ */
+export function montarElementosSlides(base: ElementoQuadro[], novos: Slides["desenhos_novos"]): ElementoQuadro[] {
+  const porId = new Map(base.map((e) => [e.id, e]));
+  for (const { id, desenho } of novos) {
+    const chave = id.trim();
+    if (!chave || desenho.tipo === "seta") continue;
+    const atual = porId.get(chave);
+    if (atual && !conteudoAntigo(atual)) continue;
+    const d = normalizarDesenho(desenho);
+    porId.set(chave, { id: chave, tipo: d.tipo, conteudo: d.conteudo, area: d.area });
+  }
+  return [...porId.values()];
 }
 
 /** Elementos desenhados, de `quadro_eventos` (D08: payload {tipo:"desenhar", elementos:[...]}). */
@@ -143,7 +166,13 @@ export async function gerarArtefatos(ctx: ContextoPosAula) {
     topicos: { topicos: ancorarTopicos(material.topicos, ctx.falas), ...origem },
     resumo: { ...material.resumo, ...origem },
     exercicios: { exercicios: material.exercicios, ...origem },
-    slides: { slides: slides.slides, elementos: ctx.elementos, provedor: s.provedor, modelo: s.modelo, gerado_em: origem.gerado_em },
+    slides: {
+      slides: slides.slides,
+      elementos: montarElementosSlides(ctx.elementos, slides.desenhos_novos),
+      provedor: s.provedor,
+      modelo: s.modelo,
+      gerado_em: origem.gerado_em,
+    },
     pontos_de_atencao: { pontos: material.pontos_de_atencao, ...origem },
   };
 }

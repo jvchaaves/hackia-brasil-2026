@@ -258,11 +258,12 @@ export interface CronogramaFuturo {
 export async function listarCronogramaFuturo(
   turmaId: string,
 ): Promise<Resultado<CronogramaFuturo[]>> {
+  const hoje = new Date().toISOString().slice(0, 10);
+  // Modo demo antes de abrir o banco: sem env, banco() falharia e o demo nunca rodaria.
+  if (demoSemBanco()) return demo.listarCronogramaFuturo(turmaId, hoje);
   const db = banco();
   if (!db.ok) return falha(db.erro);
   try {
-    const hoje = new Date().toISOString().slice(0, 10);
-    if (demoSemBanco()) return demo.listarCronogramaFuturo(turmaId, hoje);
     const { data, error } = await db.dados
       .from("cronograma_itens")
       .select("disciplina_id, data, topico")

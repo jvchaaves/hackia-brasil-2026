@@ -6,12 +6,17 @@ export interface Fala {
   instante_ms: number;
 }
 
+/** Elemento do quadro (D08/D15). `conteudo` é o objeto por tipo de src/quadro/tipos.ts;
+ *  plano antigo (antes da T27) ou quadro antigo pode trazer texto livre. */
 export interface ElementoQuadro {
   id: string;
   tipo: string;
-  conteudo: string;
+  conteudo: unknown;
   area?: string;
 }
+
+/** Conteúdo ainda em texto livre (formato antigo)? Esses o pós-aula pede para redesenhar. */
+export const conteudoAntigo = (e: ElementoQuadro) => typeof e.conteudo !== "object" || e.conteudo === null;
 
 export interface ContextoPosAula {
   tema: string;
@@ -19,7 +24,7 @@ export interface ContextoPosAula {
   plano: {
     objetivos?: string[];
     ponte_com_a_escola?: { texto: string; quando: string; capitulo: string };
-    desenhos_previstos?: { bloco_id: string; tipo: string; conteudo: string; area: string }[];
+    desenhos_previstos?: { bloco_id: string; tipo: string; conteudo: unknown; area: string }[];
     glossario?: { termo: string; definicao: string }[];
   } | null;
   falas: Fala[];
@@ -59,17 +64,31 @@ Gere:
 
 export function montarPedidoSlides(c: ContextoPosAula): string {
   const desenhos = c.elementos.length
-    ? c.elementos.map((e) => `- id "${e.id}": ${e.tipo} · ${e.conteudo}`).join("\n")
+    ? c.elementos
+        .map((e) => `- id "${e.id}": ${e.tipo} · ${JSON.stringify(e.conteudo)}${conteudoAntigo(e) ? "  ← FORMATO ANTIGO" : ""}`)
+        .join("\n")
     : "(nenhum)";
   return `${cabecalho(c)}
 
-DESENHOS DO QUADRO:
+DESENHOS DO QUADRO (conteúdo D15 em JSON):
 ${desenhos}
 
 Gere de 5 a 8 slides de revisão. Cada slide:
 - "titulo": curto.
-- "html": HTML simples, só <h2>, <p>, <ul>, <li>, <strong>, <em>. Sem <script>, sem estilos, sem imagens externas.
-  Para mostrar um desenho do quadro, coloque <div data-desenho="ID"></div> com o id da lista acima.
+- "html": HTML simples, só <h2>, <p>, <ul>, <li>, <strong>, <em>. Sem <script>, sem estilos, sem atributos, sem imagens externas.
+  Para mostrar um desenho, coloque <div data-desenho="ID"></div> com o id de um desenho (da lista acima ou de "desenhos_novos").
 - "desenhos": ids dos desenhos usados no slide (pode ser vazio).
-Primeiro slide: tema e objetivos. Último: resumo em 3 frases.`;
+Primeiro slide: tema e objetivos. Último: resumo em 3 frases. Quase todo slide deve ter um desenho.
+
+"desenhos_novos": desenhos para o quadro dos slides, no vocabulário do quadro (no máximo 6, pode ser []).
+- Desenho marcado "FORMATO ANTIGO" (texto livre) e usado num slide: redesenhe-o aqui com o MESMO id.
+- Slide que precisa de um desenho que não existe: crie aqui com id "s1", "s2"...
+Cada item = {id, desenho: {tipo, conteudo, area}}. "conteudo" é um OBJETO com os campos do tipo (todos obrigatórios; use "", [] ou 0 quando não houver):
+- titulo: {texto}
+- texto: {itens} — 1 a 4 frases curtas.
+- formula: {tex, legenda} — tex em TeX/KaTeX, ex.: "2n \\Rightarrow n"; legenda curta ou "".
+- grafico_funcao: {expressao, x, y, pontos, rotulo} — expressao em x, ex.: "x^2 - 4"; x e y = [min, max] ou []; pontos = [{x, y, rotulo}] ou [].
+- diagrama: {forma, nos, ligacoes} — forma fluxo, ciclo ou mapa; nos = 2 a 6 [{id: "n1", texto}]; ligacoes = [{de, para, rotulo}] com ids dos nós, ou [] para ligar em sequência. JSON próprio: NUNCA Mermaid.
+- figura: {peca, rotulos, legenda, partes, pintadas} — peca: celula, cromossomo, triangulo, atomo ou fracao (nenhuma outra). rotulos = [{parte, texto}]: celula "nucleo"; cromossomo "centromero" e "cromatide"; triangulo "a", "b", "c". partes/pintadas só na fracao; nas outras, 0.
+Não use "seta" nem "destaque" nos slides. "area": use "superior" (o slide recorta o desenho sozinho).`;
 }

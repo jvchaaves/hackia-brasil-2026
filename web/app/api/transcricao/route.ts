@@ -5,8 +5,11 @@
 // do adaptador, D00) e devolve { texto }. O texto volta para o campo do
 // chat para o aluno revisar antes de enviar — nunca é enviado direto.
 // Sem OPENAI_API_KEY → 503 com mensagem clara.
+// T29 (pentest #3): exige o cookie `aluno_id`; sem ele → 401, antes de ler o áudio.
 
 import type { NextRequest } from "next/server";
+import { alunoDemoExiste, demoSemBanco } from "@/src/lib/demo";
+import { alunoIdAtual } from "@/src/lib/sessao";
 
 export const maxDuration = 60;
 
@@ -27,7 +30,18 @@ function erro(msg: string, status: number) {
   return Response.json({ erro: msg }, { status });
 }
 
+/** Só o cookie vale (sem o auto-login das telas demo). No modo demo, o cookie precisa ser de um aluno demo. */
+async function alunoDoCookie(): Promise<string | null> {
+  const id = await alunoIdAtual();
+  if (!id) return null;
+  return demoSemBanco() && !alunoDemoExiste(id) ? null : id;
+}
+
 export async function POST(req: NextRequest) {
+  if (!(await alunoDoCookie())) {
+    return erro("Entre com seu aluno para usar o microfone.", 401);
+  }
+
   const chave = process.env.OPENAI_API_KEY;
   if (!chave) {
     return erro(

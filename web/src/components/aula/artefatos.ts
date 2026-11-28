@@ -10,6 +10,8 @@
 // com outro nome) para não quebrar a tela se o produtor mudar um detalhe.
 // Sem "use client": roda no servidor e pode ser importado por componentes client.
 
+import type { Elemento, PecaFigura } from "@/src/quadro/tipos";
+
 export interface Fala {
   quem: string; // "aluno" | "tutor" (D08)
   texto: string;
@@ -42,12 +44,16 @@ export interface Questao {
 export interface Slide {
   titulo: string;
   html: string;
+  desenhos: string[]; // ids dos elementos usados no slide
 }
 
+/** Elemento do quadro guardado no artefato. `conteudo` é o objeto por tipo da D15
+ *  (src/quadro/tipos.ts); artefatos antigos trazem texto livre. */
 export interface ElementoQuadro {
   id: string;
   tipo: string;
-  conteudo: string;
+  conteudo: unknown;
+  area?: string;
 }
 
 export interface Slides {
@@ -179,11 +185,11 @@ export function normalizarSlides(conteudo: unknown): Slides {
   const o = obj(conteudo);
   // Variações: string html única, {html}, {slides:[...]}, array direto.
   if (typeof conteudo === "string" && conteudo.trim()) {
-    return { slides: [{ titulo: "", html: conteudo }], elementos: [] };
+    return { slides: [{ titulo: "", html: conteudo, desenhos: [] }], elementos: [] };
   }
   const htmlDireto = o ? str(chave(o, "html")) : "";
   if (!Array.isArray(conteudo) && o && htmlDireto.trim() && !o.slides) {
-    return { slides: [{ titulo: str(o.titulo), html: htmlDireto }], elementos: [] };
+    return { slides: [{ titulo: str(o.titulo), html: htmlDireto, desenhos: [] }], elementos: [] };
   }
   const bruta = Array.isArray(conteudo) ? conteudo : lista(o?.slides);
   const slides: Slide[] = [];
@@ -192,13 +198,15 @@ export function normalizarSlides(conteudo: unknown): Slides {
     if (!so) continue;
     const html = str(chave(so, "html", "conteudo", "corpo")).trim();
     if (!html) continue;
-    slides.push({ titulo: str(chave(so, "titulo", "title")).trim(), html });
+    const desenhos = lista(so.desenhos).map((d) => str(d).trim()).filter(Boolean);
+    slides.push({ titulo: str(chave(so, "titulo", "title")).trim(), html, desenhos });
   }
   const elementos: ElementoQuadro[] = [];
   for (const e of lista(o?.elementos)) {
     const eo = obj(e);
     if (!eo || !eo.id) continue;
-    elementos.push({ id: str(eo.id), tipo: str(eo.tipo), conteudo: str(eo.conteudo) });
+    const conteudo = obj(eo.conteudo) ?? str(eo.conteudo);
+    elementos.push({ id: str(eo.id), tipo: str(eo.tipo), conteudo, ...(eo.area ? { area: str(eo.area) } : {}) });
   }
   return { slides, elementos };
 }
@@ -282,6 +290,9 @@ export function gabaritoCorreto(
   return false;
 }
 
+
+// ---------- Slides com os desenhos do quadro (T31) ----------
+
 const ROTULO_DESENHO: Record<string, string> = {
   titulo: "Título",
   texto: "Texto",
@@ -293,42 +304,166 @@ const ROTULO_DESENHO: Record<string, string> = {
   destaque: "Destaque",
 };
 
-function escaparHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+const PECAS: PecaFigura[] = ["celula", "cromossomo", "triangulo", "atomo", "fracao"];
+const FORMAS = ["fluxo", "ciclo", "mapa"] as const;
+
+const texto = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+const par = (v: unknown): [number, number] | undefined =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && Number.isFinite(n)) && v[0] !== v[1]
+    ? [v[0], v[1]]
+    : undefined;
+const semIndefinidos = <T extends object>(o: T): T =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
 /**
- * Troca `<div data-desenho="ID"></div>` por uma caixa com o desenho do quadro
- * (renderização real dos tipos é do Marcello; aqui mostramos tipo + conteúdo).
+ * Elemento do artefato → elemento desenhável pelo quadro (D15), ou null se o conteúdo
+ * não for o objeto por tipo (formato antigo em texto livre, campo faltando, seta/destaque
+ * soltos). Copia só os campos conhecidos, para o renderer nunca receber lixo da IA.
  */
-export function htmlSlideComDesenhos(html: string, elementos: ElementoQuadro[]): string {
-  const porId = new Map(elementos.map((e) => [e.id, e]));
-  return html.replace(
-    /<div\s+data-desenho=["']([^"']+)["']\s*>\s*<\/div>/g,
-    (_m, id: string) => {
-      const e = porId.get(id);
-      const rotulo = ROTULO_DESENHO[e?.tipo ?? ""] ?? "Desenho do quadro";
-      const conteudo = e?.conteudo ? escaparHtml(e.conteudo) : "(desenho da aula)";
-      return `<div class="desenho"><span class="desenho-tipo">${escaparHtml(rotulo)}</span><p>${conteudo}</p></div>`;
-    },
-  );
+export function elementoDoQuadro(e: ElementoQuadro): Elemento | null {
+  const c = obj(e.conteudo);
+  if (!c) return null;
+  const id = e.id;
+  switch (e.tipo) {
+    case "titulo": {
+      const t = texto(c.texto);
+      return t ? { id, tipo: "titulo", conteudo: { texto: t } } : null;
+    }
+    case "texto": {
+      const itens = lista(c.itens).map(texto).filter((x): x is string => !!x);
+      const t = texto(c.texto);
+      if (!itens.length && !t) return null;
+      return { id, tipo: "texto", conteudo: itens.length ? { itens } : { texto: t! } };
+    }
+    case "formula": {
+      const tex = texto(c.tex);
+      return tex ? { id, tipo: "formula", conteudo: semIndefinidos({ tex, legenda: texto(c.legenda) ?? undefined }) } : null;
+    }
+    case "grafico_funcao": {
+      const expressao = texto(c.expressao);
+      if (!expressao) return null;
+      const pontos = lista(c.pontos)
+        .map(obj)
+        .filter((p): p is Record<string, unknown> => !!p && num(p.x) !== null && num(p.y) !== null)
+        .map((p) => semIndefinidos({ x: num(p.x)!, y: num(p.y)!, rotulo: texto(p.rotulo) ?? undefined }));
+      return {
+        id,
+        tipo: "grafico_funcao",
+        conteudo: semIndefinidos({
+          expressao,
+          x: par(c.x),
+          y: par(c.y),
+          pontos: pontos.length ? pontos : undefined,
+          rotulo: texto(c.rotulo) ?? undefined,
+        }),
+      };
+    }
+    case "diagrama": {
+      const forma = FORMAS.find((f) => f === c.forma);
+      const nos = lista(c.nos)
+        .map(obj)
+        .filter((n): n is Record<string, unknown> => !!n && !!texto(n.id) && !!texto(n.texto))
+        .map((n) => ({ id: texto(n.id)!, texto: texto(n.texto)! }));
+      if (!forma || !nos.length) return null;
+      const ids = new Set(nos.map((n) => n.id));
+      const ligacoes = Array.isArray(c.ligacoes)
+        ? c.ligacoes
+            .map(obj)
+            .filter((l): l is Record<string, unknown> => !!l && ids.has(str(l.de)) && ids.has(str(l.para)))
+            .map((l) => semIndefinidos({ de: str(l.de), para: str(l.para), rotulo: texto(l.rotulo) ?? undefined }))
+        : undefined;
+      return { id, tipo: "diagrama", conteudo: semIndefinidos({ forma, nos, ligacoes: ligacoes?.length ? ligacoes : undefined }) };
+    }
+    case "figura": {
+      const peca = PECAS.find((p) => p === c.peca);
+      if (!peca) return null;
+      const ro = obj(c.rotulos);
+      const rotulos = ro
+        ? Object.fromEntries(Object.entries(ro).map(([k, v]) => [k, texto(v)]).filter((kv): kv is [string, string] => !!kv[1]))
+        : {};
+      return {
+        id,
+        tipo: "figura",
+        conteudo: semIndefinidos({
+          peca,
+          rotulos: Object.keys(rotulos).length ? rotulos : undefined,
+          legenda: texto(c.legenda) ?? undefined,
+          partes: num(c.partes) ?? undefined,
+          pintadas: num(c.pintadas) ?? undefined,
+        }),
+      };
+    }
+    default:
+      return null; // seta/destaque dependem de outros elementos no quadro
+  }
 }
 
-/** HTML completo e seguro para o srcdoc do iframe do slide. */
-export function docSlide(slide: Slide, elementos: ElementoQuadro[]): string {
-  const corpo = htmlSlideComDesenhos(slide.html, elementos);
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<style>
-  body{font-family:ui-sans-serif,system-ui,sans-serif;margin:0;padding:20px;color:#18181b;background:#fff}
-  h2{font-size:1.25rem;margin:0 0 .75rem}
-  p,li{font-size:.95rem;line-height:1.55}
-  ul{padding-left:1.25rem}
-  .desenho{border:1.5px dashed #a1a1aa;border-radius:10px;padding:10px 12px;margin:12px 0;background:#fafafa}
-  .desenho-tipo{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:#71717a}
-  .desenho p{margin:.25rem 0 0;font-family:ui-monospace,monospace;font-size:.85rem}
-</style></head><body>${corpo}</body></html>`;
+/** Texto do cartão de fallback (formato antigo ou conteúdo que o quadro não desenha). */
+function textoDoDesenho(e: ElementoQuadro | undefined): string {
+  if (!e) return "(desenho da aula)";
+  if (typeof e.conteudo === "string" && e.conteudo.trim()) return e.conteudo.trim();
+  const c = obj(e.conteudo);
+  const achado = c && [c.texto, c.tex, c.expressao, c.legenda, c.rotulo].map(texto).find(Boolean);
+  return achado ?? "(desenho da aula)";
+}
+
+const TAGS_PERMITIDAS = new Set([
+  "h1", "h2", "h3", "h4", "p", "ul", "ol", "li", "strong", "em", "b", "i", "u",
+  "br", "small", "sub", "sup", "code", "span", "blockquote",
+]);
+
+/**
+ * HTML da IA → HTML seguro para innerHTML: escapa tudo e devolve só as tags da lista,
+ * sem nenhum atributo (nada de on*, style, href, src). <script>/<style> somem com o conteúdo.
+ */
+export function sanitizarHtml(html: string): string {
+  return html
+    .replace(/<(script|style|iframe|object|embed|template)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/&(?!(?:[a-zA-Z][a-zA-Z0-9]{1,31}|#\d{1,7}|#x[0-9a-fA-F]{1,6});)/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/&lt;(\/?)([a-zA-Z][a-zA-Z0-9]*)\b(?:(?!&gt;)[\s\S])*?&gt;/g, (_m, barra: string, tag: string) => {
+      const t = tag.toLowerCase();
+      return TAGS_PERMITIDAS.has(t) ? `<${barra}${t}>` : "";
+    });
+}
+
+export type ParteSlide =
+  | { tipo: "html"; html: string }
+  | { tipo: "desenho"; id: string; elemento: Elemento }
+  | { tipo: "cartao"; id: string; rotulo: string; texto: string };
+
+const MARCADOR_DESENHO = /<div\b[^>]*?\bdata-desenho\s*=\s*["']([^"']+)["'][^>]*?(?:\/>|>\s*<\/div\s*>)/gi;
+
+/**
+ * Quebra o HTML do slide nos `<div data-desenho="ID">`: trechos de HTML sanitizado
+ * intercalados com desenhos do quadro (conteúdo D15) ou, no formato antigo, o cartão
+ * de texto. Ids listados em `desenhos` sem marcador no HTML entram no fim.
+ */
+export function partesDoSlide(slide: Slide, elementos: ElementoQuadro[]): ParteSlide[] {
+  const porId = new Map(elementos.map((e) => [e.id, e]));
+  const partes: ParteSlide[] = [];
+  const usados = new Set<string>();
+  const html = (trecho: string) => {
+    const limpo = sanitizarHtml(trecho);
+    if (limpo.trim()) partes.push({ tipo: "html", html: limpo });
+  };
+  const desenho = (id: string) => {
+    usados.add(id);
+    const e = porId.get(id);
+    const el = e ? elementoDoQuadro(e) : null;
+    if (el) partes.push({ tipo: "desenho", id, elemento: el });
+    else partes.push({ tipo: "cartao", id, rotulo: ROTULO_DESENHO[e?.tipo ?? ""] ?? "Desenho do quadro", texto: textoDoDesenho(e) });
+  };
+  let resto = 0;
+  for (const m of slide.html.matchAll(MARCADOR_DESENHO)) {
+    html(slide.html.slice(resto, m.index));
+    desenho(m[1]);
+    resto = m.index! + m[0].length;
+  }
+  html(slide.html.slice(resto));
+  for (const id of slide.desenhos) if (!usados.has(id) && porId.has(id)) desenho(id);
+  return partes;
 }

@@ -69,12 +69,8 @@ async function ListaAlunos({
               variant="outline"
               className="h-auto w-full flex-col items-start gap-0.5 px-4 py-3"
             >
+              {/* Só o nome (pentest #6): e-mail de menor não aparece na lista pública. */}
               <span className="font-medium">{aluno.nome}</span>
-              {aluno.email ? (
-                <span className="text-xs text-muted-foreground">
-                  {aluno.email}
-                </span>
-              ) : null}
             </Button>
           </form>
         ))

@@ -213,10 +213,11 @@ export async function processarFila(opts: {
  * Revisão #11: as rotas dos workers exigem `authorization: Bearer $CRON_SECRET`
  * (o Vercel Cron manda esse header sozinho quando a variável existe no projeto).
  * Sem segredo configurado em produção, nega tudo (falha fechada).
- * Bypass para teste local: NODE_ENV=development ou DEMO_SEM_BANCO=1.
+ * Bypass só no `next dev` (NODE_ENV=development). DEMO_SEM_BANCO=1 NÃO libera (pentest #7):
+ * um deploy demo na Vercel continua exigindo CRON_SECRET.
  */
 export function autorizado(req: Request): boolean {
-  if (process.env.NODE_ENV === "development" || process.env.DEMO_SEM_BANCO === "1") return true;
+  if (process.env.NODE_ENV === "development") return true;
   const segredo = process.env.CRON_SECRET;
   if (!segredo) {
     logger("workers").erro("CRON_SECRET não configurado: chamada recusada");
@@ -244,6 +245,34 @@ export async function responderFila(fn: () => Promise<RespostaFila>, fila: strin
     logger(fila).erro(`worker falhou: ${msg}`);
     const corpo: RespostaFila = { ok: false, fila, processados: [], erro: msg };
     return Response.json(corpo, { status });
+  }
+}
+
+const repetirAoLiberar = new Set<string>();
+
+/**
+ * T30 · Gatilho inline (deploy Hobby da Vercel: cron só 1x/dia, fica como backup).
+ * Roda a fila logo depois do evento ser publicado, dentro do `after()` da rota que o publicou.
+ * Nunca lança: sem Supabase (modo demo) não faz nada; erro do worker vira só log.
+ * Se a fila já está rodando nesta instância, pede uma nova passada quando ela terminar,
+ * para o evento recém-publicado não ficar esperando o cron.
+ */
+export async function dispararFila(tipo: string, fn: () => Promise<RespostaFila>): Promise<void> {
+  const log = logger(`gatilho ${tipo}`);
+  if (process.env.DEMO_SEM_BANCO === "1" || !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  try {
+    for (let passada = 0; passada < 3; passada++) {
+      const r = await fn();
+      if (r.ocupado) {
+        repetirAoLiberar.add(tipo);
+        log.info("fila já em execução; nova passada pedida ao fim dela");
+        return;
+      }
+      log.info(`${r.processados.length} evento(s): ${r.processados.map((p) => `${p.aula_id}=${p.resultado}`).join(", ") || "nenhum"}`);
+      if (!repetirAoLiberar.delete(tipo)) return;
+    }
+  } catch (e) {
+    log.erro(`falhou (o cron diário ou POST manual em /api/workers/* recupera): ${(e as Error)?.message ?? e}`);
   }
 }
 

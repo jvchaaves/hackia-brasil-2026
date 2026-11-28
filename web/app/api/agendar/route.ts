@@ -1,6 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
+import { processarFilaPreparador } from "@/src/ia/preparador";
+import { dispararFila } from "@/src/ia/workers";
 import { alunoIdAtual } from "@/src/lib/sessao";
 import { agendar, ErroAgendamento, horarioComoInstante } from "@/src/nucleo/agendamento";
+
+// O preparador roda no after() desta rota (T30): dá tempo para a IA montar o plano.
+export const maxDuration = 300;
 
 async function lerEntrada(request: NextRequest, json: boolean) {
   const dados = json ? await request.json() as Record<string, unknown> : await request.formData();
@@ -39,13 +44,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const aula = await agendar({ ...usuario, alunoId, origem: "site" });
+    // T30: processa `aula.agendada` já, sem esperar o cron diário. Roda depois da resposta
+    // (waitUntil na Vercel) e nunca lança, então não afeta o agendamento.
+    after(() => dispararFila("aula.agendada", processarFilaPreparador));
     return json
       ? NextResponse.json({ ok: true, aula_id: aula.id, link: aula.link }, { status: 201 })
       : voltar("/minhas-aulas?agendada=1");
   } catch (erro) {
     if (erro instanceof ErroAgendamento) {
-      // O formulário já tem tratamento para falhas de inserção.
-      return falhar(erro.status, erro.codigo, erro.codigo === "calendario" ? "inserir" : erro.codigo);
+      // Falha do Calendar: o núcleo já marcou a aula como `falhou`. Repassa o código
+      // real (antes virava "inserir", que culpava a tabela `aulas`).
+      return falhar(erro.status, erro.codigo);
     }
     console.error("[agendar] erro ao acessar o núcleo");
     return falhar(503, "banco");

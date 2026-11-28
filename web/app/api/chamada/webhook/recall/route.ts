@@ -1,6 +1,11 @@
 import { after, NextResponse } from "next/server";
 import { processarEvento } from "@/src/chamada/banco";
-import { verificarAssinatura, type EventoRecall } from "@/src/chamada/webhook";
+import { estadoDoEvento, verificarAssinatura, type EventoRecall } from "@/src/chamada/webhook";
+import { processarFilaPosAula } from "@/src/ia/pos-aula";
+import { dispararFila } from "@/src/ia/workers";
+
+// O pós-aula roda no after() deste webhook (T30).
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   const corpo = await request.text();
@@ -27,10 +32,12 @@ export async function POST(request: Request) {
   if (typeof evento?.event !== "string") return NextResponse.json({ ok: false, erro: "evento" }, { status: 400 });
 
   console.info(`[chamada/webhook] ${evento.event} bot ${evento.data?.bot?.id ?? "?"}`);
-  after(() =>
-    processarEvento(evento).catch((erro) =>
+  after(async () => {
+    await processarEvento(evento).catch((erro) =>
       console.error(`[chamada/webhook] ${evento.event} falhou ao processar:`, erro instanceof Error ? erro.message : erro),
-    ),
-  );
+    );
+    // T30: a transição para `concluida` publica `aula.concluida`; processa já, sem esperar o cron.
+    if (estadoDoEvento(evento.event) === "concluida") await dispararFila("aula.concluida", processarFilaPosAula);
+  });
   return NextResponse.json({ ok: true });
 }
