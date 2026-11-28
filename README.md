@@ -91,6 +91,7 @@ Esse modo salva a apresentação se a internet ou o banco do local falharem.
 4. **Chamada** (`agente/` + `web/src/chamada/`):
    - o Recall.ai põe o bot no Meet;
    - o agente LiveKit em Python ouve e pensa com o OpenAI Realtime (só texto) e fala com a ElevenLabs;
+   - na demo ele roda hospedado no **Railway** (worker sempre ligado; `URL_PUBLICA` aponta para o site). Para rodar local: `cd agente && uv run agent.py console` — só um dos dois por vez, senão dividem o despacho das aulas;
    - as ferramentas desenham no quadro e mudam o estado do mascote.
 5. **Adaptador de IA** (`web/src/ia/`): toda chamada de texto passa por `gerar()`. A ordem é Claude, depois OpenAI, depois Ollama, com até 3 tentativas, backoff e jitter. A voz ao vivo é a exceção (D00).
 

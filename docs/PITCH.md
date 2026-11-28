@@ -2,7 +2,7 @@
 
 > Hack IA Brasil 2026 · Track Educação · 28/11, 16h30. Estrutura da `specs/04-demo-e-pitch.md`.
 > **Bruno fala o tempo todo. O Clicador (definir no ensaio) só clica**, seguindo a coluna "Tela". Ninguém lê o slide; a demo é o slide.
-> Site: https://tutor-digital-hackia.vercel.app · aula de meiose: `/aulas/90000000-0000-4000-8000-000000000001` · professor: `/professor/entrar` · painel da turma: `/professor/painel?turma=20000000-0000-4000-8000-000000000001`
+> Site: https://sapio-edu.vercel.app · aula de meiose: `/aulas/90000000-0000-4000-8000-000000000001` · professor: `/professor/entrar` · painel da turma: `/professor/painel?turma=20000000-0000-4000-8000-000000000001`
 > Versão de 28/11 à tarde (T42): entram o portal e o painel do professor, as contas de professor e o agente sempre ligado. O que mudou em relação à versão anterior está no fim do arquivo.
 
 ## Resumo de 1 linha
@@ -38,7 +38,7 @@ Ordem: **escola → aula ao vivo → o que sobra depois → de volta à escola**
 | 1 | 0:30 – 0:45 | **Aba 1:** portal do professor, logado como **Prof. Rita**, na turma 2º EM, tela de registrar assunto. O registro "Meiose I e crossing-over" já aparece em "Últimos registros". Só rolar até ele; não digitar. | "A professora Rita entra com a conta dela e registra o que ensinou hoje: o assunto e o que mostrou no quadro. Leva vinte segundos e é tudo o que a escola precisa fazer." |
 | 2 | 0:45 – 1:25 | **Aba 2:** Google Meet com a aula ao vivo já em andamento (tutor admitido antes de subir). Aumentar o volume. Bruno fala com o tutor; o quadro desenha. | "A Ana marcou um reforço. O tutor leu o registro da professora, o cronograma e o livro, montou um plano em seis passos e entrou no Meet sozinho, na hora marcada. A câmera dele é a coruja e a tela dele é o quadro." *(para o tutor)* **"Por que irmãos não são iguais?"** *(deixar responder ~10 s; interromper uma vez)* "Ele aceita interrupção e não entrega a resposta: dá uma pista primeiro." |
 | 3 | 1:25 – 1:45 | **Aba 3:** aula de Meiose entregue. Mostrar os tópicos com o minuto da fala. No chat ao lado, a pergunta **"o que é crossing-over?"** já está digitada: só enviar. | "Quando a aula acaba, ela vira tópicos com o minuto exato, resumo, slides com os desenhos do quadro e exercícios. E a Ana conversa com a aula: a resposta usa o que foi dito *na aula dela* e cita o minuto." |
-| 4 | 1:45 – 2:00 | **Aba 4:** painel da turma da Prof. Rita. Apontar o cartão "Você ensinou em 28/11: Meiose I e crossing-over" com a Ana embaixo e, depois, "Tópicos quentes". | "E fecha o ciclo: a professora vê, ao lado do que ensinou, o que os alunos foram perguntar ao tutor. Crossing-over é o tópico mais quente da turma. Ela sabe disso antes da prova, sem ler conversa nenhuma." |
+| 4 | 1:45 – 2:00 | **Aba 4:** painel da turma da Prof. Rita. Apontar o cartão "Você ensinou em 28/11: Meiose I e crossing-over" com a Ana embaixo e, depois, "Tópicos quentes". | "E fecha o ciclo: a professora vê, ao lado do que ensinou, o que os alunos foram perguntar ao tutor. Crossing-over é o que mais apareceu nas perguntas dos alunos ao tutor. Ela vê isso antes da prova, sem ler conversa nenhuma." |
 
 **Para caber em 90 s:** a etapa 1 não tem digitação; a etapa 3 tem um Enter. Se a etapa 2 passar de 40 s, cortar a segunda frase da etapa 3 e ir direto para o painel. O painel não pode ficar de fora: ele é a novidade e a resposta para "por que a escola adotaria?".
 
@@ -130,9 +130,9 @@ Até **16h15**, com o cronômetro do ensaio.
 
 **Dados e limites (o ensaio também gasta):**
 - [ ] A Ana pode ter no máximo **4 aulas futuras** e marcar **5 por dia**. Em 28/11 à tarde ela tinha duas futuras (30/11 e 04/12). Se o "marcar" recusar, apagar uma aula futura.
-- [ ] Limpar do cronograma da turma os registros com cara de teste, que aparecem no painel em "Todas as disciplinas": "equação 2 grau — tudo de cabo a rabo" (professor "jacialdo"). Decidir se ficam "Genética — leis de Mendel" e "teorema de pitágoras".
+- [x] Cronograma da turma limpo dos registros de teste ("equação 2 grau", "teorema de pitágoras", "Genética — leis de Mendel" apagados; ficou "Meiose I e crossing-over" da Prof. Rita).
 - [ ] O login do aluno e o do professor valem 1 dia. Quem entrou antes da tarde de 28/11 precisa entrar de novo (a sessão passou a ser assinada).
-- [ ] WhatsApp fica **fora do palco**: a API publicada está sem `WHATSAPP_WORKER_TOKEN` e no aparelho só foi confirmado o recebimento de uma mensagem de teste. Se alguém perguntar, mostrar o print com a legenda "simulação" ou o worker local do Meireles.
+- [x] WhatsApp fica **fora do palco**: a API já está autenticada em produção (`WHATSAPP_WORKER_TOKEN` na Vercel), mas a conexão do worker e o chip de teste ainda estão sendo validados pelo Meireles. Se alguém perguntar, mostrar o print com a legenda "simulação" ou o worker local do Meireles.
 
 **Palco:**
 - [ ] Notebook na tomada, notificações desligadas, zoom do navegador em 125%.

@@ -14,13 +14,14 @@ O aluno do 6º ano do fundamental ao 3º do médio estuda sozinho, trava e não 
 
 O tutor trabalha em três momentos, sem esperar o aluno pedir:
 
-- **Antes:** o aluno marca a aula pelo site ou pelo WhatsApp (matéria, tema e horário). O tutor busca o cronograma da turma e o livro da escola, monta o plano da aula e cria o evento do Meet no Google Calendar.
-- **Durante:** na hora marcada, o tutor entra no Google Meet como participante. Ele fala com voz natural, aceita interrupção e desenha no quadro (compartilhamento de tela) no ritmo da fala. O mascote dele é a câmera.
+- **Antes:** o professor registra no portal dele o que ensinou em sala (assunto e resumo). O aluno marca a aula pelo site ou pelo WhatsApp (matéria, tema e horário). O tutor busca o cronograma da turma, o livro da escola e o registro do professor, monta o plano da aula e cria o evento do Meet no Google Calendar.
+- **Durante:** na hora marcada, o tutor entra no Google Meet sozinho (espaço "Aberto" criado pela API do Meet) como participante. Ele fala com voz natural, aceita interrupção e desenha no quadro (compartilhamento de tela) no ritmo da fala. O mascote dele é a câmera.
 - **Depois:**
   - a transcrição, os tópicos com o instante da fala, o resumo, os slides e os exercícios aparecem no site;
   - o aluno conversa com a aula passada, por texto ou voz;
   - o aluno treina redação;
-  - o aluno vê o próprio progresso por matéria.
+  - o aluno vê o próprio progresso por matéria;
+  - o professor vê no painel o que a turma perguntou ao tutor e onde travou — "o que você ensinou × o que travou", fechando o ciclo com a escola.
 
 ## 3. A IA é o centro
 
@@ -45,7 +46,7 @@ Cada etapa do produto é feita por IA. Sem ela, sobra uma agenda.
 1. **A chamada funcionando de verdade.**
    - O tutor entra no Google Meet pelo Recall.ai, com câmera (o mascote) e compartilhamento de tela (o quadro) ao mesmo tempo. Isso foi testado num Meet real em 28/11.
    - Se o Meet ou o Recall falharem, a aula segue numa sala própria no site, com o mesmo agente. A sala fica em `/aulas/<id>/sala`.
-   - A aula no Meet de ponta a ponta é a etapa V8 da frente da voz. [PENDENTE: confirmar no ensaio]
+   - A cadeia de ponta a ponta já rodou em produção: uma aula de teste foi a `entregue` com os materiais gerados (28/11). O ensaio cronometrado com plateia fecha a V8.
 2. **Forma de ensino com base em evidência (spec 10).**
    - Tutoria guiada em 6 passos.
    - Escada de dicas: pista, depois uma pergunta que estreita o caminho, depois parte do raciocínio. A resposta só vem depois dos três degraus.
@@ -69,7 +70,8 @@ Cada etapa do produto é feita por IA. Sem ela, sobra uma agenda.
 
 - **Site e APIs:** Next.js 16 (App Router, TypeScript), Tailwind CSS e shadcn/ui, na Vercel. Os workers rodam logo depois do evento (no `after()` de `/api/agendar` e do webhook do Recall), com um Vercel Cron diário de reserva.
 - **Banco:** Supabase (Postgres). Máquina de estados da aula num trigger, RPCs `reservar_aula`, `transicionar` e `consentimento_valido`, e fila `eventos`.
-- **Voz:** agente em Python com LiveKit Agents, OpenAI Realtime em modo texto e ElevenLabs. O Recall.ai coloca o agente no Meet.
+- **Voz:** agente em Python com LiveKit Agents, OpenAI Realtime em modo texto e ElevenLabs, hospedado no Railway (worker sempre ligado). O Recall.ai coloca o agente no Meet; o espaço "Aberto" e o agendamento do bot (join −15 s) saem da API do Meet.
+- **Segurança:** sessões de aluno e de professor por cookie HMAC (`id.assinatura`, segredo em `SESSAO_SEGREDO`), rate-limit por aluno/IP nas rotas de custo e headers de segurança — rodada de pentest em `docs/qa-pentest.md`.
 - **Quadro e mascote:** páginas web ligadas à sala do LiveKit, com eventos pelo canal de dados (D08, D15).
 - **WhatsApp:** whatsapp-web.js num processo Node à parte (D16).
 
@@ -82,7 +84,7 @@ A mesma lista do `README.md`, seção "Ferramentas, modelos e APIs usados":
   - OpenAI (`gpt-realtime-2.1`, `gpt-4o-transcribe`, `gpt-5-mini` como fallback);
   - Ollama local (`qwen3:1.7b` / `gemma4:e2b`);
   - ElevenLabs (`eleven_flash_v2_5`).
-- **APIs e serviços:** LiveKit, Recall.ai, Google Calendar/Meet, Supabase, Vercel, TutorIA (API externa, sem código copiado), whatsapp-web.js e Rive (o mascote ainda é provisório em SVG).
+- **APIs e serviços:** LiveKit, Recall.ai, Google Calendar/Meet (API do Meet para espaço "Aberto"), Supabase, Vercel, Railway, TutorIA (API externa, sem código copiado), whatsapp-web.js e Rive (o mascote ainda é provisório em SVG).
 - **Ferramentas de código com IA:** Claude Code, Cursor, Codex e Devin.
 - **Claude Design:** protótipo da área do responsável.
 
@@ -105,7 +107,7 @@ A pesquisa é de 27/11 e não é parecer jurídico.
   - o tutor volta ao assunto se o aluno desviar;
   - diante de sinal de sofrimento, acolhe, indica o CVV (188) e chama `alertar_responsavel` (`agente/tutor_prompt.py`, `agente/ferramentas.py`).
 - **Sem dado de saúde:** não existe campo de diagnóstico (ver diferencial 3).
-- **Sessão:** com banco, as rotas exigem o cookie de sessão do aluno, e um aluno não acessa a aula de outro (403).
+- **Sessão:** com banco, as rotas exigem cookie de sessão assinado (HMAC) do aluno ou do professor, e um aluno não acessa a aula de outro (403).
 - **Antes de produção:** validar com advogado e acompanhar a regulamentação da ANPD.
 
 ## 8. Demo
@@ -120,7 +122,7 @@ A pesquisa é de 27/11 e não é parecer jurídico.
 
 **Rodar localmente:** 3 comandos no `README.md`. O modo demo (`DEMO_SEM_BANCO=1`) roda sem banco e sem chaves, com a aula de meiose já entregue.
 
-**Link público (Vercel):** https://tutor-digital-hackia.vercel.app
+**Link público (Vercel):** https://sapio-edu.vercel.app
 
 **Vídeo de reserva:** [PENDENTE]
 
@@ -135,15 +137,16 @@ A pesquisa é de 27/11 e não é parecer jurídico.
   - é leitura: nada é gravado;
   - marcar aula responde erro sem banco;
   - a conversa com a aula e as questões abertas precisam de uma chave de IA ou do Ollama local; sem nenhum dos dois, respondem que a IA está fora do ar.
-- **Meet:** com Gmail pessoal, alguém precisa admitir o tutor na reunião (aceito na D10). O bot sem login só entra sozinho numa reunião "Aberta" de Google Workspace. O Google pode barrar o bot por verificação de risco; por isso existe a sala própria.
+- **Meet:** o tutor entra sozinho quando a aula usa o espaço "Aberto" criado pela API do Meet (`GOOGLE_MEET_REFRESH_TOKEN`, V20). Com Gmail pessoal e reunião comum, alguém ainda admite o bot (aceito na D10). O Google pode barrar o bot por verificação de risco; por isso existe a sala própria.
 - **Google Calendar:** marcar aula de verdade exige o OAuth do Calendar configurado (`GOOGLE_CALENDAR_*`). Sem ele, a aula vai para `falhou`.
 - **WhatsApp:** usa whatsapp-web.js, que não é oficial e pode ser bloqueado. Na demo, usamos um chip reserva.
 - **Mascote:** ainda é provisório em SVG; o desenho final no Rive é do Marcello. [PENDENTE]
 - **Fora desta versão:**
   - cobrança dos planos;
-  - painel de professor ou da escola;
+  - painel administrativo da escola (o portal e o painel do professor já existem);
   - Telegram;
   - ensino superior;
-  - mais de uma matéria por aula.
+  - mais de uma matéria por aula;
+  - senha de verdade no login da demo (o cookie assinado impede forjar sessão, mas qualquer um escolhe uma pessoa da lista).
 - **Produção:** não tratamos escala, custo nem prontidão para produção. Isto é uma demo.
 - **Escola:** a escola, as turmas, os alunos e o cronograma são fictícios.
