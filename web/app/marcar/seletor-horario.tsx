@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 import {
@@ -570,9 +571,80 @@ function Roda({
     rolarPara(i, true);
   };
 
+  // T52: arrastar com o mouse (o toque já rola nativo). Durante o arraste o snap sai,
+  // senão o navegador encaixa a cada pixel; ao soltar, projeta o impulso e encaixa.
+  const arraste = useRef<{
+    id: number;
+    y: number;
+    topo: number;
+    amostras: { y: number; t: number }[];
+    moveu: boolean;
+  } | null>(null);
+  const engoliuClique = useRef(false);
+
+  const soltar = (e: PointerEvent<HTMLDivElement>) => {
+    const a = arraste.current;
+    const el = caixa.current;
+    if (!a || a.id !== e.pointerId || !el) return;
+    arraste.current = null;
+    el.classList.remove("mc-coluna-arrastando");
+    if (!a.moveu) {
+      el.style.scrollSnapType = "";
+      return;
+    }
+    engoliuClique.current = true;
+    const amostras = a.amostras.filter((s) => e.timeStamp - s.t < 100);
+    const primeira = amostras[0];
+    const vel = primeira && e.timeStamp > primeira.t
+      ? (e.clientY - primeira.y) / (e.timeStamp - primeira.t)
+      : 0;
+    const alvo = el.scrollTop - vel * 180;
+    const i = Math.max(0, Math.min(valores.length - 1, Math.round(alvo / ITEM)));
+    rolarPara(i, true);
+    const devolverSnap = () => {
+      el.style.scrollSnapType = "";
+    };
+    if ("onscrollend" in el) el.addEventListener("scrollend", devolverSnap, { once: true });
+    else setTimeout(devolverSnap, 450);
+  };
+
   return (
     <div
       ref={caixa}
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch" || e.button !== 0) return;
+        const el = e.currentTarget;
+        arraste.current = {
+          id: e.pointerId,
+          y: e.clientY,
+          topo: el.scrollTop,
+          amostras: [{ y: e.clientY, t: e.timeStamp }],
+          moveu: false,
+        };
+      }}
+      onPointerMove={(e) => {
+        const a = arraste.current;
+        if (!a || a.id !== e.pointerId) return;
+        const dy = e.clientY - a.y;
+        if (!a.moveu) {
+          if (Math.abs(dy) < 4) return;
+          a.moveu = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          e.currentTarget.style.scrollSnapType = "none";
+          e.currentTarget.classList.add("mc-coluna-arrastando");
+        }
+        e.currentTarget.scrollTop = a.topo - dy;
+        a.amostras.push({ y: e.clientY, t: e.timeStamp });
+        if (a.amostras.length > 8) a.amostras.shift();
+      }}
+      onPointerUp={soltar}
+      onPointerCancel={soltar}
+      onClickCapture={(e) => {
+        if (!engoliuClique.current) return;
+        engoliuClique.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       role="spinbutton"
       tabIndex={0}
       aria-label={rotulo}

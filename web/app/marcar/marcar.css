@@ -142,6 +142,13 @@
     transparent
   );
   touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mc-coluna-arrastando,
+.mc-coluna-arrastando .mc-item {
+  cursor: grabbing;
 }
 .mc-coluna::-webkit-scrollbar {
   display: none;
@@ -156,6 +163,7 @@
   width: 100%;
   height: var(--item);
   scroll-snap-align: center;
+  cursor: inherit;
   font-size: 1.375rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
