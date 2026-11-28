@@ -105,6 +105,14 @@ export function formatarDataHora(iso: string | null | undefined): string {
   });
 }
 
+// Dia civil "AAAA-MM-DD" (vem do banco como date) → "DD/MM/AAAA". Só string,
+// sem Date — não tem fuso para errar.
+export function formatarDataCurta(dia: string | null | undefined): string {
+  if (!dia) return "—";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dia);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : dia;
+}
+
 // Próxima aula: a primeira futura ainda válida. Tolerância de 15 min: uma aula
 // que começou agorinha ainda aparece como "próxima".
 export const ESTADOS_AULA_FUTURA = new Set([

@@ -16,7 +16,14 @@ async function lerEntrada(request: NextRequest, json: boolean) {
 
   const disciplinaId = campo("disciplina_id");
   const tema = campo("tema");
-  const horario = campo("horario");
+  // Duas entradas: "horario" ISO (API/datetime-local) ou "dia"+"hora" no padrão BR
+  // (dd/mm/aaaa, 24h) do formulário do site.
+  let horario = campo("horario");
+  if (!horario) {
+    const dia = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(campo("dia"));
+    const hora = /^([01]\d|2[0-3]):[0-5]\d$/.exec(campo("hora"));
+    if (dia && hora) horario = `${dia[3]}-${dia[2]}-${dia[1]}T${hora[0]}`;
+  }
   const modo = campo("modo") || "socratico";
   if (!disciplinaId || !tema || !horario || (modo !== "socratico" && modo !== "explicativo")) {
     throw new ErroAgendamento("dados");

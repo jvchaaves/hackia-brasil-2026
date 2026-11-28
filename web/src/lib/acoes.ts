@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { alunoDemoExiste, demoSemBanco } from "./demo";
 import { supabaseServer } from "./supabase";
-import { COOKIE_ALUNO } from "./sessao";
+import { COOKIE_ALUNO, valorCookieAluno } from "./sessao";
 
 // Login da demo: escolheu o aluno na lista, gravou o cookie, entrou.
 export async function entrarAluno(formData: FormData) {
@@ -28,7 +28,7 @@ export async function entrarAluno(formData: FormData) {
   if (!existe) redirect("/entrar?erro=aluno");
 
   const store = await cookies();
-  store.set(COOKIE_ALUNO, alunoId, {
+  store.set(COOKIE_ALUNO, valorCookieAluno(alunoId), {
     httpOnly: true,
     sameSite: "lax",
     path: "/",

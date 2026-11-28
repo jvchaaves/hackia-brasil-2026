@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Button } from "@/src/components/ui/button";
 import { Aviso, Carregando, Erro, Vazio } from "@/src/components/estado";
@@ -105,18 +106,7 @@ async function Conteudo({ params }: { params: Params }) {
       aluno.nome,
     );
   }
-  if (!aulaRes.dados) {
-    return quadro(
-      <Vazio titulo="Aula não encontrada">
-        <p>
-          <Link href="/minhas-aulas" className="underline">
-            Ver minhas aulas
-          </Link>
-        </p>
-      </Vazio>,
-      aluno.nome,
-    );
-  }
+  if (!aulaRes.dados) notFound();
   const aula = aulaRes.dados;
   if (aula.aluno_id && aula.aluno_id !== aluno.id) {
     return quadro(

@@ -20,6 +20,7 @@ import {
   listarTemasCronograma,
 } from "@/src/lib/dados";
 import { exigirAlunoId } from "@/src/lib/sessao";
+import { formatarDataCurta } from "@/src/lib/tipos";
 
 // Marcar aula (spec 07): matéria → tema sugerido pelo cronograma da turma →
 // horário. Cada passo é uma navegação com ?param= (sem JS no navegador).
@@ -274,7 +275,7 @@ async function PassoTema({
                   className="cartao cartao-clicavel group flex items-center gap-3 px-4 py-3.5"
                 >
                   <span className="selo shrink-0 bg-tutor-lilas-fundo text-tutor-azul-forte">
-                    {s.data}
+                    {formatarDataCurta(s.data)}
                   </span>
                   <span className="flex-1 font-semibold">{s.topico}</span>
                   <ChevronRight
@@ -346,19 +347,41 @@ function PassoHorario({
       >
         <input type="hidden" name="disciplina_id" value={disciplinaId} />
         <input type="hidden" name="tema" value={tema} />
-        <label
-          htmlFor="horario"
-          className="text-sm font-semibold text-muted-foreground"
-        >
-          Escolha dia e horário
-        </label>
-        <input
-          id="horario"
-          name="horario"
-          type="datetime-local"
-          required
-          className="campo h-11 text-base"
-        />
+        <fieldset className="flex flex-col gap-1.5">
+          <legend className="text-sm font-semibold text-muted-foreground">
+            Escolha dia e horário
+          </legend>
+          <div className="flex gap-2">
+            <label htmlFor="dia" className="sr-only">
+              Dia (dd/mm/aaaa)
+            </label>
+            <input
+              id="dia"
+              name="dia"
+              type="text"
+              inputMode="numeric"
+              placeholder="dd/mm/aaaa"
+              pattern="\d{2}/\d{2}/\d{4}"
+              title="Dia no formato dd/mm/aaaa"
+              required
+              className="campo h-11 w-36 text-base"
+            />
+            <label htmlFor="hora" className="sr-only">
+              Horário (hh:mm, 24h)
+            </label>
+            <input
+              id="hora"
+              name="hora"
+              type="text"
+              inputMode="numeric"
+              placeholder="hh:mm"
+              pattern="([01]\d|2[0-3]):[0-5]\d"
+              title="Horário no formato hh:mm (24h)"
+              required
+              className="campo h-11 w-24 text-base"
+            />
+          </div>
+        </fieldset>
         <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
           <li className="flex items-center gap-2">
             <Clock className="size-4 text-tutor-azul" aria-hidden /> A aula
