@@ -54,17 +54,18 @@ def test_ilustracao_grande_demais_nao_vai_ao_canal_e_avisa_o_tutor(aula, monkeyp
     caminhos = "".join(f'<path d="{caminho_grande()}" fill="#f88"/>' for _ in range(12))
 
     async def falso(pedido, contexto=""):
-        return {"descricao": "tórax", "svg": f'<svg viewBox="0 0 400 300">{caminhos}</svg>'}
+        yield "tórax", f'<svg viewBox="0 0 400 300">{caminhos}</svg>', True
 
-    monkeypatch.setattr(desenhista, "desenhar", falso)
+    monkeypatch.setattr(desenhista, "desenhar_aos_poucos", falso)
 
     async def fluxo():
         await tutor.ilustrar("tórax com pulmões", None, "torax")
         await esperar()
 
     rodar(fluxo)
-    assert not [p for t, _, p in sala.enviados if t == "quadro" and p["tipo"] == "desenhar"]
-    assert len(avisos) == 1 and "torax" not in tutor.espelho.ids()
+    desenhos = [p for t, _, p in sala.enviados if t == "quadro" and p["tipo"] == "desenhar"]
+    assert len(desenhos) == 1, "só o rascunho foi ao canal"
+    assert len(avisos) == 1
 
 
 def test_ilustracao_que_falha_avisa_o_tutor_e_o_ver_quadro_conta(aula, monkeypatch):
@@ -75,8 +76,9 @@ def test_ilustracao_que_falha_avisa_o_tutor_e_o_ver_quadro_conta(aula, monkeypat
 
     async def quebra(pedido, contexto=""):
         raise RuntimeError("OpenAI respondeu 429")
+        yield  # pragma: no cover
 
-    monkeypatch.setattr(desenhista, "desenhar", quebra)
+    monkeypatch.setattr(desenhista, "desenhar_aos_poucos", quebra)
 
     async def fluxo():
         await tutor.ilustrar("coração humano", None, "coracao")
@@ -88,7 +90,7 @@ def test_ilustracao_que_falha_avisa_o_tutor_e_o_ver_quadro_conta(aula, monkeypat
     assert "coracao" in durante and "a caminho" in durante
     assert "a caminho" not in depois and "não saíram" in depois and "coracao" in depois
     assert len(avisos) == 1 and "não saiu" in avisos[0] and "coração humano" in avisos[0]
-    assert not [p for t, _, p in sala.enviados if t == "quadro" and p["tipo"] == "desenhar"]
+    assert len([p for t, _, p in sala.enviados if t == "quadro" and p["tipo"] == "desenhar"]) == 1, "só o rascunho"
 
 
 # ---- conteúdo malformado que o modelo pode mandar e que quebraria o React da página do quadro ----

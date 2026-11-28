@@ -318,3 +318,5 @@
 }
 .qd-desenhoSvg { display: block; width: 100%; max-height: 88%; overflow: visible; }
 .qd-desenhoSvg text { font-family: var(--qd-fonte-texto), "Patrick Hand", system-ui, sans-serif; }
+/* Desenho progressivo: cada parte nova do SVG entra com um fade curto, as que já estavam ficam paradas */
+.qd-desenhoSvg > :not(defs) { animation: qd-aparecer 0.45s ease-out both; }

@@ -706,24 +706,25 @@ def test_ilustrar_encomenda_e_publica_sem_segurar_a_fala(aula, monkeypatch):
     async def falso(pedido, contexto=""):
         pedidos.append((pedido, contexto))
         await asyncio.sleep(0)
-        return {"descricao": "corpo humano", "svg": (
+        yield "corpo humano", (
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" onload="x()">'
             '<defs><linearGradient id="pele"><stop offset="0" stop-color="#f4b"/></linearGradient></defs>'
             '<path d="M50 10 C 60 10 60 25 50 25 Z" fill="url(#pele)" style="x"/><script>alert(1)</script>'
-            '<image href="https://x"/><text x="70" y="60">ovário</text></svg>')}
+            '<image href="https://x"/><text x="70" y="60">ovário</text></svg>'), True
 
-    monkeypatch.setattr(desenhista, "desenhar", falso)
+    monkeypatch.setattr(desenhista, "desenhar_aos_poucos", falso)
 
     async def fluxo():
         resposta = await tutor.ilustrar("corpo humano de frente, marcando os ovários", "esquerda", "corpo")
-        assert "encomendado" in resposta and not sala.enviados
+        assert "encomendado" in resposta
         for _ in range(5):
             await asyncio.sleep(0)
         return resposta
 
     rodar(fluxo)
-    (el,) = [e for _, _, p in sala.enviados if p["tipo"] == "desenhar" for e in p["elementos"]]
-    assert el["id"] == "corpo" and el["area"] == "esquerda" and el["tipo"] == "ilustracao"
+    rascunho, el = [e for _, _, p in sala.enviados if p["tipo"] == "desenhar" for e in p["elementos"]]
+    assert rascunho["id"] == el["id"] == "corpo", "o rascunho aparece na hora e o desenho cresce no mesmo lugar"
+    assert el["area"] == "esquerda" and el["tipo"] == "ilustracao"
     svg = el["conteudo"]["svg"]
     assert svg[0] == "svg" and svg[1] == {"viewBox": "0 0 400 300"}
     assert [n[0] for n in svg[2:]] == ["defs", "path", "text"], "script e image ficam fora"

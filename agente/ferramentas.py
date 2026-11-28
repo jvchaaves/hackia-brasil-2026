@@ -572,19 +572,36 @@ class Tutor(Agent):
         id_ = id if isinstance(id, str) and re.fullmatch(r"[\w-]{1,40}", id or "") else f"il{int(time.time() * 1000) % 10_000_000}"
         contexto = f"{self.plano.get('disciplina', '')}: {self.plano.get('tema', '')}".strip(": ")
 
+        def publicar(svg_texto: str, descricao: str) -> int:
+            conteudo = {"descricao": descricao, "svg": svg_seguro.de_texto(svg_texto)}
+            el = {"id": id_, "tipo": "ilustracao", "conteudo": conteudo, **({"area": area} if area else {})}
+            if erro := validar_elemento(el):
+                raise RuntimeError(erro)
+            limpo = limpar_elemento(el)
+            if tamanho(limpo) > LIMITE_ELEMENTO:
+                raise RuntimeError(f"desenho com {tamanho(limpo)} bytes não cabe no canal")
+            self._no_quadro({"tipo": "desenhar", "elementos": [limpo]})
+            return tamanho(limpo)
+
         async def fazer() -> None:
             try:
-                bruto = await desenhista.desenhar(pedido, contexto)
-                descricao = re.sub(r"[<>]", "", str(bruto.get("descricao") or pedido)).strip()[:MAX_DESCRICAO] or pedido[:MAX_DESCRICAO]
-                conteudo = {"descricao": descricao, "svg": svg_seguro.de_texto(bruto.get("svg", ""))}
-                el = {"id": id_, "tipo": "ilustracao", "conteudo": conteudo, **({"area": area} if area else {})}
-                if erro := validar_elemento(el):
-                    raise RuntimeError(erro)
-                limpo = limpar_elemento(el)
-                if tamanho(limpo) > LIMITE_ELEMENTO:
-                    raise RuntimeError(f"desenho com {tamanho(limpo)} bytes não cabe no canal")
-                self._no_quadro({"tipo": "desenhar", "elementos": [limpo]})
-                registrar({"evento": "ilustracao", "id": id_, "bytes": tamanho(limpo)})
+                curto = re.sub(r"[<>&\"']", "", pedido)[:40]
+                # Rascunho na hora: o aluno vê que o desenho começou, e ele cresce no mesmo lugar.
+                publicar(
+                    '<svg viewBox="0 0 400 300"><rect x="12" y="12" width="376" height="276" rx="18" fill="#fff7e6" '
+                    'stroke="#c9a96a" stroke-width="2" stroke-dasharray="8 8"/>'
+                    f'<text x="200" y="156" text-anchor="middle" font-size="15" fill="#556476">desenhando: {curto}…</text></svg>',
+                    pedido[:MAX_DESCRICAO],
+                )
+                bytes_ = 0
+                async for legenda, parcial, final in desenhista.desenhar_aos_poucos(pedido, contexto):
+                    descricao = re.sub(r"[<>]", "", legenda or pedido).strip()[:MAX_DESCRICAO] or pedido[:MAX_DESCRICAO]
+                    try:
+                        bytes_ = publicar(parcial, descricao)
+                    except (svg_seguro.SvgInvalido, RuntimeError):
+                        if final:
+                            raise
+                registrar({"evento": "ilustracao", "id": id_, "bytes": bytes_})
             except Exception as e:
                 log.warning("ilustração %s não saiu: %s", id_, e)
                 self.ilustracoes_falhas[id_] = pedido

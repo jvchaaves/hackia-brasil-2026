@@ -9,6 +9,9 @@ no quadro quando fica pronto.
 import json
 import logging
 import os
+import re
+import time
+from collections.abc import AsyncIterator
 from typing import Any
 
 import aiohttp
@@ -74,4 +77,97 @@ async def desenhar(pedido: str, contexto: str = "") -> dict:
             except Exception as e:  # rede, tempo, JSON: tenta a reserva
                 erro = e
                 log.warning("desenho com %s falhou: %s", modelo, type(e).__name__)
+    raise RuntimeError(f"desenho falhou: {erro}")
+
+
+# ---- Desenho progressivo: o SVG chega em pedaços e o quadro vai mostrando o que já está pronto ----
+
+SISTEMA_STREAM = re.sub(
+    r"Responda só JSON .*?\n",
+    "Responda em texto puro, sem JSON e sem markdown: a primeira linha é LEGENDA: <legenda curta, até 100 letras>; "
+    "depois o <svg viewBox=\"0 0 400 300\">. Dentro do svg, nesta ordem: <defs>, as formas grandes do fundo, os detalhes, "
+    "e por último os rótulos com suas linhas, para o desenho poder ser mostrado enquanto é escrito.\n",
+    SISTEMA,
+    count=1,
+)
+_TAG = re.compile(r"<(/?)([A-Za-z][\w:-]*)\b[^>]*?(/?)>")
+
+
+def corte_parcial(texto: str) -> str | None:
+    """Prefixo do SVG até o último filho direto do <svg> completo, fechado com </svg>; None se ainda não há filho."""
+    inicio = texto.find("<svg")
+    if inicio < 0:
+        return None
+    profundidade, corte = 0, None
+    for m in _TAG.finditer(texto, inicio):
+        fecha, auto = m.group(1) == "/", m.group(3) == "/"
+        if fecha:
+            profundidade -= 1
+        elif not auto:
+            profundidade += 1
+        if profundidade == 1 and (fecha or auto) and m.group(2) != "svg":
+            corte = m.end()
+        if profundidade == 0 and fecha:
+            return texto[inicio:m.end()]
+    return texto[inicio:corte] + "</svg>" if corte else None
+
+
+def legenda(texto: str) -> str:
+    m = re.search(r"LEGENDA:\s*(.+)", texto)
+    return m.group(1).strip()[:100] if m else ""
+
+
+async def _stream(sessao: aiohttp.ClientSession, modelo: str, pedido: str, contexto: str) -> AsyncIterator[str]:
+    corpo: dict[str, Any] = {
+        "model": modelo,
+        "stream": True,
+        "messages": [
+            {"role": "system", "content": SISTEMA_STREAM},
+            {"role": "user", "content": f"Desenhe: {pedido}\nContexto da aula: {contexto or 'não informado'}"},
+        ],
+    }
+    if modelo.startswith("gpt-5"):
+        corpo["reasoning_effort"] = "none" if modelo.startswith("gpt-5.5") or "mini" in modelo else "low"
+    cabecalho = {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"}
+    async with sessao.post(URL, json=corpo, headers=cabecalho, timeout=aiohttp.ClientTimeout(total=TEMPO_LIMITE_S)) as r:
+        if r.status != 200:
+            raise RuntimeError(f"OpenAI respondeu {r.status}")
+        async for linha in r.content:
+            linha = linha.decode("utf-8", "ignore").strip()
+            if not linha.startswith("data: ") or linha == "data: [DONE]":
+                continue
+            try:
+                pedaco = json.loads(linha[6:])["choices"][0]["delta"].get("content")
+            except (ValueError, KeyError, IndexError):
+                continue
+            if pedaco:
+                yield pedaco
+
+
+async def desenhar_aos_poucos(pedido: str, contexto: str = "", intervalo_s: float = 0.8) -> AsyncIterator[tuple[str, str, bool]]:
+    """Vai entregando (legenda, svg_parcial, final). O parcial já é um SVG fechado e válido de texto;
+    quem recebe limpa com svg_seguro e publica no quadro com o mesmo id, que corrige no lugar."""
+    if not os.getenv("OPENAI_API_KEY"):
+        raise RuntimeError("sem OPENAI_API_KEY")
+    erro: Exception | None = None
+    async with aiohttp.ClientSession() as sessao:
+        for modelo in modelos():
+            texto, ultimo, enviado = "", 0.0, ""
+            try:
+                async for pedaco in _stream(sessao, modelo, pedido, contexto):
+                    texto += pedaco
+                    agora = time.monotonic()
+                    if agora - ultimo >= intervalo_s and (parcial := corte_parcial(texto)) and parcial != enviado:
+                        ultimo, enviado = agora, parcial
+                        yield legenda(texto), parcial, False
+                final = corte_parcial(texto)
+                if not final:
+                    raise RuntimeError("o desenho não trouxe svg")
+                yield legenda(texto), final, True
+                return
+            except Exception as e:
+                erro = e
+                log.warning("desenho com %s falhou: %s", modelo, type(e).__name__)
+                if enviado:
+                    break  # já mostramos parte: não recomeça com outro modelo por cima
     raise RuntimeError(f"desenho falhou: {erro}")

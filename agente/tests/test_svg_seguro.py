@@ -26,3 +26,12 @@ def test_arvore_recusa_elemento_fora_da_lista_e_profundidade():
         fundo = ["g", {}, fundo]
     with pytest.raises(S.SvgInvalido):
         S.arvore(["svg", {}, fundo])
+
+
+def test_corte_parcial_mostra_so_os_filhos_completos():
+    import desenhista
+    assert desenhista.corte_parcial('LEGENDA: x\n<svg viewBox="0 0 400 300"><defs><linearGradient id="a"><stop offset="0"/></linearGradient></defs><circle r="3"/><path d="M0') == (
+        '<svg viewBox="0 0 400 300"><defs><linearGradient id="a"><stop offset="0"/></linearGradient></defs><circle r="3"/></svg>')
+    assert desenhista.corte_parcial("<svg><g><circle/>") is None
+    assert desenhista.legenda("LEGENDA: Zigoto humano\n<svg>") == "Zigoto humano"
+    assert S.de_texto(desenhista.corte_parcial('<svg viewBox="0 0 400 300"><circle r="3"/><text x="1"')) == ["svg", {"viewBox": "0 0 400 300"}, ["circle", {"r": "3"}]]
