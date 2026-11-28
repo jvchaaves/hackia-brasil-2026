@@ -26,6 +26,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Bruno/Devin · T20 feito: `docs/pesquisa-mentoedu.md` — achados úteis para João (voz em cascata por turnos Deepgram→SSE→TTS = plano B sem LiveKit; eco por overlap léxico) e Marcello (shapes semânticas com refs relativas + golden tests; animação stroke-dashoffset; `text_to_match`). Mock de demo offline com SSE cronometrado.
 - 28/11 · Meireles/Devin · implementação da N01 pronta: rota do site, consultas do núcleo e Google Calendar; workers usam a RPC atômica. Validação a dois canais depende da N02 e da configuração da demo.
 - 28/11 · João/Devin · V1 feita: no console, o tutor cumprimentou e respondeu em voz a uma fala do João (10:02). Ainda sem medição de demora (V2) e sem teste de interrupção (V3).
 - 28/11 · João/Devin · método da spec 10 virou tutoria guiada com base científica (escada de dicas, "eu faço, fazemos, você faz", revisão espaçada, modo guiado como padrão); plano ganhou campos opcionais na D08. Pendente com o time: revisão espaçada no WhatsApp (Meireles) e campos opcionais no preparador (Bruno).
