@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/src/components/ui/button";
 import { Carregando, Erro, Vazio } from "@/src/components/estado";
@@ -31,6 +32,11 @@ export default function EntrarPage({
       <Suspense fallback={<Carregando texto="Buscando alunos…" />}>
         <ListaAlunos searchParams={searchParams} />
       </Suspense>
+      <p className="text-center text-sm text-muted-foreground">
+        <Link href="/professor" className="underline-offset-4 hover:text-foreground hover:underline">
+          Sou professor
+        </Link>
+      </p>
     </main>
     </>
   );

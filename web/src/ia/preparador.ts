@@ -290,6 +290,14 @@ async function carregarContexto(db: SupabaseClient, aula: Linha): Promise<Contex
   if (turmaId) {
     let q = db.from("cronograma_itens").select("*").eq("turma_id", turmaId);
     if (disciplinaId) q = q.eq("disciplina_id", disciplinaId);
+    // T36: até 7 dias depois da aula (provas próximas entram). Sem isso, itens lançados
+    // para meses à frente ocupavam a janela de 15 e empurravam para fora o que o
+    // professor acabou de postar no portal.
+    const diaAula = new Date(str(aula.horario) || Date.now());
+    if (!Number.isNaN(diaAula.getTime())) {
+      const ate = new Date(diaAula.getTime() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+      q = q.lte("data", ate);
+    }
     cronograma = await consultarOpcional<Linha>(ROTULO, "cronograma_itens", q.order("data", { ascending: false }).limit(15));
   }
 

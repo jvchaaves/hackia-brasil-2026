@@ -67,6 +67,7 @@ Não use "destaque" (o tutor destaca ao vivo). Se nenhuma peça da biblioteca se
 CHECAGEM: pergunta socrática, resposta esperada e 1–3 erros comuns de alunos dessa série.
 
 REGRAS:
+- Cronograma: itens com "(portal do professor)" em "professor" foram postados pelo professor da turma; o texto depois de " — " no "topico" é o que ele mostrou em aula. Se houver um desses itens recente e ligado ao tema, a "ponte_com_a_escola" parte dele, com as palavras do professor (ex.: "a Prof. Rita mostrou o desenho da célula na meiose I"), e "quando" é a data do item.
 - Use só o material fornecido (cronograma, sumário do livro, BNCC). NUNCA invente página, capítulo ou data: se não estiver no material, escreva "não encontrado".
 - "fontes": de onde veio cada informação (ex.: "Sumário do livro X, cap. 4", "Cronograma da turma, 25/11", "BNCC EM13CNT202"). Conhecimento geral da disciplina: "conhecimento geral".
 - "glossario": termos do livro com a definição usada pela escola.
