@@ -3,6 +3,9 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D17 · 28/11 · Meireles**: o contato do responsável cadastrado pela escola recebe um link de uso único pelo WhatsApp para entrar em `/responsavel`. A sessão assinada fica em cookie HttpOnly próprio e o servidor confere `responsaveis_alunos` em todas as leituras e alterações.
+_Consequência:_ o site registra aceite e revogação no núcleo. A palavra `cancelar` enviada sozinha pelo responsável inicia a confirmação da revogação. O worker de WhatsApp usa `WHATSAPP_SITE_URL` nos links e entrega o resumo de domingo uma vez por vínculo e semana de Brasília.
+
 **D16 · 28/11 · Meireles**: o processo Node de WhatsApp usa `whatsapp-web.js` atrás de `CanalMensagem`. O processo envia mensagens e encaminha entradas para as rotas server-side `/api/whatsapp`, com token de serviço.
 _Consequência:_ as rotas chamam o núcleo para agendar e guardam a conversa e os envios no Supabase. O consumo do WhatsApp tem controle próprio e pode coexistir com os workers da D08. Alertas da spec 04 podem publicar `aula.alerta_responsavel` com `aula_id` e `dados.tipo`; o texto da aula fica fora da mensagem.
 
