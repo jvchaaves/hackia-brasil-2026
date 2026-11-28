@@ -29,7 +29,7 @@ export function Transcricao({ falas }: { falas: Fala[] }) {
         onChange={(e) => setFiltro(e.target.value)}
         placeholder="Buscar na transcrição…"
         aria-label="Buscar na transcrição"
-        className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="campo"
       />
       {filtradas.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -43,14 +43,16 @@ export function Transcricao({ falas }: { falas: Fala[] }) {
             <li
               key={`${f.instante_ms ?? "x"}-${i}`}
               id={f.instante_ms != null ? `ms-${f.instante_ms}` : undefined}
-              className="scroll-mt-24 rounded-md px-2 py-1 text-sm target:bg-amber-100 target:outline target:outline-amber-300 dark:target:bg-amber-900/30 dark:target:outline-amber-700"
+              className="scroll-mt-24 rounded-lg px-2.5 py-1.5 text-sm leading-relaxed target:bg-tutor-creme target:outline-2 target:outline-tutor-ambar"
             >
               <span className="mr-2 font-mono text-xs text-muted-foreground">
                 {formatarInstante(f.instante_ms)}
               </span>
               <span
-                className={`mr-1.5 font-medium ${
-                  f.quem === "aluno" ? "text-blue-700 dark:text-blue-300" : ""
+                className={`mr-1.5 font-bold ${
+                  f.quem === "aluno"
+                    ? "text-tutor-azul-forte"
+                    : "text-tutor-teal-forte"
                 }`}
               >
                 {rotuloQuem(f.quem)}:

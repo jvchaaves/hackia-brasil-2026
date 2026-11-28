@@ -144,7 +144,7 @@ export function Exercicios({
   return (
     <div className="flex flex-col gap-4">
       {respondidas > 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="selo self-start bg-tutor-lilas-fundo text-tutor-azul-forte">
           {respondidas} de {questoes.length} respondidas · {acertos} certa
           {acertos === 1 ? "" : "s"}
         </p>
@@ -177,17 +177,17 @@ function QuestaoCard({
 }) {
   const corrigida = estado.status === "corrigida";
   return (
-    <article className="rounded-xl border border-border p-4">
+    <article className="rounded-2xl border border-border bg-background p-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="font-medium">
+        <p className="font-semibold">
           {q.numero}. {q.enunciado}
         </p>
         {corrigida && estado.correta !== null ? (
           <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
+            className={`selo ${
               estado.correta
-                ? "bg-green-500/10 text-green-700 dark:text-green-300"
-                : "bg-red-500/10 text-red-700 dark:text-red-300"
+                ? "bg-tutor-teal-fundo text-tutor-teal-forte"
+                : "bg-tutor-rosa/40 text-destructive"
             }`}
           >
             {estado.correta ? "Certa" : "Errada"}
@@ -215,12 +215,12 @@ function QuestaoCard({
                   type="button"
                   disabled={corrigida}
                   onClick={() => onEnviar(alt)}
-                  className={`w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:cursor-default ${
+                  className={`w-full rounded-xl border px-3 py-2 text-left text-sm transition-colors disabled:cursor-default ${
                     certa
-                      ? "border-green-500/50 bg-green-500/10"
+                      ? "border-tutor-teal-forte/50 bg-tutor-teal-fundo font-medium"
                       : escolhida
-                        ? "border-red-500/50 bg-red-500/10"
-                        : "border-border hover:bg-muted"
+                        ? "border-destructive/50 bg-tutor-rosa/30"
+                        : "border-border hover:border-tutor-azul/50 hover:bg-tutor-lilas-fundo/40"
                   }`}
                 >
                   <span className="mr-2 font-mono text-xs text-muted-foreground">
@@ -233,7 +233,7 @@ function QuestaoCard({
           })}
         </ul>
       ) : corrigida ? (
-        <p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm">
+        <p className="mt-3 whitespace-pre-wrap rounded-xl bg-muted px-3 py-2 text-sm">
           {estado.rascunho}
         </p>
       ) : (
@@ -244,7 +244,7 @@ function QuestaoCard({
             rows={3}
             placeholder="Escreva sua resposta…"
             disabled={estado.status === "enviando"}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="campo h-auto py-2"
           />
           {estado.status === "erro" ? (
             <p className="text-sm text-destructive">{estado.mensagem}</p>
@@ -279,7 +279,7 @@ function QuestaoCard({
             </p>
           ) : null}
           {!estado.gravado ? (
-            <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+            <p className="mt-1 text-xs font-medium text-amber-800">
               Corrigida na tela, mas não gravada (servidor ou banco fora).
             </p>
           ) : null}

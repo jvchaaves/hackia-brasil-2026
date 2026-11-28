@@ -75,18 +75,26 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
   const disciplinaId = texto(sp.disciplina);
   const tema = texto(sp.tema);
   const codigoErro = texto(sp.erro);
+  const passo = !disciplinaId ? 1 : !tema ? 2 : 3;
 
   return (
     <>
       <Nav alunoNome={aluno.nome} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Marcar aula</h1>
+        <header>
+          <h1 className="text-3xl font-bold tracking-tight">Marcar aula</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Três passos e o tutor prepara tudo pra você.
+          </p>
+        </header>
+
+        <Passos atual={passo} />
 
         {codigoErro ? (
           <Erro titulo={ERROS[codigoErro] ?? "Não foi possível agendar."} />
         ) : null}
         {texto(sp.ok) ? (
-          <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-sm text-green-700 dark:text-green-300">
+          <div className="rounded-2xl border border-tutor-teal-forte/30 bg-tutor-teal-fundo p-4 text-sm font-medium text-tutor-teal-forte">
             Aula agendada!{" "}
             <Link href="/minhas-aulas" className="underline">
               Ver minhas aulas
@@ -109,6 +117,46 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
   );
 }
 
+// Indicador de passos do wizard (1 matéria → 2 tema → 3 horário).
+function Passos({ atual }: { atual: number }) {
+  const etapas = ["Matéria", "Tema", "Horário"];
+  return (
+    <ol className="flex items-center gap-2" aria-label={`Passo ${atual} de 3`}>
+      {etapas.map((e, i) => {
+        const n = i + 1;
+        const ativo = n === atual;
+        const feito = n < atual;
+        return (
+          <li key={e} className="flex items-center gap-2">
+            {i > 0 ? (
+              <span className="h-px w-4 bg-border sm:w-8" aria-hidden />
+            ) : null}
+            <span
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                ativo
+                  ? "bg-primary text-primary-foreground"
+                  : feito
+                    ? "bg-tutor-teal-fundo text-tutor-teal-forte"
+                    : "bg-muted text-muted-foreground"
+              }`}
+              aria-current={ativo ? "step" : undefined}
+            >
+              <span
+                className={`flex size-4 items-center justify-center rounded-full text-[0.65rem] ${
+                  ativo ? "bg-white/25" : feito ? "bg-tutor-teal/30" : "bg-border"
+                }`}
+              >
+                {n}
+              </span>
+              {e}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 // Passo 1: matéria.
 async function PassoDisciplina() {
   const res = await listarDisciplinas();
@@ -126,15 +174,20 @@ async function PassoDisciplina() {
   }
   return (
     <section>
-      <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-        1. Escolha a matéria
-      </h2>
-      <ul className="flex flex-col gap-2">
+      <h2 className="titulo-secao mb-3">Escolha a matéria</h2>
+      <ul className="grid gap-2 sm:grid-cols-2">
         {res.dados.map((d) => (
           <li key={d.id}>
-            <Button asChild variant="outline" className="w-full justify-start">
-              <Link href={`/marcar?disciplina=${d.id}`}>{d.nome}</Link>
-            </Button>
+            <Link
+              href={`/marcar?disciplina=${d.id}`}
+              className="cartao flex items-center gap-3 px-4 py-3.5 font-semibold transition-colors hover:border-tutor-azul/50 hover:bg-tutor-lilas-fundo/40"
+            >
+              <span
+                className="size-2.5 shrink-0 rounded-full bg-tutor-azul"
+                aria-hidden
+              />
+              {d.nome}
+            </Link>
           </li>
         ))}
       </ul>
@@ -151,7 +204,10 @@ async function PassoTema({
   disciplinaId: string;
 }) {
   const voltar = (
-    <Link href="/marcar" className="text-sm text-muted-foreground underline">
+    <Link
+      href="/marcar"
+      className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+    >
       ← trocar matéria
     </Link>
   );
@@ -168,8 +224,8 @@ async function PassoTema({
     <section className="flex flex-col gap-4">
       {voltar}
       <div>
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-          2. Escolha o tema — sugestões do que a turma viu (ou vai ver)
+        <h2 className="titulo-secao mb-3">
+          Escolha o tema — sugestões do que a turma viu (ou vai ver)
         </h2>
         {!turmaId ? (
           <Vazio titulo="Aluno sem turma">
@@ -188,20 +244,15 @@ async function PassoTema({
           <ul className="flex flex-col gap-2">
             {sugestoes.map((s) => (
               <li key={s.id}>
-                <Button
-                  asChild
-                  variant="outline"
-                  className="h-auto w-full justify-start px-4 py-2 text-left"
+                <Link
+                  href={`/marcar?disciplina=${disciplinaId}&tema=${encodeURIComponent(s.topico)}`}
+                  className="cartao flex items-baseline gap-3 px-4 py-3 transition-colors hover:border-tutor-azul/50 hover:bg-tutor-lilas-fundo/40"
                 >
-                  <Link
-                    href={`/marcar?disciplina=${disciplinaId}&tema=${encodeURIComponent(s.topico)}`}
-                  >
-                    <span className="mr-2 text-xs text-muted-foreground">
-                      {s.data}
-                    </span>
-                    {s.topico}
-                  </Link>
-                </Button>
+                  <span className="selo shrink-0 bg-tutor-lilas-fundo text-tutor-azul-forte">
+                    {s.data}
+                  </span>
+                  <span className="font-medium">{s.topico}</span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -211,12 +262,12 @@ async function PassoTema({
       <form
         action="/marcar"
         method="get"
-        className="flex flex-col gap-2 rounded-xl border border-border p-4"
+        className="cartao flex flex-col gap-2 p-4"
       >
         <input type="hidden" name="disciplina" value={disciplinaId} />
         <label
           htmlFor="tema"
-          className="text-sm font-medium text-muted-foreground"
+          className="text-sm font-semibold text-muted-foreground"
         >
           Ou escreva outro tema
         </label>
@@ -226,7 +277,7 @@ async function PassoTema({
             name="tema"
             required
             placeholder="ex.: equações do 2º grau"
-            className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="campo flex-1"
           />
           <Button type="submit">Usar este tema</Button>
         </div>
@@ -247,35 +298,37 @@ function PassoHorario({
     <section className="flex flex-col gap-4">
       <Link
         href={`/marcar?disciplina=${disciplinaId}`}
-        className="text-sm text-muted-foreground underline"
+        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         ← trocar tema
       </Link>
-      <div className="rounded-xl border border-border p-4">
-        <p className="text-sm text-muted-foreground">Tema escolhido</p>
-        <p className="font-medium">{tema}</p>
+      <div className="rounded-2xl border border-tutor-teal-forte/30 bg-tutor-teal-fundo p-4">
+        <p className="text-xs font-bold tracking-wider text-tutor-teal-forte uppercase">
+          Tema escolhido
+        </p>
+        <p className="mt-0.5 font-semibold">{tema}</p>
       </div>
       <form
         action="/api/agendar"
         method="post"
-        className="flex flex-col gap-3 rounded-xl border border-border p-4"
+        className="cartao flex flex-col gap-3 p-4"
       >
         <input type="hidden" name="disciplina_id" value={disciplinaId} />
         <input type="hidden" name="tema" value={tema} />
         <label
           htmlFor="horario"
-          className="text-sm font-medium text-muted-foreground"
+          className="text-sm font-semibold text-muted-foreground"
         >
-          3. Escolha dia e horário (30 min)
+          Escolha dia e horário (30 min)
         </label>
         <input
           id="horario"
           name="horario"
           type="datetime-local"
           required
-          className="h-9 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="campo"
         />
-        <Button type="submit" size="lg">
+        <Button type="submit" size="lg" className="self-start">
           Confirmar aula
         </Button>
       </form>

@@ -144,29 +144,27 @@ async function Conteudo({ params }: { params: Params }) {
 
   return quadro(
     <>
-      <header className="flex flex-col gap-2">
+      <header className="cartao flex flex-col gap-3 p-5">
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/minhas-aulas"
-            className="text-sm text-muted-foreground hover:text-foreground"
+            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             ← Minhas aulas
           </Link>
           <Link
             href="/progresso"
-            className="text-sm text-muted-foreground hover:text-foreground"
+            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             Meu progresso →
           </Link>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-bold tracking-tight">
             {disciplina ?? "Aula"}
             {aula.tema ? ` — ${aula.tema}` : ""}
           </h1>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs ${corEstado(aula.estado)}`}
-          >
+          <span className={`selo ${corEstado(aula.estado)}`}>
             {rotuloEstado(aula.estado)}
           </span>
         </div>
@@ -195,10 +193,8 @@ async function Conteudo({ params }: { params: Params }) {
         ) : null}
       </header>
 
-      <section aria-label="Tópicos da aula">
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-          Tópicos
-        </h2>
+      <section aria-label="Tópicos da aula" className="cartao p-5">
+        <h2 className="titulo-secao mb-3">Tópicos</h2>
         {!artRes.ok || topicos.length === 0 ? (
           <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
         ) : (
@@ -206,16 +202,14 @@ async function Conteudo({ params }: { params: Params }) {
         )}
       </section>
 
-      <section aria-label="Resumo da aula">
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-          Resumo
-        </h2>
+      <section aria-label="Resumo da aula" className="cartao p-5">
+        <h2 className="titulo-secao mb-3">Resumo</h2>
         {!artRes.ok || !resumo ? (
           <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
         ) : (
-          <div className="rounded-xl border border-border p-5">
+          <div>
             {resumo.titulo ? (
-              <p className="mb-2 font-medium">{resumo.titulo}</p>
+              <p className="mb-2 font-semibold">{resumo.titulo}</p>
             ) : null}
             <MarkdownLite texto={resumo.texto} />
             {resumo.capitulo && resumo.capitulo !== "não encontrado" ? (
@@ -227,10 +221,8 @@ async function Conteudo({ params }: { params: Params }) {
         )}
       </section>
 
-      <section aria-label="Slides de revisão">
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-          Slides de revisão
-        </h2>
+      <section aria-label="Slides de revisão" className="cartao p-5">
+        <h2 className="titulo-secao mb-3">Slides de revisão</h2>
         {!artRes.ok || slides.slides.length === 0 ? (
           <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
         ) : (
@@ -238,10 +230,8 @@ async function Conteudo({ params }: { params: Params }) {
         )}
       </section>
 
-      <section aria-label="Exercícios">
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-          Exercícios
-        </h2>
+      <section aria-label="Exercícios" className="cartao p-5">
+        <h2 className="titulo-secao mb-3">Exercícios</h2>
         {!artRes.ok || questoes.length === 0 ? (
           <Vazio titulo={artRes.ok ? emPreparo : "Indisponível"} />
         ) : (
@@ -253,10 +243,8 @@ async function Conteudo({ params }: { params: Params }) {
         )}
       </section>
 
-      <section aria-label="Transcrição da aula">
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-          Transcrição
-        </h2>
+      <section aria-label="Transcrição da aula" className="cartao p-5">
+        <h2 className="titulo-secao mb-3">Transcrição</h2>
         {!transRes.ok ? (
           <Erro
             titulo="Não foi possível carregar a transcrição"
@@ -267,10 +255,8 @@ async function Conteudo({ params }: { params: Params }) {
         )}
       </section>
 
-      <section aria-label="Dúvidas registradas na aula">
-        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-          Dúvidas que ficaram na aula
-        </h2>
+      <section aria-label="Dúvidas registradas na aula" className="cartao p-5">
+        <h2 className="titulo-secao mb-3">Dúvidas que ficaram na aula</h2>
         {!duvRes.ok ? (
           <Erro titulo="Dúvidas indisponíveis" detalhe={duvRes.erro} />
         ) : duvidas.length === 0 && pontos.length === 0 ? (
@@ -280,19 +266,19 @@ async function Conteudo({ params }: { params: Params }) {
             {duvidas.map((d, i) => (
               <li
                 key={`d${i}`}
-                className="rounded-lg border border-border px-4 py-3 text-sm"
+                className="rounded-xl border border-border bg-background px-4 py-3 text-sm"
               >
-                <span className="font-medium">{d.topico ?? "Dúvida"}</span>
+                <span className="font-semibold">{d.topico ?? "Dúvida"}</span>
                 {d.nota ? `: ${d.nota}` : ""}
               </li>
             ))}
             {pontos.map((p, i) => (
               <li
                 key={`p${i}`}
-                className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm"
+                className="rounded-xl border border-tutor-ambar/50 bg-tutor-creme px-4 py-3 text-sm"
               >
                 <p>
-                  <span className="font-medium">{p.ponto}</span>
+                  <span className="font-semibold">{p.ponto}</span>
                   {p.motivo ? ` — ${p.motivo}` : ""}
                 </p>
                 {p.sugestao_proxima_aula ? (
@@ -306,7 +292,7 @@ async function Conteudo({ params }: { params: Params }) {
         )}
       </section>
 
-      <div id="conversa">
+      <div id="conversa" className="scroll-mt-6">
         <ConversaAula aulaId={aula.id} />
       </div>
     </>,

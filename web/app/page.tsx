@@ -89,9 +89,14 @@ async function Conteudo() {
     <>
       <Nav alunoNome={aluno.nome} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Olá, {aluno.nome.split(" ")[0]}
-        </h1>
+        <header>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Olá, {aluno.nome.split(" ")[0]}!
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Seu tutor está por aqui. Bora aprender?
+          </p>
+        </header>
 
         {!aulasRes.ok ? (
           <Erro
@@ -100,25 +105,29 @@ async function Conteudo() {
           />
         ) : (
           <>
-            <section className="rounded-xl border border-border p-5">
-              <p className="text-sm font-medium text-muted-foreground">
+            <section className="grad-tutor rounded-3xl p-6 text-white shadow-[0_8px_24px_rgb(71_110_228/0.25)]">
+              <p className="text-xs font-bold tracking-wider uppercase opacity-80">
                 Próxima aula
               </p>
               {proxima ? (
-                <div className="mt-2 flex flex-col gap-3">
+                <div className="mt-3 flex flex-col gap-4">
                   <div>
-                    <p className="text-lg font-medium">
+                    <p className="text-2xl leading-snug font-bold">
                       {nomeDisciplina(proxima.disciplina_id)}
                       {proxima.tema ? ` — ${proxima.tema}` : ""}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="mt-1 text-sm opacity-90">
                       {formatarDataHora(proxima.horario)} ·{" "}
                       {rotuloEstado(proxima.estado)}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {proxima.link ? (
-                      <Button asChild size="lg">
+                      <Button
+                        asChild
+                        size="lg"
+                        className="bg-white font-bold text-tutor-azul-forte hover:bg-white/90"
+                      >
                         <a
                           href={proxima.link}
                           target="_blank"
@@ -128,19 +137,43 @@ async function Conteudo() {
                         </a>
                       </Button>
                     ) : (
-                      <Button size="lg" disabled>
+                      <Button
+                        size="lg"
+                        disabled
+                        className="bg-white/90 text-tutor-azul-forte"
+                      >
                         Link do Meet ainda não disponível
                       </Button>
                     )}
-                    <Button asChild variant="outline" size="lg">
+                    <Button
+                      asChild
+                      size="lg"
+                      variant="outline"
+                      className="border-white/50 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                    >
                       <Link href={`/aulas/${proxima.id}`}>Ver aula</Link>
                     </Button>
                   </div>
                 </div>
               ) : (
-                <Vazio titulo="Nenhuma aula marcada">
-                  Que tal marcar a próxima?
-                </Vazio>
+                <div className="mt-3 flex flex-col gap-4">
+                  <p className="text-2xl leading-snug font-bold">
+                    Nenhuma aula marcada
+                  </p>
+                  <p className="text-sm opacity-90">
+                    Que tal marcar a próxima? O tutor prepara o material pra
+                    você.
+                  </p>
+                  <div>
+                    <Button
+                      asChild
+                      size="lg"
+                      className="bg-white font-bold text-tutor-azul-forte hover:bg-white/90"
+                    >
+                      <Link href="/marcar">Marcar aula</Link>
+                    </Button>
+                  </div>
+                </div>
               )}
             </section>
 
@@ -154,35 +187,30 @@ async function Conteudo() {
             </section>
 
             <section>
-              <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-                Aulas recentes
-              </h2>
+              <h2 className="titulo-secao mb-3">Aulas recentes</h2>
               {recentes.length === 0 ? (
                 <Vazio titulo="Nenhuma aula ainda" />
               ) : (
                 <ul className="flex flex-col gap-2">
                   {recentes.map((a) => (
-                    <li
-                      key={a.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3"
-                    >
+                    <li key={a.id}>
                       <Link
                         href={`/aulas/${a.id}`}
-                        className="min-w-0 flex-1 hover:underline"
+                        className="cartao flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:border-tutor-azul/50 hover:bg-tutor-lilas-fundo/40"
                       >
-                        <p className="truncate font-medium">
-                          {nomeDisciplina(a.disciplina_id)}
-                          {a.tema ? ` — ${a.tema}` : ""}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {formatarDataHora(a.horario)}
-                        </p>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">
+                            {nomeDisciplina(a.disciplina_id)}
+                            {a.tema ? ` — ${a.tema}` : ""}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {formatarDataHora(a.horario)}
+                          </p>
+                        </div>
+                        <span className={`selo ${corEstado(a.estado)}`}>
+                          {rotuloEstado(a.estado)}
+                        </span>
                       </Link>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${corEstado(a.estado)}`}
-                      >
-                        {rotuloEstado(a.estado)}
-                      </span>
                     </li>
                   ))}
                 </ul>

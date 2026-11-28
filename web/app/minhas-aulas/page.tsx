@@ -97,15 +97,15 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
     <>
       <Nav alunoNome={aluno.nome} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight">Minhas aulas</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold tracking-tight">Minhas aulas</h1>
           <Button asChild variant="outline" size="sm">
             <Link href="/marcar">Marcar aula</Link>
           </Button>
         </div>
 
         {agendada ? (
-          <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-sm text-green-700 dark:text-green-300">
+          <div className="rounded-2xl border border-tutor-teal-forte/30 bg-tutor-teal-fundo p-4 text-sm font-medium text-tutor-teal-forte">
             Aula agendada! O tutor vai preparar o material e o link do Meet
             chega pelo e-mail.
           </div>
@@ -126,39 +126,37 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
         ) : (
           grupos.map((g) => (
             <section key={g.dia}>
-              <h2 className="mb-2 text-sm font-medium capitalize text-muted-foreground">
-                {g.dia}
-              </h2>
+              <h2 className="titulo-secao mb-3">{g.dia}</h2>
               <ul className="flex flex-col gap-2">
                 {g.itens.map((a) => (
-                  <li
-                    key={a.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3"
-                  >
+                  <li key={a.id}>
                     <Link
                       href={`/aulas/${a.id}`}
-                      className="min-w-0 flex-1 hover:underline"
+                      className="cartao flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:border-tutor-azul/50 hover:bg-tutor-lilas-fundo/40"
                     >
-                      <p className="truncate font-medium">
-                        {(a.disciplina_id && nomes.get(a.disciplina_id)) || "—"}
-                        {a.tema ? ` — ${a.tema}` : ""}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {formatarDataHora(a.horario)}
-                        {a.link ? (
-                          <>
-                            {" "}
-                            ·{" "}
-                            <span className="text-primary">link do Meet</span>
-                          </>
-                        ) : null}
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">
+                          {(a.disciplina_id && nomes.get(a.disciplina_id)) ||
+                            "—"}
+                          {a.tema ? ` — ${a.tema}` : ""}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {formatarDataHora(a.horario)}
+                          {a.link ? (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <span className="font-semibold text-tutor-azul-forte">
+                                link do Meet
+                              </span>
+                            </>
+                          ) : null}
+                        </p>
+                      </div>
+                      <span className={`selo ${corEstado(a.estado)}`}>
+                        {rotuloEstado(a.estado)}
+                      </span>
                     </Link>
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${corEstado(a.estado)}`}
-                    >
-                      {rotuloEstado(a.estado)}
-                    </span>
                   </li>
                 ))}
               </ul>

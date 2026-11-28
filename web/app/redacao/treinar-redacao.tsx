@@ -147,17 +147,17 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
     tema.length > 0 && (modo === "texto" ? texto.trim().length >= 20 : !!imagem);
 
   return (
-    <section className="flex flex-col gap-6 rounded-xl border border-border bg-card p-5">
+    <section className="cartao flex flex-col gap-6 p-5">
       {/* Escolha do tema */}
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium" htmlFor="tema">
+        <label className="text-sm font-semibold" htmlFor="tema">
           Tema da redação
         </label>
         <select
           id="tema"
           value={temaSel}
           onChange={(e) => setTemaSel(e.target.value)}
-          className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
+          className="campo"
         >
           {TEMAS.map((t) => (
             <option key={t} value={t}>
@@ -172,13 +172,13 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
             value={temaLivre}
             onChange={(e) => setTemaLivre(e.target.value)}
             placeholder="Digite o tema da proposta"
-            className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
+            className="campo"
           />
         )}
       </div>
 
       {/* Modo de envio */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {(
           [
             ["texto", "Digitar ou colar"],
@@ -203,7 +203,7 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
             onChange={(e) => setTexto(e.target.value)}
             rows={10}
             placeholder="Escreva ou cole aqui a sua redação (mínimo de 20 caracteres)…"
-            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+            className="campo h-auto py-2"
           />
           <p className="text-xs text-muted-foreground">
             {texto.trim().length} caracteres
@@ -226,7 +226,7 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
             <img
               src={imagem}
               alt="Foto da redação enviada"
-              className="max-h-64 w-fit rounded-lg border border-border object-contain"
+              className="max-h-64 w-fit rounded-xl border border-border object-contain"
             />
           )}
         </div>
@@ -235,10 +235,10 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
       {fase === "enviando" ? (
         <div
           role="status"
-          className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-6 text-center"
+          className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-tutor-azul/50 bg-tutor-lilas-fundo/40 p-6 text-center"
         >
-          <div className="size-6 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
-          <p className="text-sm font-medium">
+          <div className="size-6 animate-spin rounded-full border-2 border-tutor-lilas border-t-tutor-azul-forte" />
+          <p className="text-sm font-semibold">
             Corrigindo sua redação… {formatarTempo(segundos)}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -258,7 +258,7 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
       )}
 
       {fase === "erro" && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">
+        <div className="rounded-xl border border-destructive/40 bg-tutor-rosa/25 p-4 text-sm">
           <p className="font-medium">Não deu para corrigir agora.</p>
           <p className="mt-1 text-muted-foreground">{erro}</p>
           <Button
@@ -275,15 +275,15 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
       {correcao && (
         <div className="flex flex-col gap-5 border-t border-border pt-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-medium">Resultado da correção</h2>
-            <span className="rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground">
+            <h2 className="text-lg font-bold">Resultado da correção</h2>
+            <span className="selo bg-secondary text-secondary-foreground">
               {ROTULOS_FONTE[correcao.fonte]}
             </span>
           </div>
 
-          <p className="text-3xl font-semibold tracking-tight">
+          <p className="text-4xl font-bold tracking-tight text-tutor-azul-forte">
             {correcao.pontuacao_total}
-            <span className="text-base font-normal text-muted-foreground">
+            <span className="text-base font-medium text-muted-foreground">
               {" "}
               / 1000
             </span>
@@ -296,17 +296,17 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
               return (
                 <div
                   key={n}
-                  className="flex flex-col gap-1.5 rounded-lg border border-border p-3"
+                  className="flex flex-col gap-1.5 rounded-xl border border-border bg-background p-3"
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-xs font-medium">
+                    <p className="text-xs font-semibold">
                       Competência {n} — {NOMES_COMPETENCIAS[n]}
                     </p>
-                    <p className="shrink-0 text-sm font-semibold">{nota}/200</p>
+                    <p className="shrink-0 text-sm font-bold">{nota}/200</p>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-2 overflow-hidden rounded-full bg-tutor-lilas-fundo">
                     <div
-                      className="h-full rounded-full bg-primary transition-all"
+                      className="h-full rounded-full bg-tutor-teal-forte transition-all"
                       style={{ width: `${Math.min(100, (nota / 200) * 100)}%` }}
                     />
                   </div>
@@ -322,7 +322,7 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
 
           {correcao.feedback_geral && (
             <div className="flex flex-col gap-1">
-              <h3 className="text-sm font-medium">Feedback geral</h3>
+              <h3 className="titulo-secao">Feedback geral</h3>
               <p className="text-sm whitespace-pre-wrap text-muted-foreground">
                 {correcao.feedback_geral}
               </p>
@@ -331,14 +331,14 @@ export function TreinarRedacao({ alunoId }: { alunoId: string | null }) {
 
           {correcao.referencial_teorico !== undefined && (
             <div className="flex flex-col gap-1">
-              <h3 className="text-sm font-medium">Referencial teórico</h3>
+              <h3 className="titulo-secao">Referencial teórico</h3>
               <ReferencialTeorico valor={correcao.referencial_teorico} />
             </div>
           )}
 
           {correcao.ocr_text && (
-            <details className="rounded-lg border border-border p-3">
-              <summary className="cursor-pointer text-sm font-medium">
+            <details className="rounded-xl border border-border p-3">
+              <summary className="cursor-pointer text-sm font-semibold">
                 Texto lido da sua foto (OCR)
               </summary>
               <p className="mt-2 text-sm whitespace-pre-wrap text-muted-foreground">

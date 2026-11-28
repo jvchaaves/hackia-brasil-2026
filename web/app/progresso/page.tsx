@@ -160,7 +160,12 @@ async function Conteudo() {
     <>
       <Nav alunoNome={aluno.nome} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Meu progresso</h1>
+        <header>
+          <h1 className="text-3xl font-bold tracking-tight">Meu progresso</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            O que você já domina e onde ainda trava, por matéria.
+          </p>
+        </header>
 
         {erros.length > 0 ? (
           <Erro
@@ -217,25 +222,23 @@ async function Conteudo() {
             return (
               <section
                 key={discId ?? "sem"}
-                className="flex flex-col gap-3 rounded-xl border border-border p-5"
+                className="cartao flex flex-col gap-3 p-5"
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-lg font-semibold">{discNome}</h2>
-                  <p className="text-xs text-muted-foreground">
+                  <h2 className="text-lg font-bold">{discNome}</h2>
+                  <span className="selo bg-tutor-lilas-fundo text-tutor-azul-forte">
                     {lista.length} aula{lista.length === 1 ? "" : "s"}
-                  </p>
+                  </span>
                 </div>
 
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Temas estudados
-                  </p>
-                  <ul className="mt-1 flex flex-col gap-1">
+                  <p className="titulo-secao">Temas estudados</p>
+                  <ul className="mt-2 flex flex-col gap-1">
                     {lista.map((a) => (
                       <li key={a.id} className="text-sm">
                         <Link
                           href={`/aulas/${a.id}`}
-                          className="hover:underline"
+                          className="font-medium text-tutor-azul-forte hover:underline"
                         >
                           {a.tema ?? "(sem tema)"}
                         </Link>
@@ -248,8 +251,8 @@ async function Conteudo() {
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-3">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-300">
+                  <div className="rounded-xl border border-tutor-teal-forte/25 bg-tutor-teal-fundo p-3">
+                    <p className="text-sm font-bold text-tutor-teal-forte">
                       O que você já domina
                     </p>
                     <ul className="mt-1 flex flex-col gap-1 text-sm">
@@ -277,8 +280,8 @@ async function Conteudo() {
                     </ul>
                   </div>
 
-                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                    <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                  <div className="rounded-xl border border-tutor-ambar/50 bg-tutor-creme p-3">
+                    <p className="text-sm font-bold text-amber-800">
                       Onde você ainda trava
                     </p>
                     <ul className="mt-1 flex flex-col gap-1 text-sm">
@@ -311,10 +314,13 @@ async function Conteudo() {
                 </div>
 
                 {sugestao ? (
-                  <p className="text-sm">
-                    <span className="font-medium">Sugestão de próxima aula:</span>{" "}
+                  <p className="rounded-xl bg-tutor-lilas-fundo px-4 py-3 text-sm">
+                    <span className="font-bold">Sugestão de próxima aula:</span>{" "}
                     {sugestao}{" "}
-                    <Link href="/marcar" className="text-primary underline">
+                    <Link
+                      href="/marcar"
+                      className="font-bold text-tutor-azul-forte underline"
+                    >
                       marcar
                     </Link>
                   </p>

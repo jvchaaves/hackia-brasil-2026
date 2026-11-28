@@ -232,11 +232,11 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
 
   return (
     <section
-      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5"
+      className="cartao flex flex-col gap-4 p-5"
       aria-label="Conversar com a aula"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-medium">Conversar com a aula</h2>
+        <h2 className="text-lg font-bold">Conversar com a aula</h2>
         <p className="text-xs text-muted-foreground">digite ou fale a pergunta</p>
       </div>
 
@@ -246,7 +246,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
         aria-live="polite"
       >
         {mensagens.length === 0 && (
-          <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border p-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-tutor-azul/40 bg-tutor-lilas-fundo/40 p-4">
             <p className="text-sm text-muted-foreground">
               Pergunte qualquer coisa sobre esta aula — o tutor responde citando
               o trecho e o instante em que foi falado.
@@ -257,7 +257,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
                   key={s}
                   type="button"
                   onClick={() => setPergunta(s)}
-                  className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="selo border border-tutor-azul/30 bg-card text-tutor-azul-forte transition-colors hover:bg-tutor-lilas"
                 >
                   {s}
                 </button>
@@ -273,14 +273,14 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
               m.papel === "user" ? "self-end items-end" : "self-start items-start"
             }`}
           >
-            <p className="text-xs font-medium text-muted-foreground">
+            <p className="text-xs font-bold text-muted-foreground">
               {m.papel === "user" ? "Você" : "Tutor"}
             </p>
             <div
-              className={`rounded-xl px-3 py-2 text-sm whitespace-pre-wrap ${
+              className={`rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap ${
                 m.papel === "user"
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-border bg-background"
+                  ? "rounded-br-md bg-primary text-primary-foreground"
+                  : "rounded-bl-md border border-border bg-background"
               }`}
             >
               {m.conteudo ? (
@@ -303,7 +303,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
 
       {erro && (
         <div
-          className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2"
+          className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-tutor-rosa/25 px-3 py-2"
           role="alert"
         >
           <p className="text-sm text-destructive">{erro}</p>
@@ -328,7 +328,7 @@ export function ConversaAula({ aulaId }: { aulaId: string }) {
           rows={2}
           maxLength={2000}
           placeholder="Pergunte sobre a aula… (Enter envia, Shift+Enter quebra linha)"
-          className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
+          className="campo h-auto resize-none py-2 disabled:opacity-50"
           disabled={carregando}
         />
         <div className="flex items-center justify-between gap-3">

@@ -10,11 +10,11 @@ export function Slides({ dados }: { dados: SlidesTipo }) {
       {dados.slides.map((s, i) => (
         <li
           key={i}
-          className="w-[min(32rem,85vw)] shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-background"
+          className="w-[min(32rem,85vw)] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-background"
         >
-          <div className="border-b border-border px-4 py-2 text-sm font-medium">
-            {s.titulo || `Slide ${i + 1}`}
-            <span className="ml-2 text-xs font-normal text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-tutor-lilas-fundo/40 px-4 py-2 text-sm font-semibold">
+            <span className="truncate">{s.titulo || `Slide ${i + 1}`}</span>
+            <span className="selo shrink-0 bg-card text-muted-foreground">
               {i + 1}/{dados.slides.length}
             </span>
           </div>

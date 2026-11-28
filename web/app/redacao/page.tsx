@@ -40,7 +40,7 @@ async function CorpoRedacao({
       <TreinarRedacao alunoId={alunoId} />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">Histórico de redações</h2>
+        <h2 className="titulo-secao">Histórico de redações</h2>
         {historico.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Nenhuma redação corrigida ainda. Envie a primeira acima.
@@ -50,15 +50,15 @@ async function CorpoRedacao({
             {historico.map((r, i) => (
               <li
                 key={r.id ?? i}
-                className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3"
+                className="cartao flex items-center justify-between gap-4 px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
+                  <p className="truncate text-sm font-semibold">
                     {r.tema ?? "Redação"}
                   </p>
                   <p className="text-xs text-muted-foreground">{dataDe(r)}</p>
                 </div>
-                <span className="shrink-0 text-sm font-semibold">
+                <span className="selo shrink-0 bg-tutor-lilas-fundo text-tutor-azul-forte">
                   {totalDe(r.correcao)}
                 </span>
               </li>
@@ -77,19 +77,17 @@ export default function PaginaRedacao({
 }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 p-6">
-      <header className="flex items-center justify-between">
+      <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Treinar redação
-          </h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-3xl font-bold tracking-tight">Treinar redação</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Correção pelas 5 competências do ENEM. Escreva ou mande a foto da
             redação — a correção pode levar até 2 minutos.
           </p>
         </div>
         <Link
           href="/"
-          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+          className="shrink-0 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           ← Início
         </Link>
