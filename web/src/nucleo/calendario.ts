@@ -1,3 +1,6 @@
+import { meetingUrlValida } from "@/src/chamada/protecao";
+import { criarEspacoAberto } from "./meet";
+
 type EntradaSala = {
   aulaId: string;
   tema: string;
@@ -20,6 +23,7 @@ export class ErroCalendario extends Error {
 
 type EventoGoogle = {
   id: string;
+  location?: string;
   hangoutLink?: string;
   conferenceData?: {
     createRequest?: { status?: { statusCode?: "pending" | "success" | "failure" } };
@@ -78,7 +82,12 @@ export const googleCalendar: SalaDeAula = {
     const id = idDoEvento(aulaId);
     const url = eventosUrl();
     const headers = { Authorization: `Bearer ${await token()}` };
-    const resposta = await requisicao(`${url}?conferenceDataVersion=1&sendUpdates=all`, {
+    // D27: Meet aberto (sem sala de espera) no local do evento; sem ele, o Meet do próprio Calendar.
+    const salaAberta = await criarEspacoAberto();
+    const sala = salaAberta
+      ? { location: salaAberta, description: `Aula com o Sápio. Entre pelo link: ${salaAberta}` }
+      : { conferenceData: { createRequest: { requestId: id, conferenceSolutionKey: { type: "hangoutsMeet" } } } };
+    const resposta = await requisicao(`${url}?${salaAberta ? "" : "conferenceDataVersion=1&"}sendUpdates=all`, {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -87,9 +96,7 @@ export const googleCalendar: SalaDeAula = {
         start: { dateTime: inicio.toISOString() },
         end: { dateTime: fim.toISOString() },
         attendees: [{ email: emailAluno }],
-        conferenceData: {
-          createRequest: { requestId: id, conferenceSolutionKey: { type: "hangoutsMeet" } },
-        },
+        ...sala,
       }),
     });
 
@@ -97,7 +104,8 @@ export const googleCalendar: SalaDeAula = {
     let evento = resposta.status === 409 ? await ler() : await carregarEvento(resposta);
     // O Google pode criar o evento antes de disponibilizar o link da chamada.
     for (const atraso of [600, 1200, null]) {
-      const link = evento.hangoutLink
+      const link = (evento.location && meetingUrlValida(evento.location) ? evento.location : undefined)
+        ?? evento.hangoutLink
         ?? evento.conferenceData?.entryPoints?.find(({ entryPointType }) => entryPointType === "video")?.uri;
       if (link) return { id: evento.id, link };
       if (evento.conferenceData?.createRequest?.status?.statusCode === "failure") {
