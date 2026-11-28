@@ -64,7 +64,7 @@ def test_instrucoes_tem_aluno_tema_ferramentas_e_cvv():
         assert f in t, f
     assert "CVV" in t and "188" in t
     assert "capítulo 4" in t
-    assert 1200 <= len(t.split()) <= 2000, len(t.split())
+    assert 1200 <= len(t.split()) <= 2100, len(t.split())
 
 
 def test_ferramentas_do_prompt_existem_no_agente():
@@ -76,7 +76,7 @@ def test_ferramentas_do_prompt_existem_no_agente():
 
 def test_plano_e_mapa_nao_roteiro():
     t = tutor_prompt.montar_instrucoes(preferencias.carregar_plano(), _aluno())
-    assert "não um roteiro para recitar" in t and "não ordem fixa" in t
+    assert "não com uma aula pronta" in t and "não ordem fixa" in t and "o que ele precisa hoje" in t
     assert "NESTA ORDEM" not in t and "Siga o roteiro do plano" not in t
     assert "Erros comuns" not in t
     assert "Desenho sugerido" in t and "Checagem sugerida" in t

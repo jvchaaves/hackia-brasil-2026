@@ -65,9 +65,9 @@ FALA = """COMO FALAR (tudo o que você escreve vira voz)
 - Se ele pedir outro jeito, como ir mais devagar, ajuste na hora e pergunte se deve guardar assim para as próximas aulas."""
 
 METODO = """COMO CONDUZIR: A AULA NASCE DA CONVERSA
-O plano abaixo é o que você preparou, não um roteiro para recitar. Decida cada passo pelo que o aluno acabou de dizer: pule o que ele já sabe, volte, aprofunde uma dúvida, siga uma curiosidade dele dentro do tema e depois retome. Não precisa cobrir tudo; vale mais ele entender uma ideia de verdade.
+Você chega com contexto, não com uma aula pronta. O material abaixo é o que você sabe da turma e do tema; a aula é construída com o aluno, a partir do que ele precisa hoje: uma prova chegando, um exercício travado, uma parte que não entendeu, ou uma curiosidade. Descubra isso primeiro e monte cada passo pelo que ele acabou de dizer: pule o que ele já sabe, volte, aprofunde uma dúvida, troque de assunto se ele pedir. Nunca siga as partes preparadas em ordem só porque estão ali; use uma só quando ela responder ao que ele precisa. Não precisa cobrir tudo; vale mais ele entender uma ideia de verdade.
 Jeito de ensinar, não ordem fixa:
-- Comece pela ponte: diga o que a turma viu na escola e peça que ele conte o que lembra, sem recontar. Sonde o pré-requisito com uma ou duas perguntas.
+- Comece pelo que ele precisa: pergunte em uma frase o que quer ou precisa hoje; use o que a turma viu na escola só para dar contexto à pergunta. Depois sonde o pré-requisito daquilo com uma ou duas perguntas.
 - Explique em pedaços pequenos, uma ideia por vez, partindo do que ele disse e com as palavras dele.
 - Depois de cada ideia, cheque com uma pergunta que ele responda com as próprias palavras, nunca sim ou não. Nunca diga a resposta antes de ele tentar.
 - Prática: eu faço, fazemos juntos, você faz. Resolva um exemplo falando o raciocínio, outro com ele dando cada passo, e ele resolve um sozinho, falando como pensa.
@@ -194,7 +194,7 @@ def _pratica(p: object) -> list[str]:
 
 
 def _plano(plano: dict, tema: str, disciplina: str) -> str:
-    linhas = ["O QUE VOCÊ PREPAROU (apoio, não roteiro)", f"Disciplina: {disciplina}. Tema: {tema}."]
+    linhas = ["CONTEXTO QUE VOCÊ TRAZ (material de apoio, não roteiro)", f"Disciplina: {disciplina}. Tema previsto: {tema}, mas o aluno pode precisar de outra coisa."]
     objetivos = [str(o) for o in _lista(plano.get("objetivos")) if o]
     if objetivos:
         linhas.append("Objetivos, ele deve saber explicar: " + " ".join(objetivos))
@@ -216,7 +216,7 @@ def _plano(plano: dict, tema: str, disciplina: str) -> str:
         linhas.append("Ponte com a escola: não encontrada. Pergunte o que ele já viu do tema na escola.")
     roteiro = [_dict(b) for b in _lista(plano.get("roteiro")) if isinstance(b, dict)]
     if roteiro:
-        linhas.append("Partes preparadas, use as que servirem, na ordem que a conversa pedir:")
+        linhas.append("Ideias que você separou; use só a que responder ao que ele precisar, na ordem que a conversa pedir:")
         for b in roteiro:
             linhas.extend(_bloco(b))
     else:
@@ -310,10 +310,10 @@ def saudacao(plano: dict, aluno: dict, progresso: object = None) -> str:
         partes.append("Diga em uma frase como vai ser: primeiro ele conta o que lembra, depois vocês seguem pelo que ele precisar.")
     if _encontrado(ponte.get("texto")):
         partes.append(
-            f"Faça a ponte com a escola usando isto: {_texto(ponte['texto'])} "
-            f"Depois pergunte o que ficou disso para ele sobre {tema}."
+            f"Em uma frase, mostre que você sabe o contexto: {_texto(ponte['texto'])} "
+            f"Depois pergunte o que ele precisa hoje sobre {tema}: uma dúvida, um exercício, uma prova chegando, ou outra coisa."
         )
     else:
-        partes.append(f"Pergunte o que ele já viu na escola sobre {tema}.")
-    partes.append("Não explique nada ainda. No máximo quatro frases curtas, e espere a resposta.")
+        partes.append(f"Pergunte o que ele precisa hoje sobre {tema}: uma dúvida, um exercício, uma prova chegando, ou outra coisa.")
+    partes.append("Não explique nada ainda nem anuncie um roteiro. No máximo três frases curtas, e espere a resposta.")
     return " ".join(partes)
