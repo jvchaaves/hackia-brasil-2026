@@ -6,8 +6,9 @@
 
 | ID | Tarefa | Estado | Dono | Arquivos reservados | Prazo |
 | --- | --- | --- | --- | --- | --- |
-| V18 | Caderno contínuo, ilustração contextual, revisão imprimível e fluidez | em andamento (branch `quadro-caderno`, extensão V14) | João | `agente/{ferramentas,quadro_estado,tutor_prompt}.py`, `web/src/quadro/**`, `web/app/aulas/[id]/{caderno,sala}/**`, link na página da aula e testes relacionados | demo |
-| V19 | Redação inédita no Meet: envio privado, TutorIA, grifo literal, revisão e link no chat | em andamento (`quadro-caderno`) | João | `web/app/{api/,}aulas/[id]/redacao/**`, `web/src/redacao/aula*`, `agente/{agent,redacao_aula}.py`, `web/app/api/chamada/redacao/**`, componentes de grifo e testes | demo |
+| V17 | Prova ou lista pelo site durante a chamada: rota extrai as questões (Claude/OpenAI com anexo) e entrega no tópico `material` da sala; agente recebe, avisa e resolve uma por vez | feito (falta ouvir a voz numa aula real) | João/Claude (código do Devin) | `web/src/ia/{tipos,index,claude,openai}.ts` (só anexos), `web/src/material/**`, `web/app/api/aulas/[id]/material/**`, `web/app/aulas/[id]/material/**`, `web/tests/material/**`, `agente/material.py`, `agente/tests/test_material.py`, 2 linhas em `agente/agent.py` | demo |
+| V18 | Caderno contínuo, ilustração contextual, revisão imprimível e fluidez | feito (testes e ensaio local; falta aula com voz) | João | `agente/{ferramentas,quadro_estado,tutor_prompt}.py`, `web/src/quadro/**`, `web/app/aulas/[id]/{caderno,sala}/**`, link na página da aula e testes relacionados | demo |
+| V19 | Redação inédita no Meet: envio privado, TutorIA, grifo literal, revisão e link no chat | feito (ensaio local 33/33; falta Meet real e TutorIA com https) | João | `web/app/{api/,}aulas/[id]/redacao/**`, `web/src/redacao/aula*`, `agente/{agent,redacao_aula}.py`, `web/app/api/chamada/redacao/**`, componentes de grifo e testes | demo |
 | T01 | Criar repo no GitHub, primeiro commit com as specs, convidar o time | feito | João/Claude | `/` | 9h30 |
 | T02 | Esqueleto da stack rodando localmente + `.env` copiado | feito | Bruno/Devin-frontend | `web/package.json`, `web/tsconfig.json`, `web/next.config.*`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/src/lib/**`, `.env.example`, `web/tailwind*`, `web/components.json` | 9h50 |
 | T03 | Adaptador de IA (Claude → OpenAI → Ollama) com retry | feito | Bruno/Claude | `web/src/ia/**`, `web/src/prompts/**` | 10h20 |
@@ -16,7 +17,7 @@
 | T06 | Interface da demo — dividida em T15–T18 | dividida | Bruno | ver T15–T18 | 14h30 |
 | T07 | Deploy (Vercel) ou túnel (ngrok) testado | feito | Bruno/Devin | `web/vercel.json` | 15h00 |
 | T08 | README para jurado (3 comandos) + declaração de ferramentas | feito | Bruno/Claude | `README.md` | 15h30 |
-| T09 | Vídeo da demo (plano B) | em andamento | Bruno/Claude | `docs/VIDEO-ROTEIRO.md` | 15h30 |
+| T09 | Vídeo da demo (plano B) — roteiro pronto, falta gravar (humano) | em andamento | Bruno/Claude | `docs/VIDEO-ROTEIRO.md`, `docs/video/**` | 15h30 |
 | T10 | Documento de submissão | feito | Bruno/Claude | `docs/SUBMISSAO.md` | 15h45 |
 | T11 | Pitch: roteiro + ensaio com cronômetro | em andamento | Bruno/Claude | `docs/PITCH.md`, `docs/SUBMISSAO.md` | 16h15 |
 | V1 | Agente mínimo no console: Realtime em texto + ElevenLabs, voz feminina ou masculina | feito | João/Devin | `agente/**` | 11h30 |
@@ -43,10 +44,12 @@
 | T25 | Correções da revisão — auth+dados: sessão nas rotas, modo demo nas APIs, redações, 22P02 (rev #4,#6,#7,#8,#14,#15) | feito | Bruno/Claude | `web/app/api/aulas/**`, `web/app/redacao/**`, `web/src/redacao/**`, `web/app/progresso/**`, `web/src/components/aula/dados.ts` | 13h00 |
 | T26 | QA + pentest do repo inteiro (web, agente, supabase) — segunda rodada pós-correções | feito | Bruno/Devin-qa | `docs/qa-pentest.md` (só lê código) | 14h00 |
 | T27 | Preparador: `desenho_previsto.conteudo` por tipo (D15) + tema/disciplina/serie/modo no plano (D16 pendente) | feito | Bruno/Claude | `web/src/ia/preparador.ts`, `web/src/prompts/preparador.ts` | 13h30 |
+| T34 | Movimento e nav premium: hovers/microanimações no site do aluno, nav flutuante com vidro, indicador deslizante e menu do usuário, gráficos animados | feito | Bruno/Devin-ui | `web/app/globals.css`, `web/src/components/nav*.tsx`, `web/src/components/menu-usuario.tsx`, `web/src/components/ui/button.tsx`, `web/src/components/aula/indice.tsx`, `web/app/progresso/**` | 15h00 |
 | T33 | Progresso como painel (filtros por matéria e período, métricas, gráficos SVG próprios) e histórico da Ana na demo | feito | Bruno/Devin-ui | `web/app/progresso/**`, `web/src/lib/demo/dados.ts` | 15h30 |
 | T32 | UI/UX do site do aluno (home, marcar, minhas aulas, aula, progresso, redação, navegação) | feito | Bruno/Devin-ui | `web/app/globals.css`, `web/app/page.tsx`, `web/app/marcar/**`, `web/app/minhas-aulas/**`, `web/app/aulas/[id]/page.tsx`, `web/app/progresso/**`, `web/app/redacao/**`, `web/src/components/ui/button.tsx`, `web/src/components/aula-item.tsx` (novo), `web/src/components/aula/indice.tsx` (novo), `web/src/components/nav.tsx`, `web/src/components/nav-links.tsx` (novo), `web/src/components/estado.tsx`, `web/src/components/conversa/conversa.tsx`, `web/src/lib/tipos.ts` | 15h30 |
 | T31 | Slides de revisão renderizam desenhos do quadro (elementos D15) em vez de texto | feito | Bruno/Claude | `web/src/components/aula/slides.tsx`, `web/src/components/aula/artefatos.ts`, `web/src/components/aula/desenho-slide.tsx` (novo), `web/src/ia/pos-aula.ts`, `web/src/prompts/pos-aula.ts` | 15h00 |
 | T30 | Gatilho inline dos workers (deploy Hobby: cron só 1x/dia) — agendar→preparador, webhook Recall→pos-aula | feito | Bruno/Claude | `web/app/api/agendar/**`, `web/app/api/chamada/webhook/**`, `web/app/api/workers/**`, `web/src/ia/workers.ts` | 15h00 |
+| T35 | Redação: folha ENEM pautada (30 linhas) com letra manuscrita ao vivo, contador de linhas, resultado e histórico no padrão do painel | feito | Bruno/Devin-ui | `web/app/redacao/**`, fontes via `next/font` em `web/app/redacao/fontes.ts` | 15h30 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | feito | Bruno/Claude | `web/app/aulas/[id]/sala/**` | 15h00 |
 | N01 | Banco, estados, consentimento e código do agendamento compartilhado (spec 01) | feito | Meireles/Devin | `supabase/migrations/**`, `web/src/nucleo/**`, `web/app/api/agendar/route.ts`, `web/src/ia/workers.ts` | |
 | N02 | Código de triagem, agendamento via WhatsApp e avisos da aula (spec 02) | feito | Meireles/Devin | `whatsapp/**`, `web/src/whatsapp/**`, `web/app/api/whatsapp/**`, migração de WhatsApp | |
@@ -55,6 +58,9 @@
 | N04 | Reconciliar o histórico da CLI no Supabase da demo | feito | Meireles/Devin | histórico remoto de migrações do Supabase | |
 | N05 | Validar agendamento pelo site com Google Calendar, link do Meet e cancelamento | feito | Meireles/Devin | ambiente da demo, sem reserva de código | |
 | N06 | Enfileirar duas perguntas de revisão dois dias após a aula (spec 10) | feito | Meireles/Devin | `web/src/whatsapp/{contatos,envios,revisao-espacada}.ts`, `web/tests/whatsapp/**`, `whatsapp/README.md` | |
+| N07 | Ensaiar uma aula nova do agendamento até os materiais do aluno e do responsável | feito (ensaio local) | Meireles/Devin | ambiente local de teste, registro no status e `web/app/responsavel/[alunoId]/[aulaId]/page.tsx` | |
+| N08 | Validar o pós-aula no site publicado, da conclusão no Recall à entrega dos materiais | bloqueado: segredo do webhook no deploy | Meireles/Devin | verificação do deploy e do Supabase da demo, registro no status | |
+| N09 | Ensaiar recuperação do pós-aula quando a transcrição chega depois da conclusão | em andamento | Meireles/Devin | ambiente local de teste, registro no status | |
 | M1 | Quadro ao vivo: vocabulário dos 7 tipos, grade, máx. 6 elementos, página `/quadro/teste` (spec 05) | feito | Marcello/Claude | `web/app/quadro/**`, `web/src/quadro/**`, `web/tests/quadro/**` | 11h30 |
 | M2 | Mascote, reserva em SVG+CSS: 6 estados, boca por `AnalyserNode`, página `/tutor/teste` (spec 09) | feito | Marcello/Claude | `web/app/tutor/**`, `web/src/mascote/**` | 11h30 |
 | M3 | Ligar quadro e mascote à sala do LiveKit via `useSala` (D08/D15/D16). Briefing: `docs/frentes/marcello-devin-M3.md` | feito | Marcello/Devin-frontend | `web/src/quadro/TelaQuadro.tsx`, `web/src/quadro/useQuadro.ts`, `web/src/quadro/canal-livekit*`, `web/src/mascote/TelaTutor.tsx` (só origem do estado/boca), `web/src/mascote/sala*`, `web/tests/quadro/**`, `web/tests/mascote/**` | 13h30 |

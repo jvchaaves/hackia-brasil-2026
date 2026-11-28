@@ -8,12 +8,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImageUp, Keyboard, Sparkles } from "lucide-react";
 import { Button } from "@/src/components/ui/button";
-import {
-  COMPETENCIAS,
-  NOMES_COMPETENCIAS,
-  type CorrecaoRedacao,
-  type FonteCorrecao,
-} from "@/src/redacao";
+import { FolhaRedacao } from "./folha";
+import { ResultadoCorrecao } from "./resultado";
+import type { CorrecaoRedacao, FonteCorrecao } from "@/src/redacao";
 
 const TEMAS = [
   "Desafios da educação digital no Brasil",
@@ -30,7 +27,10 @@ const ROTULOS_FONTE: Record<FonteCorrecao, string> = {
   simulada_fallback: "TutorIA indisponível — correção simulada",
 };
 
-type RespostaApi = CorrecaoRedacao & { id?: string | null; persistido?: boolean };
+type RespostaApi = CorrecaoRedacao & {
+  id?: string | null;
+  persistido?: boolean;
+};
 
 function formatarTempo(segundos: number): string {
   const m = Math.floor(segundos / 60);
@@ -47,7 +47,9 @@ function ReferencialTeorico({ valor }: { valor: unknown }) {
     return (
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {valor.map((item, i) => (
-          <li key={i}>{typeof item === "string" ? item : JSON.stringify(item)}</li>
+          <li key={i}>
+            {typeof item === "string" ? item : JSON.stringify(item)}
+          </li>
         ))}
       </ul>
     );
@@ -90,7 +92,9 @@ export function TreinarRedacao() {
   const [texto, setTexto] = useState("");
   const [imagem, setImagem] = useState<string | null>(null);
   const [nomeImagem, setNomeImagem] = useState("");
-  const [fase, setFase] = useState<"editando" | "enviando" | "erro">("editando");
+  const [fase, setFase] = useState<"editando" | "enviando" | "erro">(
+    "editando",
+  );
   const [erro, setErro] = useState("");
   const [correcao, setCorrecao] = useState<RespostaApi | null>(null);
   const [segundos, setSegundos] = useState(0);
@@ -136,7 +140,8 @@ export function TreinarRedacao() {
       router.refresh(); // recarrega o histórico renderizado no servidor
     } catch (e) {
       setErro(
-        (e as Error)?.name === "TimeoutError" || (e as Error)?.name === "AbortError"
+        (e as Error)?.name === "TimeoutError" ||
+          (e as Error)?.name === "AbortError"
           ? "A correção demorou demais. Tente de novo."
           : ((e as Error)?.message ?? "Falha ao corrigir a redação."),
       );
@@ -145,7 +150,8 @@ export function TreinarRedacao() {
   }
 
   const prontoParaEnviar =
-    tema.length > 0 && (modo === "texto" ? texto.trim().length >= 20 : !!imagem);
+    tema.length > 0 &&
+    (modo === "texto" ? texto.trim().length >= 20 : !!imagem);
 
   return (
     <section className="cartao flex flex-col gap-6 p-5">
@@ -193,25 +199,23 @@ export function TreinarRedacao() {
             aria-pressed={modo === valor}
             onClick={() => setModo(valor)}
           >
-            {valor === "texto" ? <Keyboard aria-hidden /> : <Camera aria-hidden />}
+            {valor === "texto" ? (
+              <Keyboard aria-hidden />
+            ) : (
+              <Camera aria-hidden />
+            )}
             {rotulo}
           </Button>
         ))}
       </div>
 
       {modo === "texto" ? (
-        <div className="flex flex-col gap-2">
-          <textarea
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            rows={10}
-            placeholder="Escreva ou cole aqui a sua redação (mínimo de 20 caracteres)…"
-            className="campo h-auto py-2"
-          />
-          <p className="text-xs text-muted-foreground">
-            {texto.trim().length} caracteres
-          </p>
-        </div>
+        <FolhaRedacao
+          tema={tema}
+          texto={texto}
+          aoMudar={setTexto}
+          desativada={fase === "enviando"}
+        />
       ) : (
         <div className="flex flex-col gap-2">
           <input
@@ -228,7 +232,9 @@ export function TreinarRedacao() {
           >
             <ImageUp className="size-7 text-tutor-azul" aria-hidden />
             <span className="text-sm font-semibold text-tutor-azul-forte">
-              {imagem ? `Trocar foto (${nomeImagem})` : "Escolher foto da redação"}
+              {imagem
+                ? `Trocar foto (${nomeImagem})`
+                : "Escolher foto da redação"}
             </span>
             <span className="text-xs text-muted-foreground">
               Foto nítida, folha inteira, boa luz
@@ -278,7 +284,10 @@ export function TreinarRedacao() {
       )}
 
       {fase === "erro" && (
-        <div role="alert" className="rounded-xl border border-destructive/40 bg-tutor-rosa/25 p-4 text-sm">
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/40 bg-tutor-rosa/25 p-4 text-sm"
+        >
           <p className="font-medium">Não deu para corrigir agora.</p>
           <p className="mt-1 text-muted-foreground">{erro}</p>
           <Button
@@ -293,93 +302,21 @@ export function TreinarRedacao() {
       )}
 
       {correcao && (
-        <div className="flex flex-col gap-5 border-t border-border pt-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold">Resultado da correção</h2>
-            <span className="selo bg-secondary text-secondary-foreground">
-              {ROTULOS_FONTE[correcao.fonte]}
-            </span>
-          </div>
-
-          <p className="text-4xl font-bold tracking-tight text-tutor-azul-forte">
-            {correcao.pontuacao_total}
-            <span className="text-base font-medium text-muted-foreground">
-              {" "}
-              / 1000
-            </span>
-          </p>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {COMPETENCIAS.map((n) => {
-              const comp = correcao.competencias?.[n];
-              const nota = comp?.nota ?? 0;
-              return (
-                <div
-                  key={n}
-                  className="flex flex-col gap-1.5 rounded-xl border border-border bg-background p-3"
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-xs font-semibold">
-                      Competência {n} — {NOMES_COMPETENCIAS[n]}
-                    </p>
-                    <p className="shrink-0 text-sm font-bold">{nota}/200</p>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-tutor-lilas-fundo">
-                    <div
-                      className="h-full rounded-full bg-tutor-teal-forte transition-all"
-                      style={{ width: `${Math.min(100, (nota / 200) * 100)}%` }}
-                    />
-                  </div>
-                  {comp?.comentario && (
-                    <p className="text-xs text-muted-foreground">
-                      {comp.comentario}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {correcao.feedback_geral && (
-            <div className="flex flex-col gap-1">
-              <h3 className="titulo-secao">Feedback geral</h3>
-              <p className="text-sm whitespace-pre-wrap text-muted-foreground">
-                {correcao.feedback_geral}
-              </p>
-            </div>
-          )}
-
-          {correcao.referencial_teorico !== undefined && (
-            <div className="flex flex-col gap-1">
-              <h3 className="titulo-secao">Referencial teórico</h3>
+        <ResultadoCorrecao
+          correcao={correcao}
+          rotuloFonte={ROTULOS_FONTE[correcao.fonte]}
+          referencial={
+            correcao.referencial_teorico !== undefined ? (
               <ReferencialTeorico valor={correcao.referencial_teorico} />
-            </div>
-          )}
-
-          {correcao.ocr_text && (
-            <details className="rounded-xl border border-border p-3">
-              <summary className="cursor-pointer text-sm font-semibold">
-                Texto lido da sua foto (OCR)
-              </summary>
-              <p className="mt-2 text-sm whitespace-pre-wrap text-muted-foreground">
-                {correcao.ocr_text}
-              </p>
-            </details>
-          )}
-
-          <Button
-            variant="outline"
-            className="self-start"
-            onClick={() => {
-              setCorrecao(null);
-              setTexto("");
-              setImagem(null);
-              setNomeImagem("");
-            }}
-          >
-            Corrigir outra redação
-          </Button>
-        </div>
+            ) : null
+          }
+          aoRecomecar={() => {
+            setCorrecao(null);
+            setTexto("");
+            setImagem(null);
+            setNomeImagem("");
+          }}
+        />
       )}
     </section>
   );

@@ -276,6 +276,30 @@ async function Conteudo({ params }: { params: Params }) {
                 <ChartLine aria-hidden /> Meu progresso
               </Link>
             </Button>
+            {aula.estado !== "entregue" ? (
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/50 bg-white/10 font-bold text-white hover:bg-white/20 hover:text-white"
+              >
+                <Link href={`/aulas/${encodeURIComponent(id)}/material`}>
+                  <FileText aria-hidden /> Mandar prova ou lista
+                </Link>
+              </Button>
+            ) : null}
+            {aula.estado !== "entregue" ? (
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/50 bg-white/10 font-bold text-white hover:bg-white/20 hover:text-white"
+              >
+                <Link href={`/aulas/${encodeURIComponent(id)}/redacao`}>
+                  <NotebookPen aria-hidden /> Corrigir redação comigo
+                </Link>
+              </Button>
+            ) : null}
           </div>
         </div>
       </header>
