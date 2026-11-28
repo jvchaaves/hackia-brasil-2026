@@ -24,6 +24,7 @@
 - **QA/pentest T26** (28/11 ~14h): relatório em `docs/qa-pentest.md`. Achados 🔴 nas rotas do João (`/api/livekit/token` e `/api/chamada/*` abertas sem credencial, `/api/transcricao` e `/api/redacao/ocr` sem sessão) e `alertar_responsavel` não publica evento. Correções nossas em T29; as do João sinalizadas abaixo.
 
 ## Bloqueios / precisa de alguém
+- Rive `.riv` do mascote pendente: só sai do editor do Rive (ferramenta visual), com o Marcello. As exportações SVG/PNG da M4 usam a reserva em SVG+CSS.
 - WhatsApp real da demo: vincular o chip reserva por QR Code, cadastrar números controlados pelo time e testar os envios no aparelho.
 - Alerta do tutor ao responsável e à escola: o consumidor do WhatsApp já reconhece `aula.alerta_responsavel`; a publicação pelo agente depende da V16.
 - Agendamento real da demo: configurar OAuth do Google Calendar do tutor e usar um e-mail de teste que receba o convite. `agendar` exige GOOGLE_CALENDAR_* (senão a aula vira `falhou`); alternativa: `SalaDeAula` simulada com link fixo.
@@ -35,6 +36,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Marcello/Devin-frontend · M4 feita: seção "Mascote e quadro" no `web/DESIGN.md` (paleta com hex, tipografia, tabela dos 6 estados com gatilhos D08, legibilidade no Meet, faça/não faça) + `web/scripts/exportar-mascote.mjs` gerando 6 SVG (CSS embutido) e 3 PNG em `web/public/mascote/` sem pacote novo, offline e determinístico. Rive `.riv` pendente: Marcello no editor. Reexportar depois do M6 (`node web/scripts/exportar-mascote.mjs`) e conferir os hex do DESIGN.md.
 - 28/11 · Meireles/Devin · N03 aplicada no Supabase da demo. Testes locais confirmaram isolamento por vínculo, aceite pelo site, revogação via WhatsApp com cancelamento de aulas futuras e remoção de materiais, e deduplicação do resumo de domingo.
 - 28/11 · João/Devin · Google Calendar resolvido: cliente OAuth e refresh token da conta do João em `~/.hackathon.env` (`GOOGLE_CALENDAR_*`). Testado fora do site: renovou o token, criou um evento com link do Meet e apagou. O `agendar()` do site ainda não foi testado com essas chaves.
 - 28/11 · Marcello/Claude · M5: visual do quadro refeito (papel pontilhado claro, Caveat/Patrick Hand/STIX Two via next/font, marca-texto e círculo/caixa/sublinhado à mão, setas curvas, nós e figuras em aquarela com rótulos de chamada, rotação leve). Contratos D15 e 7 tipos intactos; build, lint e testes verdes. Aviso ao Bruno (T19): quem usar `<Quadro>` põe `classesFontes` (de `src/quadro/fontes.ts`) num ancestral, importado de componente servidor.
