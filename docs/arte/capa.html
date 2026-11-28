@@ -1,0 +1,169 @@
+<!doctype html>
+<!-- Capa do Sapio (T53). Fonte da imagem docs/arte/sapio-capa.png: edite aqui e rode
+     docs/arte/exportar.mjs. Marca e cores: web/DESIGN.md, seção "Marca". -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Caveat:wght@600;700&family=Patrick+Hand&display=block" rel="stylesheet">
+<style>
+  :root {
+    --tinta: #1c2735; --creme: #fff9e7; --urucum: #ea6a2f; --tinta-suave: #597080;
+    --papel: #fffdf7; --azul: #2458c6; --vermelha: #d23c32; --verde: #23825a; --marca: #ffd84a;
+    --teal: #2e7f86;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; }
+  body {
+    position: relative; overflow: hidden; font-family: Quicksand, sans-serif; color: var(--tinta);
+    background:
+      radial-gradient(circle at 1px 1px, rgb(28 39 53 / 0.07) 1px, transparent 0) 0 0 / 22px 22px,
+      var(--creme);
+  }
+  .esquerda { position: absolute; left: 76px; top: 54px; width: 560px; }
+  .selo {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+    border: 1.5px solid rgb(28 39 53 / 0.18); font-size: 14px; font-weight: 700; letter-spacing: 0.02em;
+    color: var(--tinta-suave); background: rgb(255 255 255 / 0.55);
+  }
+  .selo i { width: 7px; height: 7px; border-radius: 50%; background: var(--urucum); }
+  .palavra { display: block; height: 92px; width: auto; margin: 24px 0 0 -6px; color: var(--tinta); }
+  h1 { margin-top: 20px; font-size: 38px; line-height: 1.18; font-weight: 700; letter-spacing: -0.01em; }
+  h1 .risco { position: relative; white-space: nowrap; }
+  h1 .risco svg { position: absolute; left: -4px; right: -6px; bottom: -12px; width: calc(100% + 10px); height: 16px; }
+  p.sub { margin-top: 18px; font-size: 19px; line-height: 1.5; font-weight: 500; color: var(--tinta-suave); max-width: 520px; }
+  .passos { display: flex; gap: 12px; margin-top: 26px; }
+  .passo {
+    flex: 1; padding: 12px 14px 13px; border-radius: 16px; background: rgb(255 255 255 / 0.7);
+    border: 1.5px solid rgb(28 39 53 / 0.1); box-shadow: 0 10px 24px -18px rgb(28 39 53 / 0.5);
+  }
+  .passo b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .passo b span {
+    display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--tinta); color: var(--creme); font-size: 12px;
+  }
+  .passo small { display: block; margin-top: 5px; font-size: 13.5px; line-height: 1.35; font-weight: 600; color: var(--tinta-suave); }
+
+  /* A chamada: uma janela de Meet com o quadro e a coruja. */
+  .janela {
+    position: absolute; right: 64px; top: 70px; width: 548px; height: 500px; border-radius: 26px;
+    background: #202124; padding: 16px; transform: rotate(1.2deg);
+    box-shadow: 0 40px 80px -40px rgb(28 39 53 / 0.75), 0 0 0 1px rgb(28 39 53 / 0.08);
+  }
+  .barra-topo { display: flex; align-items: center; justify-content: space-between; height: 26px; padding: 0 6px 10px; color: #e8eaed; font-size: 13px; font-weight: 600; }
+  .barra-topo em { font-style: normal; color: #9aa0a6; font-weight: 500; }
+  .ao-vivo { display: inline-flex; align-items: center; gap: 6px; }
+  .ao-vivo i { width: 8px; height: 8px; border-radius: 50%; background: #f28b82; box-shadow: 0 0 0 4px rgb(242 139 130 / 0.2); }
+  .quadro {
+    position: relative; height: 366px; border-radius: 14px; overflow: hidden;
+    background:
+      repeating-linear-gradient(180deg, transparent 0 33px, rgb(36 88 198 / 0.09) 33px 34px),
+      var(--papel);
+  }
+  .quadro svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .titulo-quadro { font-family: Caveat, cursive; font-weight: 700; font-size: 42px; fill: var(--tinta); }
+  .nota { font-family: Caveat, cursive; font-weight: 600; font-size: 24px; fill: var(--tinta); }
+  .controles { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
+  .controles span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #3c4043; }
+  .controles span.sair { width: 62px; border-radius: 22px; background: #ea4335; }
+  .controles svg { width: 20px; height: 20px; stroke: #e8eaed; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .tile-coruja {
+    position: absolute; right: 26px; bottom: 98px; width: 176px; height: 146px; border-radius: 16px; overflow: hidden;
+    background: radial-gradient(circle at 50% 62%, #fff3cf 0, var(--creme) 55%, #f3e6c4 100%);
+    border: 3px solid #8ab4f8; box-shadow: 0 18px 30px -16px rgb(0 0 0 / 0.6);
+  }
+  .tile-coruja img { position: absolute; left: 50%; bottom: -26px; width: 168px; transform: translateX(-50%); }
+  .tile-coruja .nome {
+    position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 8px; border-radius: 8px; background: rgb(32 33 36 / 0.72); color: #fff; font-size: 12px; font-weight: 700;
+  }
+  .ondas { display: inline-flex; gap: 2px; align-items: center; height: 10px; }
+  .ondas i { width: 2.5px; border-radius: 2px; background: #8ab4f8; }
+  .balao {
+    position: absolute; right: 214px; bottom: 182px; max-width: 232px; padding: 10px 14px; border-radius: 16px 16px 4px 16px;
+    background: #fff; color: var(--tinta); font-family: "Patrick Hand", cursive; font-size: 19px; line-height: 1.25;
+    box-shadow: 0 14px 28px -14px rgb(0 0 0 / 0.55);
+  }
+  .rodape { position: absolute; left: 76px; bottom: 26px; font-size: 14px; font-weight: 600; color: var(--tinta-suave); }
+  .rodape b { color: var(--tinta); }
+</style>
+</head>
+<body>
+  <!-- Filtro de traço à mão para o quadro e o risco em urucum. -->
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="mao"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter>
+  </svg>
+
+  <div class="esquerda">
+    <span class="selo"><i></i>Hack IA Brasil 2026 · Educação</span>
+    <svg class="palavra" viewBox="6 24 516 220" fill="currentColor" role="img" aria-label="Sapio">
+      <path d="M80.77 86.07 A40 33 0 1 0 48 138 A20 13 0 1 1 31.62 158.46 A10 10 0 0 0 15.23 169.93 A40 33 0 1 0 48 118 A20 13 0 1 1 64.38 97.54 A10 10 0 0 0 80.77 86.07 Z M158 72 A56 56 0 0 1 214 128 A56 56 0 0 1 158 184 A56 56 0 0 1 102 128 A56 56 0 0 1 158 72 Z M158 92 A36 36 0 0 0 122 128 A36 36 0 0 0 158 164 A36 36 0 0 0 194 128 A36 36 0 0 0 158 92 Z M194 82 A10 10 0 0 1 214 82 V174 A10 10 0 0 1 194 174 Z M292 72 A56 56 0 0 1 348 128 A56 56 0 0 1 292 184 A56 56 0 0 1 236 128 A56 56 0 0 1 292 72 Z M292 92 A36 36 0 0 0 256 128 A36 36 0 0 0 292 164 A36 36 0 0 0 328 128 A36 36 0 0 0 292 92 Z M236 82 A10 10 0 0 1 256 82 V232 A10 10 0 0 1 236 232 Z M368 82 A10 10 0 0 1 388 82 V174 A10 10 0 0 1 368 174 Z M464 72 A56 56 0 0 1 520 128 A56 56 0 0 1 464 184 A56 56 0 0 1 408 128 A56 56 0 0 1 464 72 Z M464 92 A36 36 0 0 0 428 128 A36 36 0 0 0 464 164 A36 36 0 0 0 500 128 A36 36 0 0 0 464 92 Z"/>
+      <path fill="#EA6A2F" d="M378 31 A13 13 0 0 1 391 44 A13 13 0 0 1 378 57 A13 13 0 0 1 365 44 A13 13 0 0 1 378 31 Z"/>
+    </svg>
+    <h1>O tutor de reforço que entra no Meet para <span class="risco">ensinar.<svg viewBox="0 0 200 16" preserveAspectRatio="none"><path d="M3 10 C 50 3, 110 4, 197 8" stroke="#ea6a2f" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#mao)"/></svg></span></h1>
+    <p class="sub">Ele marca a aula, estuda o material da escola e ensina por voz, desenhando no quadro. Depois, entrega resumo, exercícios e uma conversa com a própria aula.</p>
+    <div class="passos">
+      <div class="passo"><b><span>1</span>Antes</b><small>se prepara com o cronograma e o livro da turma</small></div>
+      <div class="passo"><b><span>2</span>Durante</b><small>ensina por voz no Google Meet, no quadro</small></div>
+      <div class="passo"><b><span>3</span>Depois</b><small>resumo, exercícios e conversa com a aula</small></div>
+    </div>
+  </div>
+  <p class="rodape"><b>sapio-edu.vercel.app</b> · aluno, responsável e professor</p>
+
+  <div class="janela">
+    <div class="barra-topo"><span class="ao-vivo"><i></i>Biologia · Meiose I</span><em>Ana Lima e Sapio</em></div>
+    <div class="quadro">
+      <svg viewBox="0 0 516 366">
+        <g filter="url(#mao)">
+          <!-- marca-texto sob o título -->
+          <path d="M26 56 L196 52" stroke="#ffd84a" stroke-width="22" stroke-linecap="round" opacity="0.75"/>
+          <text class="titulo-quadro" x="30" y="66">Meiose I</text>
+          <text class="nota" x="214" y="64" fill="#597080">2n → n</text>
+
+          <!-- célula-mãe com dois pares de homólogos -->
+          <circle cx="110" cy="190" r="68" fill="none" stroke="#1c2735" stroke-width="3"/>
+          <g stroke-width="6" stroke-linecap="round">
+            <path d="M84 160 L100 196 M100 160 L84 196" stroke="#2458c6"/>
+            <path d="M112 160 L128 196 M128 160 L112 196" stroke="#d23c32"/>
+            <path d="M88 208 L98 234 M98 208 L88 234" stroke="#2458c6"/>
+            <path d="M120 208 L130 234 M130 208 L120 234" stroke="#d23c32"/>
+          </g>
+          <!-- crossing-over destacado -->
+          <path d="M138 158 C 162 140, 182 140, 196 150" fill="none" stroke="#1c2735" stroke-width="2.2"/>
+          <text class="nota" x="196" y="148">crossing-over</text>
+
+          <!-- seta -->
+          <path d="M194 196 C 230 190, 262 190, 296 196 M284 186 L298 196 L284 206" fill="none" stroke="#1c2735" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- duas células-filhas -->
+          <circle cx="360" cy="148" r="44" fill="none" stroke="#1c2735" stroke-width="3"/>
+          <g stroke-width="5.5" stroke-linecap="round">
+            <path d="M344 132 L356 160 M356 132 L344 160" stroke="#2458c6"/>
+            <path d="M366 136 L376 160 M376 136 L366 160" stroke="#d23c32"/>
+          </g>
+          <circle cx="452" cy="244" r="44" fill="none" stroke="#1c2735" stroke-width="3"/>
+          <g stroke-width="5.5" stroke-linecap="round">
+            <path d="M436 228 L448 256 M448 228 L436 256" stroke="#d23c32"/>
+            <path d="M458 232 L468 256 M468 232 L458 256" stroke="#2458c6"/>
+          </g>
+          <text class="nota" x="212" y="252" fill="#23825a">células diferentes!</text>
+          <path d="M214 262 C 260 258, 318 258, 372 262" fill="none" stroke="#23825a" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+    <div class="controles">
+      <span><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+      <span><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/></svg></span>
+      <span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+      <span class="sair"><svg viewBox="0 0 24 24"><path d="M3 14c5-5 13-5 18 0l-3 3-3-2v-3c-2-1-4-1-6 0v3l-3 2z"/></svg></span>
+    </div>
+  </div>
+
+  <div class="balao">Ana, o que acontece com os pares aqui no meio?</div>
+  <div class="tile-coruja">
+    <img src="../../web/public/mascote/tutor-base.png" alt="">
+    <span class="nome"><span class="ondas"><i style="height:5px"></i><i style="height:10px"></i><i style="height:7px"></i></span>Sapio</span>
+  </div>
+</body>
+</html>
