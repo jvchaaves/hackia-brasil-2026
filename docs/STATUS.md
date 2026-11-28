@@ -13,14 +13,15 @@
 - T03 adaptador de IA (Bruno/Claude): código escrito em `web/src/ia/`, aguardando relatório e deps (`@anthropic-ai/sdk`, `openai`, `zod`)
 
 ## Bloqueios / precisa de alguém
-- Voz híbrida: faltam as chaves da ElevenLabs e do LiveKit Cloud para medir a demora completa.
+- Voz híbrida: falta `ELEVEN_API_KEY` (atenção: a opção 6 do `salvar-chave.sh` grava `ELEVENLABS_API_KEY`, que o plugin não lê) + `voice_id` escolhido + `brew install livekit-cli`. Sem a chave a V1 não fala. LiveKit Cloud só trava a partir da V6.
 - (Resolvido 28/11) Meet: alguém admite o tutor na reunião.
 
 ## Próximo passo
-- João aprovar `specs/2026-11-27-tutor-digital-design.md`; depois, plano de implementação e `specs/00-escopo.md`.
-- Criar contas e salvar chaves: ElevenLabs (opção 6 do `salvar-chave.sh`) e LiveKit Cloud (opções 7 e 8). Sem elas a voz híbrida não roda. Chip reserva para o WhatsApp.
+- V1 (agente no console com voz) assim que `ELEVEN_API_KEY`, `voice_id` e `livekit-cli` existirem. Contratos já fechados na D08 e decisões da voz na D11.
+- Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Devin · D08 (contratos entre frentes) e D11 (decisões da voz) fechados; spec 04 e desenho alinhados à D10/D11; meta de latência: <1,5 s P50 na sala própria, ~2,5 s no Meet.
 - 28/11 · João/Claude · primeiro commit às 09:22; time convidado no GitHub. Plano da frente do João em `docs/frentes/joao-chamada-e-voz.md` (V1 a V13).
 - 28/11 · Bruno/Devin · T02 feito: esqueleto Next.js 16 + Tailwind v4 + shadcn em `web/`; build e lint verdes. Cliente Supabase lazy em `web/src/lib/supabase.ts` (`supabaseServer`/`supabaseBrowser`). T03 (adaptador de IA) em andamento com Bruno/Claude. (D10): 6º ano ao 3º médio, forma de ensino (spec 10), planos e personalização (spec 11). Sonda de voz: OpenAI Realtime `gpt-realtime-2.1` dá o 1º texto em ~0,6 s e o 1º áudio próprio em ~0,9 s (3 falas cada, medido de João Pessoa). Falta medir ElevenLabs e a detecção de fim de fala.
 - 28/11 · João/Claude · repositório criado vazio no GitHub (jvchaaves/hackia-brasil-2026, público, sem commits); o primeiro commit entra às 9h20. Specs do time no Drive, numa pasta por pessoa, com o guia "Leia primeiro" para cada um destrinchar a sua frente.

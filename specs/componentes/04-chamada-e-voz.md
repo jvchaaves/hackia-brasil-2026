@@ -15,10 +15,11 @@
    - Recebe os webhooks do Recall (entrou, saiu, erro) e move a aula (`em_andamento`, `concluida`, `falhou`).
    - Tudo atrás de uma interface `PresencaNaChamada` (`entrar`, `sair`, `status`), para trocar depois pelas APIs oficiais.
 2. **Agente de voz (Python, LiveKit Agents):** entra na sala do LiveKit da aula.
-   - Ouvir e pensar: `openai.realtime.RealtimeModel(model="gpt-realtime-2.1", modalities=["text"])`.
-   - Falar: TTS da ElevenLabs em modelo de baixa latência, com voz em português.
+   - Ouvir e pensar: `openai.realtime.RealtimeModel(model="gpt-realtime-2.1", modalities=["text"])` (plugin com chave própria, D11).
+   - Falar: `elevenlabs.TTS(model="eleven_flash_v2_5")`, com voz em português.
+   - Turn detection: `semantic_vad` com `eagerness="high"` e `interrupt_response=True`; a preferência `mais_tempo` usa `eagerness="low"`. `input_audio_transcription` ligado, para alimentar `aula_transcricao` (D11).
    - Interrupção: a detecção de fala do Realtime corta a fala da ElevenLabs quando o aluno começa a falar.
-   - Contexto inicial: o plano da aula (spec 03), o nome do aluno e o modo.
+   - Contexto inicial: o plano da aula (spec 03, `contexto_agente`), o nome do aluno, as preferências e o modo.
 
 ## Ferramentas do agente durante a aula
 
@@ -73,7 +74,7 @@ Cada fala do aluno (transcrição de entrada do Realtime) e do tutor (texto gera
 ## Pronto quando
 
 - O bot entra no Meet na hora marcada. Decisão de 28/11: alguém da reunião admite o tutor. Entrar sem admissão exige reunião com acesso "Aberto", que o Gmail comum não oferece (ver o desenho, seção 8). Se o Meet falhar, a aula passa para a sala própria.
-- Entre o aluno parar de falar e a voz começar: abaixo de cerca de 1,5 s na maioria das falas.
+- Entre o aluno parar de falar e a voz começar: abaixo de cerca de 1,5 s na maioria das falas na sala própria e ~2,5 s pelo Meet (D11).
 - Interrupção: a voz para em menos de 0,5 s depois que o aluno começa a falar.
 - Os desenhos aparecem no compartilhamento de tela durante a explicação correspondente.
 - Uma aula de 20 minutos termina com a transcrição completa no banco.

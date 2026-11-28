@@ -186,7 +186,7 @@ O README traz o link público e, para quem quiser rodar, os passos locais.
 
 ### Demora (decisão do João: o mínimo possível)
 
-Meta: **menos de 1 s** entre o aluno parar de falar e a primeira sílaba do tutor, e menos de 300 ms para a voz parar quando o aluno interrompe. "Milissegundos" puros não existem nesse caminho: só detectar que o aluno terminou de falar leva algumas centenas de milissegundos. Por isso, cada salto é medido e otimizado:
+Meta (ajustada na D11 após a medição de 28/11): **menos de 1,5 s P50** entre o aluno parar de falar e a primeira sílaba do tutor na sala própria (~2,5 s pelo Meet), e menos de 500 ms para a voz parar quando o aluno interrompe. "Milissegundos" puros não existem nesse caminho: só detectar que o aluno terminou de falar leva algumas centenas de milissegundos. Por isso, cada salto é medido e otimizado:
 
 1. **Detecção de fim de fala:** a do Realtime, ajustada para português e para silêncio curto.
 2. **Primeiro texto:** resposta em streaming; a primeira frase é curta, e o resto vem depois.

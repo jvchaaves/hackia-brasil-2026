@@ -3,6 +3,31 @@
 > Decisões que todo mundo (pessoas e agentes) precisa respeitar. Uma entrada por decisão, a mais recente em cima.
 > Formato: **D## · data · quem**: decisão. _Por quê:_ … _Consequência:_ …
 
+**D11 · 28/11 · João via Devin**: decisões operacionais da chamada e voz. A D00 fica confirmada (plugins do LiveKit direto no caminho de voz, fora do adaptador de IA de texto).
+_Por quê:_ era a última decisão pendente e as demais travavam a V1; João delegou o fechamento.
+_Consequência:_
+
+- Agente usa o **plugin OpenAI** com chave própria: `openai.realtime.RealtimeModel(model="gpt-realtime-2.1", modalities=["text"])`. Não usa LiveKit Inference — a V1 roda sem o projeto LiveKit Cloud.
+- **Dispatch automático**: o agente entra sem `agent_name`, em toda sala nova; o orquestrador não chama CreateDispatch.
+- TTS: `elevenlabs.TTS(model="eleven_flash_v2_5", voice_id=<a escolher>)`. A chave vai em `ELEVEN_API_KEY` (o plugin lê esse nome; `ELEVENLABS_API_KEY` não funciona).
+- Turn detection: `semantic_vad` com `eagerness="high"` e `interrupt_response=True`. A preferência `mais_tempo` (spec 10) troca para `eagerness="low"`. `input_audio_transcription` ligado — é ele que alimenta `aula_transcricao` com a fala do aluno.
+- Orquestrador cria o bot do Recall **agendado** (`join_at` = horário da aula −15 s) quando a aula vira `preparada`. Aula remarcada → recria o bot. Sem cron nem polling.
+- **Aluno sai do Meet:** participant-leave → aula vai para `interrompida` e o agente aguarda; 3 minutos sem volta → `PresencaNaChamada.sair()` e oferta de remarcar no WhatsApp.
+- Identidade do aluno na sala: "quem publica a track de mic é o aluno" — no Meet é a página do mascote republicando o áudio da reunião; na sala própria é o navegador do aluno. Mesmo comportamento nos dois caminhos.
+- Meta de latência ajustada aos números medidos: **< 1,5 s P50 / < 2 s P90** até a primeira sílaba na sala própria, **< 2,5 s** pelo Meet; parada na interrupção < 0,5 s. Substitui o "< 1 s" do desenho §9 e da D06.
+
+**D08 · 28/11 · João via Devin**: contratos entre frentes, fechados.
+_Por quê:_ os contratos eram pré-requisito das frentes se encontrarem sem quebrar; estavam pendentes desde as 9h20.
+_Consequência:_
+
+- **Eventos do quadro** (voz ↔ Marcello): canal de dados da sala LiveKit, topic `quadro`, entrega `reliable`. Payloads: `{"tipo":"desenhar","elementos":[{"id","tipo","conteudo","area"}]}` · `{"tipo":"limpar_quadro"}` · `{"tipo":"destacar","id"}`. O `tipo` do elemento é um dos sete da spec 05; `area` é a grade do quadro, não pixel. Persistência assíncrona em `quadro_eventos` (aula_id, seq, payload, criado_em), fora do caminho da fala.
+- **Estado do mascote** (voz ↔ Marcello): mesmo canal, topic `mascote`: `{"estado":"parado|ouvindo|pensando|falando|comemorando|cuidado"}`. O agente publica nos eventos de turno: aluno começa a falar → `ouvindo`; aluno termina → `pensando`; tutor começa → `falando`; acerto em checagem → `comemorando`; `alertar_responsavel` → `cuidado`.
+- **Plano da aula** (`aulas.plano`, Bruno ↔ João): os campos da spec 03, e por bloco `{bloco_id, passo(1–6), explicacao, desenho_previsto:{tipo,conteudo,area}, checagem:{pergunta,resposta_esperada,erros_comuns}}`; mais `contexto_agente` (string pronta para o prompt) e `preferencias` (lista da spec 10).
+- **Núcleo ↔ chamada** (Meireles ↔ João): `aula_transcricao` é **uma linha por fala** `{aula_id, quem:aluno|tutor, texto, instante_ms, criado_em}`; `aulas.progresso` = `{bloco_id, instante_s, atualizado_em}`; `transicionar(aula_id, novo)` valida pelo mapa e publica `aula.<novo>`; `consentimento_valido(aluno_id)` é chamada antes de criar o bot; colunas `aulas.recall_bot_id`, `aulas.livekit_room`, `aulas.sala` (`meet`|`propria`).
+- **Token LiveKit:** `POST /api/livekit/token` com `{aula_id, papel: mascote|quadro|aluno}` → `{token, url}`. Sala = `aula_<id>`; `canPublish` para mascote e aluno, subscribe-only para o quadro. Dono: backend (`web/app/api/livekit/`).
+- **Artefatos e workers** (Bruno ↔ núcleo): `aula_artefatos.tipo` ∈ `topicos | resumo | exercicios | slides | pontos_de_atencao`; preparador consome `aula.agendada`, pós-aula consome `aula.concluida`, ambos da tabela `eventos` com `processado_em`; `CorretorRedacao` segue a D04.
+- **Webhook Recall:** `POST /api/chamada/webhook/recall`, um endpoint por ambiente configurado no dashboard (us-west-2); verificar assinatura Svix; mapear `bot_id` → aula; responder 2xx em < 15 s e processar de forma assíncrona (o Recall retenta por 24 h).
+
 **D10 · 28/11 · João**: escopo fechado. Público: do 6º ano do fundamental ao 3º do médio, todas as matérias; o assunto é o que o aluno ou a grade definir. Diferenciais: a chamada funcionando de verdade e a forma de ensino (spec 10), com preferências de aprendizagem para neurodivergentes, **sem campo de diagnóstico**. Planos Pro, Max, Ultra e Enterprise, com personalização por escola e por aluno (spec 11), sem cobrança integrada. No Meet, alguém admite o tutor.
 _Por quê:_ conversa com o mentor; diagnóstico de menor é dado sensível (LGPD arts. 11 e 14).
 _Consequência:_ o preparador monta o plano nos seis passos da spec 10; `alunos.preferencias` e `escolas.personalizacao` entram no núcleo; o primeiro teste de código é a voz.
@@ -39,13 +64,11 @@ _Consequência:_ o adaptador de IA tem essas três implementações, nesta ordem
 _Por quê:_ regra do evento (a organização pode pedir o histórico de commits).
 _Consequência:_ esta pasta fica sem `git init` até lá.
 
-**D11 · 28/11 · Bruno/Devin**: stack consolidada — Next.js (App Router, TypeScript) na Vercel, Supabase (Postgres), Tailwind + shadcn/ui no site, npm como gerenciador.
+**D12 · 28/11 · Bruno/Devin**: stack consolidada — Next.js (App Router, TypeScript) na Vercel, Supabase (Postgres), Tailwind + shadcn/ui no site, npm como gerenciador.
 _Por quê:_ só formaliza o que já estava decidido em D06 (Vercel/Supabase) e na spec 07 (Next.js); o esqueleto (T02) precisa disso para nascer.
 _Consequência:_ qualquer lib fora disso exige entrada aqui antes de instalar.
 
-**D08 · 28/11 · Bruno/Devin**: contratos da frente do Bruno (site, preparador, pós-aula). Tabelas e máquina de estados: nomes fixos da spec 01. `aulas.plano` (JSON): campos da spec 03 (`objetivos`, `ponte_com_a_escola`, `roteiro`, `desenhos_previstos`, `perguntas_checagem`, `glossario`, `fontes`, `duvidas_anteriores`). `aula_artefatos.tipo` ∈ `topicos | resumo | exercicios | slides | pontos_de_atencao`. Eventos consumidos pelos workers: `aula.agendada` (preparador) e `aula.concluida` (pós-aula), publicados por `transicionar` na tabela `eventos` com `processado_em`. `CorretorRedacao`: contrato da D04. Eventos do quadro continuam pendentes com João/Marcello.
-_Por quê:_ destravar os agentes sem reunião; tudo já está nas specs.
-_Consequência:_ mudança nesses nomes só com nova entrada aqui.
+(Os itens de contrato da frente do Bruno — `aula_artefatos.tipo` ∈ `topicos | resumo | exercicios | slides | pontos_de_atencao`, workers consumindo `aula.agendada`/`aula.concluida` da tabela `eventos` com `processado_em`, `CorretorRedacao` pela D04 — foram consolidados na D08 acima.)
 
-**D00 · 27/11 · Claude (a confirmar pelo João)**: a regra "nenhum SDK de IA fora do adaptador, fallback Claude → OpenAI → Ollama" do AGENTS.md vale para chamadas de texto (triagem, preparador, pós-aula, conversa com a aula). O caminho de voz ao vivo (spec 04) usa os plugins do LiveKit direto; ali o fallback é trocar a abordagem de voz, não cair para Ollama.
+**D00 · 27/11 · Claude (confirmada pelo João via D11, 28/11)**: a regra "nenhum SDK de IA fora do adaptador, fallback Claude → OpenAI → Ollama" do AGENTS.md vale para chamadas de texto (triagem, preparador, pós-aula, conversa com a aula). O caminho de voz ao vivo (spec 04) usa os plugins do LiveKit direto; ali o fallback é trocar a abordagem de voz, não cair para Ollama.
 _Por quê:_ não existe Ollama em tempo real com interrupção; uma camada extra só atrapalharia a latência.

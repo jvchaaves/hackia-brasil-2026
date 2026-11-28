@@ -6,7 +6,7 @@
 
 | ID | Tarefa | Estado | Dono | Arquivos reservados | Prazo |
 | --- | --- | --- | --- | --- | --- |
-| T01 | Criar repo no GitHub, primeiro commit com as specs, convidar o time | livre | | `/` | 9h30 |
+| T01 | Criar repo no GitHub, primeiro commit com as specs, convidar o time | feito | João/Claude | `/` | 9h30 |
 | T02 | Esqueleto da stack rodando localmente + `.env` copiado | feito | Bruno/Devin-frontend | `web/package.json`, `web/tsconfig.json`, `web/next.config.*`, `web/app/layout.tsx`, `web/app/page.tsx`, `web/src/lib/**`, `.env.example`, `web/tailwind*`, `web/components.json` | 9h50 |
 | T03 | Adaptador de IA (Claude → OpenAI → Ollama) com retry | em andamento | Bruno/Claude | `web/src/ia/**`, `web/src/prompts/**` | 10h20 |
 | T04 | Fluxo principal da demo, ponta a ponta (feio) — dividida em T12–T14 | dividida | Bruno | ver T12–T14 | 12h30 |
@@ -27,4 +27,4 @@
 | T18 | Redação: adaptador `CorretorRedacao` (TutorIA + Simulada) + rota e tela (D04, spec 07) | livre | Bruno/Devin-integracoes | `web/src/redacao/**`, `web/app/api/redacao/**`, `web/app/redacao/**` | 14h00 |
 | T19 | Sala própria `/aula/[id]/sala` (LiveKit no navegador) — coordenar com Marcello (specs 05/09) | bloqueado | Bruno/Devin-frontend | `web/app/aulas/[id]/sala/**` | 15h00 |
 
-T04 e T06 divididas; T19 espera o contrato dos eventos do quadro (frente do Marcello).
+T04 e T06 divididas; T19 espera o mascote/quadro do Marcello; o contrato dos eventos já está fechado na D08.
