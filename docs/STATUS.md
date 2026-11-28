@@ -26,6 +26,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Bruno/Devin-frontend · T23 feito: tema próprio inspirado no Teachy — `web/DESIGN.md` com a pesquisa real (Quicksand, azul/teal/amarelo, gradiente de marca), `globals.css` com tokens `--tutor-*` e utilitários `.cartao`/`.selo`/`.campo`/`.titulo-secao`/`.grad-tutor`, Quicksand via `next/font`, botões em pill, hero da próxima aula em gradiente, passos numerados em `/marcar`, seções em cards na tela da aula. tsc + build verdes (18 rotas).
 - 28/11 · Bruno/Devin · T20 feito: `docs/pesquisa-mentoedu.md` — achados úteis para João (voz em cascata por turnos Deepgram→SSE→TTS = plano B sem LiveKit; eco por overlap léxico) e Marcello (shapes semânticas com refs relativas + golden tests; animação stroke-dashoffset; `text_to_match`). Mock de demo offline com SSE cronometrado.
 - 28/11 · Meireles/Devin · implementação da N01 pronta: rota do site, consultas do núcleo e Google Calendar; workers usam a RPC atômica. Validação a dois canais depende da N02 e da configuração da demo.
 - 28/11 · João/Devin · V1 feita: no console, o tutor cumprimentou e respondeu em voz a uma fala do João (10:02). Ainda sem medição de demora (V2) e sem teste de interrupção (V3).
