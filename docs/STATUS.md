@@ -9,6 +9,7 @@
 ## Funciona agora
 - `web/` sobe com `npm run dev`; build e lint verdes
 - `/quadro/teste` e `/tutor/teste` funcionam isoladas, com eventos locais (BroadcastChannel). Testes da lógica: `node --test "web/tests/**/*.test.mjs"`
+- Schema e dados fictícios do núcleo validados em Postgres 17. A migração e o seed estão prontos para o Supabase da demo.
 
 ## Em andamento
 - T12+T13 workers preparador/pós-aula (Bruno/Claude)  · banco/seed do Meireles é pré-requisito das telas mostrarem dados
@@ -22,6 +23,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · Meireles/Devin · T05 feito: seed com escola, duas turmas, consentimentos e cronograma. N01: migração com checagem de consentimento, janelas sem conflito e transição com publicação atômica em `eventos`; agendamento via Calendar em andamento.
 - 28/11 · Marcello/Claude · M1 e M2: `/quadro/teste` (7 tipos, grade, máx. 6, roteiro, preferências; `?exemplo=0..2`) e `/tutor/teste` (mascote provisório em SVG, 6 estados, boca por `AnalyserNode`; `?estado=`). Ainda sem LiveKit (M3). Proposta de contrato D15 para o João. Aviso ao Bruno: a regra `turbopack.rules["*.css"]` do `next.config.ts` desliga os CSS Modules (as classes saem vazias); usei CSS global com prefixo.
 - 28/11 · Bruno/Devin+Claude · T16 feito: tela da aula completa (tópicos com âncora no instante, resumo, slides em iframe sandbox, exercícios MC na hora + abertas corrigidas pela IA, transcrição filtrável, chat integrado) + `/progresso` com sugestão de próxima aula.
 - 28/11 · Bruno/Claude · T12+T13 feitos: `POST /api/workers/{preparador,pos-aula}` processam a fila `eventos` (aula.agendada→preparada com plano por blocos D08; aula.concluida→entregue com 5 artefatos). `transicionarProvisorio` até o `transicionar` do núcleo existir.
