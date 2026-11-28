@@ -29,6 +29,7 @@
 - Criar conta LiveKit Cloud (opções 7 e 8) até a V6; URL pública (ngrok ou deploy) para as páginas e o webhook do Recall até a V7. Chip reserva para o WhatsApp.
 
 ## Histórico
+- 28/11 · João/Devin · Google Calendar resolvido: cliente OAuth e refresh token da conta do João em `~/.hackathon.env` (`GOOGLE_CALENDAR_*`). Testado fora do site: renovou o token, criou um evento com link do Meet e apagou. O `agendar()` do site ainda não foi testado com essas chaves.
 - 28/11 · Marcello/Claude · M5: visual do quadro refeito (papel pontilhado claro, Caveat/Patrick Hand/STIX Two via next/font, marca-texto e círculo/caixa/sublinhado à mão, setas curvas, nós e figuras em aquarela com rótulos de chamada, rotação leve). Contratos D15 e 7 tipos intactos; build, lint e testes verdes. Aviso ao Bruno (T19): quem usar `<Quadro>` põe `classesFontes` (de `src/quadro/fontes.ts`) num ancestral, importado de componente servidor.
 - 28/11 · Meireles · T05 complementada: aula entregue de meiose no seed e colunas da D13 validadas em Postgres 17.
 - 28/11 · João/Devin · V2 a V7, V9 e V12 escritas por quatro agentes e conferidas só por teste automático (agente: 49 testes; web: 35 testes, tipos e lint limpos). Sem prova real: medição de demora, interrupção, sala do LiveKit e bot do Recall. Contratos na D16. Calendar API ligada no projeto Google do João; falta o cliente OAuth.
