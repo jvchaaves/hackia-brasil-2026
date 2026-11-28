@@ -74,4 +74,33 @@ export const EXEMPLOS: { nome: string; eventos: EventoQuadro[] }[] = [
       },
     ],
   },
+  {
+    nome: "Ilustração (ciclo da água)",
+    eventos: [
+      { v: 1, tipo: "limpar_quadro" },
+      { v: 1, tipo: "desenhar", elementos: [{ id: "ag-t", tipo: "titulo", conteudo: { texto: "Ciclo da água" } }] },
+      {
+        v: 1, tipo: "desenhar",
+        elementos: [{
+          id: "ag-i", tipo: "ilustracao", area: "esquerda",
+          conteudo: {
+            descricao: "sol aquece o mar, o vapor sobe e vira nuvem",
+            formas: [
+              { tipo: "linha", cor: "azul", pontos: [[0, 82], [20, 78], [40, 84], [60, 78], [80, 84], [100, 80]] },
+              { tipo: "linha", cor: "vermelho", pontos: [[12, 8], [22, 8], [24, 18], [14, 22], [8, 14], [12, 8]] },
+              { tipo: "linha", pontos: [[45, 74], [47, 55], [44, 40]] },
+              { tipo: "linha", pontos: [[55, 74], [57, 55], [54, 40]] },
+              { tipo: "linha", cor: "azul", pontos: [[34, 30], [40, 20], [52, 18], [62, 22], [70, 30], [34, 30]] },
+              { tipo: "rotulo", x: 50, y: 94, texto: "mar" },
+              { tipo: "rotulo", x: 18, y: 32, texto: "sol" },
+              { tipo: "rotulo", x: 74, y: 52, texto: "evaporação" },
+              { tipo: "rotulo", x: 52, y: 12, texto: "nuvem" },
+            ],
+          },
+        }],
+      },
+      { v: 1, tipo: "desenhar", elementos: [{ id: "ag-x", tipo: "texto", area: "sup_centro", conteudo: { itens: ["o calor evapora a água", "o vapor esfria e condensa"] } }] },
+      { v: 1, tipo: "destacar", id: "ag-i", estilo: "circulo" },
+    ],
+  },
 ];

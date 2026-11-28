@@ -199,20 +199,28 @@ def test_apagar_publica_remover_d15(aula):
         rodar(lambda: tutor.apagar(["nao_existe"]))
 
 
-def test_novo_tema_limpa_quadro_e_roteiro_e_registra(aula):
+def test_novo_tema_abre_folha_limpa_guarda_as_anteriores_e_registra(aula):
     tutor, sala, arquivo = aula
     tutor.aluno["preferencias"] = ["roteiro_visivel"]
     rodar(lambda: tutor.desenhar(ELEMENTOS[:2]))
     rodar(lambda: tutor.mostrar_roteiro(["Ponte", "Bloco 1"], 1))
+    sala.enviados.clear()
     resultado = rodar(lambda: tutor.novo_tema("Matemática", "frações"))
-    _, _, payload = sala.enviados[-1]
-    assert payload["tipo"] == "estado_completo" and payload["elementos"] == [] and payload["roteiro"] is None
+    sem_seq = [{k: v for k, v in p.items() if k != "seq"} for _, _, p in sala.enviados]
+    assert sem_seq == [
+        {"tipo": "limpar_quadro"},
+        {"tipo": "focar_pagina", "pagina": 2},
+        {"tipo": "estado_completo", "pagina": 2, "elementos": [], "roteiro": None},
+    ]
     assert tutor.espelho.elementos == [] and tutor.espelho.roteiro is None
+    assert tutor.espelho.atual == 2 and [e["elemento"]["id"] for e in tutor.espelho.paginas[0]] == ["t", "fases"]
     assert "não tem o material da escola" in resultado and "não invente capítulo nem página" in resultado
-    assert "sondagem" in resultado and "mostrar_roteiro" in resultado
+    assert "sondagem" in resultado and "mostrar_roteiro" in resultado and "folhas anteriores ficam guardadas" in resultado
     assert tutor.plano["tema"] == "frações" and tutor.plano["sem_material"] is True
     eventos = [json.loads(ln) for ln in arquivo.read_text().splitlines()]
-    assert {"evento": "novo_tema", "disciplina": "Matemática", "tema": "frações"}.items() <= eventos[-2].items()
+    (novo,) = [e for e in eventos if e["evento"] == "novo_tema"]
+    assert {"evento": "novo_tema", "disciplina": "Matemática", "tema": "frações"}.items() <= novo.items()
+    assert eventos.index(novo) < next(i for i, e in enumerate(eventos) if e.get("payload", {}).get("tipo") == "limpar_quadro")
     with pytest.raises(ToolError):
         rodar(lambda: tutor.novo_tema("", "frações"))
 
@@ -235,7 +243,7 @@ def test_estado_completo_quando_o_quadro_entra(aula, monkeypatch):
 
     rodar(entrar)
     ((topico, confiavel, payload),) = sala.enviados
-    assert (topico, confiavel, payload["tipo"]) == ("quadro", True, "estado_completo")
+    assert (topico, confiavel, payload["tipo"], payload["pagina"]) == ("quadro", True, "estado_completo", 1)
     assert payload["elementos"] == [
         {"id": "t", "tipo": "titulo", "conteudo": {"texto": "Meiose"}, "area": "topo"},
         {"id": "ideias", "tipo": "texto", "conteudo": ELEMENTOS[5]["conteudo"], "area": "sup_esq"},
@@ -465,3 +473,223 @@ def test_transcricao(tmp_path):
         {"quem": "aluno", "texto": "oi", "instante_ms": 1500},
         {"quem": "tutor", "texto": "Olá, Ana!", "instante_ms": 2000},
     ]
+
+
+# ---------- Caderno: ilustração, folhas, foco e pacotes ----------
+
+def ilustracao(id_="il", n_formas=2, n_pontos=3, area=None, **extra):
+    formas = [{"tipo": "linha", "pontos": [[i * 3.14159, 50] for i in range(n_pontos)], "cor": "azul"} for _ in range(n_formas - 1)]
+    formas.append({"tipo": "rotulo", "x": 10, "y": 90, "texto": "bloco"})
+    el = {"id": id_, "tipo": "ilustracao", "conteudo": {"descricao": "bloco descendo a rampa", "formas": formas, **extra}}
+    return {**el, "area": area} if area else el
+
+
+def test_ilustracao_valida_e_limpa_so_o_contrato(aula):
+    tutor, sala, _ = aula
+    sujo = ilustracao()
+    sujo["conteudo"]["estilo"] = "fill:red"
+    sujo["conteudo"]["formas"][0]["onclick"] = "x"
+    sujo["conteudo"]["formas"][0]["pontos"][1] = [3.14159, 49.96]
+    assert validar_elemento(sujo) is None
+    rodar(lambda: tutor.desenhar([sujo]))
+    ((_, _, payload),) = sala.enviados
+    assert payload["elementos"] == [{
+        "id": "il", "tipo": "ilustracao",
+        "conteudo": {
+            "descricao": "bloco descendo a rampa",
+            "formas": [
+                {"tipo": "linha", "pontos": [[0, 50], [3.1, 50], [6.3, 50]], "cor": "azul"},
+                {"tipo": "rotulo", "x": 10, "y": 90, "texto": "bloco"},
+            ],
+        },
+    }]
+    assert "il, ilustracao, em cima à esquerda: bloco descendo a rampa" in rodar(lambda: tutor.ver_quadro())
+
+
+def _com(**mudar):
+    el = ilustracao()
+    c = el["conteudo"]
+    for chave, valor in mudar.items():
+        if chave == "forma0":
+            c["formas"][0] = valor
+        elif chave == "rotulo":
+            c["formas"][-1] = {**c["formas"][-1], **valor}
+        else:
+            c[chave] = valor
+    return el
+
+
+@pytest.mark.parametrize(
+    "elemento, trecho",
+    [
+        (_com(descricao=""), "descricao"),
+        (_com(descricao="x" * 121), "120"),
+        (_com(descricao="veja <b>isto</b>"), "sem marcação"),
+        (_com(descricao="fonte https://exemplo.com"), "link"),
+        (_com(formas=[]), "1 a 20"),
+        (_com(formas=[{"tipo": "rotulo", "x": 1, "y": 1, "texto": "a"}] * 21), "1 a 20"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0]]}), "2 a 32"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0]] * 33}), "2 a 32"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [101, 5]]}), "0 a 100"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [-1, 5]]}), "0 a 100"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [True, 5]]}), "0 a 100"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [float("nan"), 5]]}), "0 a 100"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [1, 2, 3]]}), "[x, y]"),
+        (_com(forma0={"tipo": "linha", "pontos": [[0, 0], [1, 1]], "cor": "#ff0000"}), "cor deve ser"),
+        (_com(forma0={"tipo": "circulo", "x": 5}), "linha ou rotulo"),
+        (_com(forma0="M0 0 L10 10"), "objeto"),
+        (_com(rotulo={"texto": "x" * 41}), "40"),
+        (_com(rotulo={"texto": "<script>"}), "sem marcação"),
+        (_com(rotulo={"x": 150}), "0 a 100"),
+        ({"id": "il", "tipo": "ilustracao", "conteudo": {"descricao": "x"}}, "precisa de formas"),
+    ],
+)
+def test_ilustracao_fora_do_contrato_e_recusada(aula, elemento, trecho):
+    tutor, sala, _ = aula
+    assert trecho in validar_elemento(elemento)
+    with pytest.raises(ToolError, match="desenho inválido"):
+        rodar(lambda: tutor.desenhar([elemento]))
+    assert sala.enviados == []
+
+
+def test_ilustracao_no_maximo_do_contrato_cabe_num_pacote(aula):
+    tutor, sala, _ = aula
+    formas = [{"tipo": "linha", "pontos": [[99.99, 99.99]] * 32, "cor": "vermelho"} for _ in range(20)]
+    maxima = {"id": "grande", "tipo": "ilustracao", "conteudo": {"descricao": "ç" * 120, "formas": formas}}
+    rodar(lambda: tutor.desenhar([maxima]))
+    ((_, _, payload),) = sala.enviados
+    assert ferramentas.tamanho(payload) <= ferramentas.LIMITE_PACOTE
+
+
+def test_desenho_grande_demais_e_recusado(aula):
+    tutor, sala, _ = aula
+    with pytest.raises(ToolError, match="grande demais"):
+        rodar(lambda: tutor.desenhar([{"id": "x", "tipo": "texto", "conteudo": {"texto": "palavra " * 3000}}]))
+    assert sala.enviados == []
+
+
+def test_colisao_abre_folha_avisa_o_foco_e_preserva_a_anterior(aula):
+    tutor, sala, arquivo = aula
+    rodar(lambda: tutor.desenhar([ELEMENTOS[0], ELEMENTOS[1]]))
+    sala.enviados.clear()
+    resultado = rodar(lambda: tutor.desenhar([{"id": "nova", "tipo": "texto", "area": "inf_esq", "conteudo": {"texto": "x"}}]))
+    assert [p["tipo"] for _, _, p in sala.enviados] == ["desenhar", "focar_pagina"]
+    assert sala.enviados[1][2]["pagina"] == 2
+    assert [[e["elemento"]["id"] for e in f] for f in tutor.espelho.paginas] == [["t", "fases"], ["nova"]]
+    assert resultado.startswith("desenhado. Caderno com 2 folhas: 1. Meiose, 2 elementos; 2. x, 1 elemento.")
+    sala.enviados.clear()
+    rodar(lambda: tutor.destacar("fases"))
+    assert [(p["tipo"], p.get("pagina")) for _, _, p in sala.enviados] == [("destacar", None), ("focar_pagina", 1)]
+    gravados = [json.loads(ln)["payload"]["tipo"] for ln in arquivo.read_text().splitlines()]
+    assert gravados.count("focar_pagina") == 2
+
+
+def test_focar_pagina_publica_e_valida(aula):
+    tutor, sala, _ = aula
+    rodar(lambda: tutor.desenhar([ELEMENTOS[1]]))
+    rodar(lambda: tutor.desenhar([{**ELEMENTOS[2], "area": "esquerda", "id": "outra"}]))
+    sala.enviados.clear()
+    resultado = rodar(lambda: tutor.focar_pagina(1))
+    (_, _, foto), (_, _, payload) = sala.enviados
+    assert foto["tipo"] == "estado_completo" and foto["pagina"] == 1  # quadro reconectado também vê a folha antiga
+    assert {k: v for k, v in payload.items() if k != "seq"} == {"tipo": "focar_pagina", "pagina": 1}
+    assert resultado.startswith("folha 1 em foco.") and "Desenho novo vai para a folha 2." in resultado
+    for ruim in (0, 3, True):
+        with pytest.raises(ToolError, match="entre 1 e 2"):
+            rodar(lambda: tutor.focar_pagina(ruim))
+    assert len(sala.enviados) == 2
+    sala.enviados.clear()
+    rodar(lambda: tutor.desenhar([{"id": "y", "tipo": "texto", "conteudo": {"texto": "y"}}]))
+    assert [(p["tipo"], p.get("pagina")) for _, _, p in sala.enviados] == [("desenhar", None), ("focar_pagina", 2)]
+    assert tutor.espelho.pagina_de("y") == 2
+
+
+def test_limpar_quadro_nao_cria_folha_vazia_espuria(aula):
+    tutor, sala, _ = aula
+    rodar(lambda: tutor.limpar_quadro())
+    rodar(lambda: tutor.desenhar([ELEMENTOS[0]]))
+    rodar(lambda: tutor.limpar_quadro())
+    rodar(lambda: tutor.limpar_quadro())
+    assert tutor.espelho.atual == 2
+    assert [p["tipo"] for _, _, p in sala.enviados] == ["limpar_quadro", "desenhar", "limpar_quadro", "focar_pagina", "limpar_quadro"]
+
+
+def test_reconexao_da_folha_atual_sem_folha_espuria(aula, monkeypatch):
+    tutor, sala, _ = aula
+    monkeypatch.setattr(ferramentas, "ATRASO_REPUBLICAR", 0)
+    rodar(lambda: tutor.desenhar([ELEMENTOS[0], ELEMENTOS[1]]))
+    rodar(lambda: tutor.limpar_quadro())
+    rodar(lambda: tutor.desenhar([ELEMENTOS[2], ELEMENTOS[3]]))
+    rodar(lambda: tutor.focar_pagina(1))
+    antes = [[(e["elemento"], e["area"]) for e in f] for f in tutor.espelho.paginas]
+    sala.enviados.clear()
+    quadro = SimpleNamespace(identity="quadro-x", attributes={"papel": "quadro"})
+
+    async def reconectar_tres_vezes():
+        for _ in range(3):
+            tutor.quadro_entrou(quadro)
+            await asyncio.sleep(0.01)
+
+    rodar(reconectar_tres_vezes)
+    assert [(p["tipo"], p["pagina"]) for _, _, p in sala.enviados] == [("estado_completo", 2)] * 3
+    assert [e["id"] for e in sala.enviados[0][2]["elementos"]] == ["cel", "eq"]
+    assert [[(e["elemento"], e["area"]) for e in f] for f in tutor.espelho.paginas] == antes
+    assert tutor.espelho.atual == 2 and tutor.espelho.foco == 2
+
+
+def test_folha_pesada_vai_em_varios_pacotes_e_refaz_a_mesma_folha(aula, monkeypatch):
+    from quadro_estado import Quadro
+
+    tutor, sala, arquivo = aula
+    monkeypatch.setattr(ferramentas, "ATRASO_REPUBLICAR", 0)
+    areas = ["sup_esq", "sup_centro", "sup_dir", "inf_esq", "inf_centro", "inf_dir"]
+    pesadas = [ilustracao(f"il{i}", n_formas=20, n_pontos=32, area=a) for i, a in enumerate(areas)]
+    rodar(lambda: tutor.desenhar(pesadas))
+    rodar(lambda: tutor.destacar("il0"))
+    desenho = [p for _, _, p in sala.enviados]
+    assert len(desenho) > 2 and all(p["tipo"] in ("desenhar", "destacar") for p in desenho)
+    sala.enviados.clear()
+    quadro = SimpleNamespace(identity="quadro-x", attributes={"papel": "quadro"})
+
+    async def reconectar():
+        tutor.quadro_entrou(quadro)
+        await asyncio.sleep(0.01)
+
+    rodar(reconectar)
+    foto = [p for _, _, p in sala.enviados]
+    assert len(foto) > 1 and foto[0]["tipo"] == "estado_completo" and foto[0]["pagina"] == 1
+    assert all(p["tipo"] == "desenhar" for p in foto[1:])
+    assert all(len(ferramentas._json(p).encode()) <= ferramentas.LIMITE_PACOTE for p in desenho + foto)
+    seqs = [p["seq"] for p in desenho + foto]
+    assert seqs == sorted(set(seqs))
+
+    def folha(q):
+        return [(e["elemento"], e["area"]) for e in q.paginas[-1]]
+
+    cliente = Quadro()
+    for p in foto:
+        cliente.aplicar(p)
+    assert cliente.atual == 1 and folha(cliente) == folha(tutor.espelho)
+    revisao = Quadro()
+    for ln in arquivo.read_text().splitlines():
+        revisao.aplicar(json.loads(ln)["payload"])
+    assert revisao.atual == 1 and folha(revisao) == folha(tutor.espelho)
+    assert len(folha(tutor.espelho)) == 7
+
+
+def test_partir_mantem_evento_pequeno_inteiro():
+    pequeno = {"tipo": "desenhar", "elementos": [ELEMENTOS[0]]}
+    assert ferramentas.partir(pequeno) == [pequeno]
+    assert ferramentas.partir({"tipo": "limpar_quadro"}) == [{"tipo": "limpar_quadro"}]
+
+
+def test_canal_nao_publica_pacote_acima_do_limite_do_livekit():
+    sala = SalaFalsa()
+
+    async def principal():
+        Canal(sala).publicar("quadro", {"x": "a" * (16 * 1024)})
+        Canal(sala).publicar("quadro", {"x": "a"})
+        await asyncio.sleep(0)
+
+    asyncio.run(principal())
+    assert [p for _, _, p in sala.enviados] == [{"x": "a"}]

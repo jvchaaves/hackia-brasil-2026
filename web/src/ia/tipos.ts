@@ -8,10 +8,19 @@ export interface Mensagem {
   conteudo: string;
 }
 
+/** Arquivo anexado (PDF ou imagem), em base64 sem o prefixo `data:`. */
+export interface Anexo {
+  mime: "application/pdf" | "image/png" | "image/jpeg" | "image/webp";
+  base64: string;
+  nome?: string;
+}
+
 export interface EntradaGerar<S extends z.ZodType | undefined = undefined> {
   /** Prompt de sistema. */
   sistema?: string;
   mensagens: Mensagem[];
+  /** Vão junto da última mensagem do usuário. Só provedores com `aceitaAnexos` (Claude, OpenAI) são tentados. */
+  anexos?: Anexo[];
   /** Schema zod da saída estruturada. Se vier, `objeto` sai validado; lixo conta como falha. */
   schema?: S;
   /** Ignorada no Claude Opus 5.5 (a API rejeita sampling); vale para OpenAI e Ollama. */
@@ -33,12 +42,15 @@ export interface SaidaGerar<T = undefined> {
 export interface Provedor {
   nome: NomeProvedor;
   disponivel(): boolean;
+  /** Lê PDF e imagem anexados (`RequisicaoProvedor.anexos`). */
+  aceitaAnexos?: boolean;
   gerarTexto(req: RequisicaoProvedor): Promise<{ texto: string; modelo: string }>;
 }
 
 export interface RequisicaoProvedor {
   sistema?: string;
   mensagens: Mensagem[];
+  anexos?: Anexo[];
   jsonSchema?: Record<string, unknown>;
   temperatura?: number;
   esforco?: "low";

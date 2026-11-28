@@ -2,16 +2,16 @@
 
 import { useEffect, useMemo, useReducer, useRef } from "react";
 import { canalLocal, type CanalQuadro } from "./canal";
-import { canalSala, reduzirQuadro, usaSala } from "./canal-livekit";
-import { estadoInicial } from "./estado";
+import { estadoCadernoInicial, folhaEmFoco, reduzirCaderno } from "./caderno";
+import { canalSala, usaSala } from "./canal-livekit";
 
 /**
- * Abre o canal da aula e devolve o estado do quadro.
+ * Abre o canal da aula e devolve o caderno (todas as folhas) e `estado`, a folha em foco (a que o Meet mostra).
  * `teste`: canal local (BroadcastChannel). Outras aulas: canal da sala; a página liga `canal.enviar`
  * no `aoQuadro` do useSala (ver TelaQuadro e sala-aluno.tsx). Os dois passam pelo mesmo redutor.
  */
 export function useQuadro(aula: string) {
-  const [estado, despachar] = useReducer(reduzirQuadro, undefined, estadoInicial);
+  const [caderno, despachar] = useReducer(reduzirCaderno, undefined, estadoCadernoInicial);
   const atual = useRef<CanalQuadro | null>(null);
 
   useEffect(() => {
@@ -28,5 +28,5 @@ export function useQuadro(aula: string) {
     fechar: () => atual.current?.fechar(),
   }), []);
 
-  return { estado, canal };
+  return { caderno, estado: folhaEmFoco(caderno), canal };
 }

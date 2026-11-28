@@ -1,9 +1,12 @@
 import type {
   Area,
+  ConteudoIlustracao,
+  CorIlustracao,
   Elemento,
   ElementoNoQuadro,
   EstadoQuadro,
   EventoQuadro,
+  FormaIlustracao,
   TipoElemento,
 } from "./tipos";
 
@@ -36,7 +39,7 @@ export const CELULAS_DA_AREA: Record<Area, Celula[]> = {
 export const AREAS = Object.keys(CELULAS_DA_AREA) as Area[];
 
 /** Ordem de preenchimento automático quando o agente não escolhe a área. */
-const ORDEM_AUTOMATICA: Celula[] = ["sup_esq", "sup_centro", "sup_dir", "inf_esq", "inf_centro", "inf_dir"];
+export const ORDEM_AUTOMATICA: Celula[] = ["sup_esq", "sup_centro", "sup_dir", "inf_esq", "inf_centro", "inf_dir"];
 
 const colunaW = (LARGURA - 2 * MARGEM - 2 * ESPACO) / 3;
 const corpoY = MARGEM + ALTURA_TOPO + ESPACO;
@@ -61,16 +64,81 @@ export function retanguloDaArea(area: Area): Retangulo {
 
 // ---------- Validação (o que chega do canal é JSON não confiável) ----------
 export const MAX_ELEMENTOS = 6;
-const TIPOS: TipoElemento[] = ["titulo", "texto", "formula", "grafico_funcao", "diagrama", "figura", "seta", "destaque"];
-const SOBREPOSTOS: TipoElemento[] = ["seta", "destaque"];
+const TIPOS: TipoElemento[] = ["titulo", "texto", "formula", "grafico_funcao", "diagrama", "figura", "ilustracao", "seta", "destaque"];
+export const SOBREPOSTOS: TipoElemento[] = ["seta", "destaque"];
 
 const ehObjeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function validarElemento(v: unknown): Elemento | null {
-  if (!ehObjeto(v)) return null;
-  if (typeof v.id !== "string" || !v.id) return null;
-  if (!TIPOS.includes(v.tipo as TipoElemento)) return null;
-  if (!ehObjeto(v.conteudo)) return null;
+// Ilustração: o modelo só escolhe números, textos curtos e uma cor da paleta. Nada de markup, URL ou estilo.
+export const ILUSTRACAO = { maxFormas: 20, maxPontos: 32, maxDescricao: 120, maxTexto: 40 } as const;
+export const CORES_ILUSTRACAO: CorIlustracao[] = ["tinta", "azul", "verde", "vermelho"];
+
+const coordenada = (n: unknown): number | null =>
+  typeof n === "number" && Number.isFinite(n) ? Math.round(Math.min(100, Math.max(0, n)) * 10) / 10 : null;
+/** Texto puro numa linha, cortado no limite. Vazio vira null. */
+const textoCurto = (t: unknown, max: number): string | null => {
+  if (typeof t !== "string") return null;
+  const limpo = t.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  return limpo || null;
+};
+
+function validarForma(f: unknown): FormaIlustracao | null {
+  if (!ehObjeto(f)) return null;
+  if (f.tipo === "linha") {
+    if (!Array.isArray(f.pontos)) return null;
+    const pontos: [number, number][] = [];
+    for (const p of f.pontos.slice(0, ILUSTRACAO.maxPontos)) {
+      if (!Array.isArray(p) || p.length !== 2) continue;
+      const x = coordenada(p[0]), y = coordenada(p[1]);
+      if (x !== null && y !== null) pontos.push([x, y]);
+    }
+    if (pontos.length < 2) return null;
+    const cor = CORES_ILUSTRACAO.includes(f.cor as CorIlustracao) ? (f.cor as CorIlustracao) : undefined;
+    return cor ? { tipo: "linha", pontos, cor } : { tipo: "linha", pontos };
+  }
+  if (f.tipo === "rotulo") {
+    const x = coordenada(f.x), y = coordenada(f.y), texto = textoCurto(f.texto, ILUSTRACAO.maxTexto);
+    return x !== null && y !== null && texto ? { tipo: "rotulo", x, y, texto } : null;
+  }
+  return null;
+}
+
+/** Reconstrói a ilustração só com campos conhecidos; sem nenhuma forma válida, o desenho é descartado. */
+export function validarIlustracao(c: Record<string, unknown>): ConteudoIlustracao | null {
+  if (!Array.isArray(c.formas)) return null;
+  const formas = c.formas.slice(0, ILUSTRACAO.maxFormas).map(validarForma).filter((f): f is FormaIlustracao => f !== null);
+  if (!formas.length) return null;
+  return { descricao: textoCurto(c.descricao, ILUSTRACAO.maxDescricao) ?? "", formas };
+}
+
+/** Teto de folhas por aula: uma aula de 1 h não chega perto; protege de `pagina: 1e9` (alocação sem limite). */
+export const MAX_PAGINAS = 100;
+/** Número de folha 1-based dentro do teto, ou null. */
+const numeroPagina = (n: unknown): number | null =>
+  typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= MAX_PAGINAS ? n : null;
+/**
+ * `pagina` opcional (desenhar, estado_completo): ausente (ou null) fica ausente; presente e inválida derruba o evento,
+ * para a foto ou o pacote de uma folha nunca cair na folha errada.
+ */
+function comPagina(ev: Record<string, unknown>, bruto: unknown): EventoQuadro | null {
+  delete ev.pagina;
+  if (bruto === undefined || bruto === null) return ev as unknown as EventoQuadro;
+  const pagina = numeroPagina(bruto);
+  return pagina === null ? null : ({ ...ev, pagina } as unknown as EventoQuadro);
+}
+
+function validarElemento(bruto: unknown): Elemento | null {
+  if (!ehObjeto(bruto)) return null;
+  if (typeof bruto.id !== "string" || !bruto.id) return null;
+  if (!TIPOS.includes(bruto.tipo as TipoElemento)) return null;
+  if (!ehObjeto(bruto.conteudo)) return null;
+  let v = bruto;
+  if (v.tipo === "ilustracao") {
+    // campos fora do catálogo não passam: o elemento é remontado do zero
+    const conteudo = validarIlustracao(v.conteudo as Record<string, unknown>);
+    if (!conteudo) return null;
+    v = { id: v.id, tipo: "ilustracao", conteudo, ...(v.area !== undefined ? { area: v.area } : {}) };
+  }
   if (v.area !== undefined && !AREAS.includes(v.area as Area)) {
     // área desconhecida vira posicionamento automático, em vez de perder o desenho
     const copia = { ...v };
@@ -91,9 +159,12 @@ export function validarEvento(bruto: unknown): EventoQuadro | null {
     Array.isArray(lista) ? lista.map(validarElemento).filter((e): e is Elemento => e !== null) : [];
   switch (v.tipo) {
     case "desenhar":
-      return { ...(v as object), v: 1, tipo: "desenhar", elementos: elementos(v.elementos) } as EventoQuadro;
     case "estado_completo":
-      return { ...(v as object), v: 1, tipo: "estado_completo", elementos: elementos(v.elementos) } as EventoQuadro;
+      return comPagina({ ...v, v: 1, tipo: v.tipo, elementos: elementos(v.elementos) }, v.pagina);
+    case "focar_pagina": {
+      const pagina = numeroPagina(v.pagina);
+      return pagina === null ? null : ({ ...(v as object), v: 1, tipo: "focar_pagina", pagina } as EventoQuadro);
+    }
     case "limpar_quadro":
     case "preferencias":
       return { ...(v as object), v: 1 } as EventoQuadro;
@@ -117,14 +188,14 @@ export const estadoInicial = (): EstadoQuadro => ({
   contador: 0,
 });
 
-function celulasOcupadas(lista: ElementoNoQuadro[]): Map<Celula, string> {
+export function celulasOcupadas(lista: ElementoNoQuadro[]): Map<Celula, string> {
   const m = new Map<Celula, string>();
   for (const e of lista) if (e.area) for (const c of CELULAS_DA_AREA[e.area]) m.set(c, e.elemento.id);
   return m;
 }
 
 /** Remove elementos e tudo o que aponta para eles (setas e destaques órfãos). */
-function removerIds(lista: ElementoNoQuadro[], ids: Set<string>): ElementoNoQuadro[] {
+export function removerIds(lista: ElementoNoQuadro[], ids: Set<string>): ElementoNoQuadro[] {
   const restantes = lista.filter((e) => !ids.has(e.elemento.id));
   const vivos = new Set(restantes.map((e) => e.elemento.id));
   return restantes.filter((e) => {
@@ -192,6 +263,8 @@ export function aplicarEvento(estado: EstadoQuadro, ev: EventoQuadro): EstadoQua
       return { ...estado, roteiro: { passos: ev.passos, atual: ev.atual } };
     case "preferencias":
       return { ...estado, preferencias: { ...estado.preferencias, ...ev.preferencias } };
+    case "focar_pagina":
+      return estado; // uma folha só: quem pagina é o caderno (caderno.ts)
     case "estado_completo": {
       const base: EstadoQuadro = {
         ...estadoInicial(),

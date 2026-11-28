@@ -62,7 +62,7 @@
   transform: rotate(calc(var(--rot, 0deg) * var(--rot-fator)));
   transform-origin: 30% 50%;
 }
-.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"]) .qd-conteudo { width: 100%; height: 100%; }
+.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-conteudo { width: 100%; height: 100%; }
 .qd-celula[data-tipo="titulo"] .qd-conteudo { width: 100%; }
 
 /* ---------- Animações de "sendo escrito" (0,5 a 1,5 s) ---------- */
@@ -201,6 +201,14 @@
 .qd-desenhoFigura .qd-traco path { fill: none; stroke: var(--tinta); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .qd-desenhoFigura .qd-traco .qd-tintaAzul { stroke: var(--caneta-azul); }
 .qd-desenhoFigura .qd-traco .qd-tintaVermelha { stroke: var(--caneta-vermelha); }
+/* Ilustração contextual: viewBox 0..100, traço em px (non-scaling-stroke), paleta fechada */
+.qd-desenhoIlustracao { width: 100%; max-height: 86%; overflow: visible; }
+.qd-desenhoIlustracao .qd-traco path { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.qd-desenhoIlustracao .qd-iluTinta { stroke: var(--tinta); }
+.qd-desenhoIlustracao .qd-iluAzul { stroke: var(--caneta-azul); }
+.qd-desenhoIlustracao .qd-iluVerde { stroke: var(--caneta-verde); }
+.qd-desenhoIlustracao .qd-iluVermelho { stroke: var(--caneta-vermelha); }
+.qd-rotuloIlustracao { fill: var(--tinta); font-size: calc(6.5px * var(--escala)); }
 .qd-chamada path { fill: none; stroke: var(--tinta-suave); stroke-width: 1.4; stroke-linecap: round; }
 .qd-chamada circle { fill: var(--tinta); }
 .qd-chamada text { fill: var(--tinta); font-size: calc(17px * var(--escala)); }
@@ -223,9 +231,9 @@
 .qd-contorno_caixa path { stroke: var(--caneta-vermelha); stroke-width: 3.4; }
 .qd-contorno_sublinhado { left: 2%; right: 2%; bottom: -14px; height: 16px; }
 /* gráfico, diagrama e figura ocupam a célula inteira: o destaque fica por dentro, sem sair do quadro */
-.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"]) .qd-contorno_circulo { inset: 1% 2%; }
-.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"]) .qd-contorno_caixa { inset: 0; }
-.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"]) .qd-contorno_sublinhado { bottom: 0; }
+.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-contorno_circulo { inset: 1% 2%; }
+.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-contorno_caixa { inset: 0; }
+.qd-celula:is([data-tipo="grafico_funcao"], [data-tipo="diagrama"], [data-tipo="figura"], [data-tipo="ilustracao"]) .qd-contorno_sublinhado { bottom: 0; }
 .qd-contorno_sublinhado path { stroke: var(--caneta-vermelha); stroke-width: 4.5; }
 
 /* ---------- Roteiro visível (preferência roteiro_visivel, spec 10): etiquetas coladas no canto ---------- */

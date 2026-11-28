@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { statusRetentavel } from "./retry";
-import { ErroIA, type Provedor } from "./tipos";
+import { ErroIA, type Anexo, type Mensagem, type Provedor } from "./tipos";
 
 const MODELO = process.env.OPENAI_MODEL || "gpt-5-mini";
 // Modelos de raciocínio (gpt-5*, o*) só aceitam a temperatura padrão.
@@ -12,11 +12,29 @@ function obterCliente(): OpenAI {
   return cliente;
 }
 
+function parteDe(a: Anexo): OpenAI.Chat.ChatCompletionContentPart {
+  const dados = `data:${a.mime};base64,${a.base64}`;
+  return a.mime === "application/pdf"
+    ? { type: "file", file: { filename: a.nome || "material.pdf", file_data: dados } }
+    : { type: "image_url", image_url: { url: dados, detail: "high" } };
+}
+
+/** Sem anexos, idêntico ao de antes; com anexos, eles entram antes do texto da última mensagem do usuário. */
+function montarMensagens(mensagens: Mensagem[], anexos: Anexo[] | undefined): OpenAI.Chat.ChatCompletionMessageParam[] {
+  const ultimaUser = anexos?.length ? mensagens.map((m) => m.papel).lastIndexOf("user") : -1;
+  return mensagens.map((m, i): OpenAI.Chat.ChatCompletionMessageParam =>
+    i === ultimaUser
+      ? { role: "user", content: [...anexos!.map(parteDe), { type: "text", text: m.conteudo }] }
+      : { role: m.papel, content: m.conteudo },
+  );
+}
+
 export const openai: Provedor = {
   nome: "openai",
   disponivel: () => Boolean(process.env.OPENAI_API_KEY),
+  aceitaAnexos: true,
 
-  async gerarTexto({ sistema, mensagens, jsonSchema, temperatura, maxTokens }) {
+  async gerarTexto({ sistema, mensagens, anexos, jsonSchema, temperatura, maxTokens }) {
     let resp;
     try {
       resp = await obterCliente().chat.completions.create({
@@ -25,7 +43,7 @@ export const openai: Provedor = {
         ...(temperatura !== undefined && aceitaTemperatura ? { temperature: temperatura } : {}),
         messages: [
           ...(sistema ? [{ role: "system" as const, content: sistema }] : []),
-          ...mensagens.map((m) => ({ role: m.papel, content: m.conteudo })),
+          ...montarMensagens(mensagens, anexos),
         ],
         ...(jsonSchema
           ? {

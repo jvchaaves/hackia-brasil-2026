@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/src/components/ui/button";
 import { MascoteSvg } from "@/src/mascote/MascoteSvg";
 import { Quadro } from "@/src/quadro/Quadro";
 import { ALTURA, LARGURA } from "@/src/quadro/estado";
+import type { EstadoQuadro } from "@/src/quadro/tipos";
 import { useQuadro } from "@/src/quadro/useQuadro";
 import { useSala, type EstadoConexao } from "@/src/sala/useSala";
 import { capturarMicrofone, definirMudo } from "./microfone";
 
 // T19 · Tela da sala própria. Reaproveita o useSala (V6) e o Quadro do Marcello sem mudança:
 // os eventos do tópico `quadro` entram pela fachada `canal.enviar` do useQuadro.
+// V18 · O quadro é um caderno: todas as folhas em rolagem. Ao vivo, a rolagem segue a folha em foco (a do Meet);
+// se o aluno rolar, para de seguir até ele tocar em "Seguir ao vivo".
 
 const ROTULO: Record<EstadoConexao, string> = {
   desconectado: "Fora da sala",
@@ -40,7 +43,7 @@ const AGENTE: Record<string, string> = {
 /** Mensagem do useSala quando a rota do token devolve 503 `livekit_nao_configurado`. */
 const SEM_LIVEKIT = /não está configurada/i;
 
-/** Encaixa o quadro de 1280×720 na área disponível, sem cortar. */
+/** Escala de uma folha de 1280×720 para caber inteira na área de rolagem (largura e altura), sem passar de 1. */
 function useEscala() {
   const ref = useRef<HTMLDivElement>(null);
   const [escala, setEscala] = useState(0.5);
@@ -48,8 +51,9 @@ function useEscala() {
     const el = ref.current;
     if (!el) return;
     const medir = () => {
-      const { width, height } = el.getBoundingClientRect();
-      if (width > 0 && height > 0) setEscala(Math.min(width / LARGURA, height / ALTURA));
+      const { clientWidth: w, clientHeight: h } = el;
+      // folga: rótulo da folha (28 px) e o respiro da rolagem
+      if (w > 0 && h > 0) setEscala(Math.min(1, (w - 16) / LARGURA, (h - 56) / ALTURA));
     };
     medir();
     const obs = new ResizeObserver(medir);
@@ -59,11 +63,44 @@ function useEscala() {
   return { ref, escala };
 }
 
+/** Uma folha do caderno. Memo: folhas antigas não mudam de referência e não redesenham a cada evento. */
+const Folha = memo(function Folha({ folha, numero, escala, emFoco }: { folha: EstadoQuadro; numero: number; escala: number; emFoco: boolean }) {
+  return (
+    <section aria-label={`Folha ${numero}`} data-folha={numero} className="flex scroll-mt-2 flex-col gap-1">
+      <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+        Folha {numero}
+        {emFoco && <span className="selo bg-tutor-teal-forte/15 text-tutor-teal-forte">no Meet agora</span>}
+      </p>
+      <div
+        className={`cartao overflow-hidden ${emFoco ? "ring-2 ring-tutor-teal-forte/60" : ""}`}
+        style={{ width: LARGURA * escala, height: ALTURA * escala }}
+      >
+        <div style={{ width: LARGURA, height: ALTURA, transform: `scale(${escala})`, transformOrigin: "top left" }}>
+          <Quadro estado={folha} />
+        </div>
+      </div>
+    </section>
+  );
+});
+
+/** Teclas que rolam a área: o aluno assumiu a leitura e o caderno para de seguir o tutor. */
+const TECLAS_DE_ROLAGEM = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+
 export function SalaAluno({ sala, tema, voltar, demo }: { sala: string; tema: string; voltar: string; demo: boolean }) {
-  const { estado: quadro, canal } = useQuadro(sala);
+  const { caderno, canal } = useQuadro(sala);
   const s = useSala({ aula: sala, papel: "aluno", aoQuadro: canal.enviar });
   const [mudo, setMudo] = useState(false);
   const { ref, escala } = useEscala();
+  const [aoVivo, setAoVivo] = useState(true);
+  const folhas = useRef<(HTMLElement | null)[]>([]);
+  const { atual } = caderno;
+  const total = caderno.folhas.length;
+
+  // Ao vivo: leva a folha em foco para a vista quando o foco muda ou nasce folha nova.
+  useEffect(() => {
+    if (aoVivo) folhas.current[atual]?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [aoVivo, atual, total]);
+  const largarAoVivo = () => setAoVivo(false);
 
   // Captura a faixa do microfone antes de entrar, para o botão de mutar funcionar.
   useEffect(() => capturarMicrofone(), []);
@@ -99,6 +136,13 @@ export function SalaAluno({ sala, tema, voltar, demo }: { sala: string; tema: st
             Sala própria · a mesma aula do Meet, direto no navegador{demo ? " · modo demo" : ""}
           </p>
         </div>
+        <Link
+          href={`${voltar}/redacao`}
+          target="_blank"
+          className="text-sm font-semibold text-tutor-azul-forte hover:underline"
+        >
+          Mandar redação
+        </Link>
         <span className="selo bg-muted text-foreground" aria-live="polite">
           <span className={`size-2 rounded-full ${COR[s.conexao]}`} aria-hidden />
           {ROTULO[s.conexao]}
@@ -106,15 +150,34 @@ export function SalaAluno({ sala, tema, voltar, demo }: { sala: string; tema: st
       </header>
 
       <main className="flex min-h-0 flex-1 gap-4 p-4">
-        <div ref={ref} className="relative flex min-w-0 flex-1 items-center justify-center">
+        <div className="relative flex min-w-0 flex-1 flex-col">
           <div
-            className="cartao overflow-hidden"
-            style={{ width: LARGURA * escala, height: ALTURA * escala }}
+            ref={ref}
+            className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto px-2 pb-6"
+            data-caderno
+            tabIndex={0}
+            aria-label={`Caderno da aula, ${total} ${total === 1 ? "folha" : "folhas"}`}
+            onWheel={largarAoVivo}
+            onTouchMove={largarAoVivo}
+            onKeyDown={(e) => { if (TECLAS_DE_ROLAGEM.has(e.key)) largarAoVivo(); }}
+            onPointerDown={(e) => { if (e.target === e.currentTarget) largarAoVivo(); }} // barra de rolagem
           >
-            <div style={{ width: LARGURA, height: ALTURA, transform: `scale(${escala})`, transformOrigin: "top left" }}>
-              <Quadro estado={quadro} />
-            </div>
+            {caderno.folhas.map((folha, i) => (
+              <div key={i} ref={(el) => { folhas.current[i] = el; }}>
+                <Folha folha={folha} numero={i + 1} escala={escala} emFoco={i === atual} />
+              </div>
+            ))}
+            {naSala && total === 1 && caderno.folhas[0].elementos.length === 0 && (
+              <p className="text-sm text-muted-foreground">O caderno está em branco. O que o tutor desenhar aparece aqui.</p>
+            )}
           </div>
+          {naSala && !aoVivo && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+              <Button className="pointer-events-auto shadow-md" onClick={() => setAoVivo(true)}>
+                Seguir ao vivo · folha {atual + 1}
+              </Button>
+            </div>
+          )}
           {!ocupado && (
             <div className="absolute inset-0 flex items-center justify-center bg-background/60 backdrop-blur-[2px]">
               <div className="cartao max-w-sm p-6 text-center">

@@ -1,0 +1,151 @@
+/* V19 · Trecho da redação no quadro (TrechoRedacao.tsx). CSS global com prefixo qd-rd-
+   (a regra turbopack "*.css" do next.config desliga CSS Modules). Sem fonte nova: herda a do quadro.
+   Cores vêm das variáveis do .qd-quadro, então "menos estímulo" e o caderno valem aqui também. */
+
+/* O conteúdo de "texto" encolhe ao tamanho do texto; o trecho precisa da caixa inteira para caber nela. */
+.qd-conteudo:has(> .qd-rd) {
+  width: 100%;
+  height: 100%;
+}
+
+.qd-rd {
+  --rd-escala: 1;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  font-family: inherit;
+  font-size: calc(22px * var(--rd-escala) * var(--escala, 1));
+  line-height: 1.32;
+  color: var(--tinta, #1c2735);
+  overflow-wrap: anywhere;
+  hyphens: manual;
+}
+/* Nem na escala mínima coube: na tela rola em vez de cortar (o texto continua todo no DOM). */
+.qd-rd[data-transborda="true"] {
+  overflow-y: auto;
+}
+.qd-rd :is(p, h3) {
+  margin: 0;
+}
+
+.qd-rd-vazio {
+  align-items: flex-start;
+  justify-content: center;
+  color: var(--tinta-suave, #556476);
+}
+
+.qd-rd-cabeca {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+.qd-rd-competencia {
+  font-weight: 700;
+  font-size: 0.95em;
+  color: var(--caneta-azul, #2458c6);
+}
+.qd-rd-comentario {
+  font-size: 0.82em;
+  color: var(--tinta-suave, #556476);
+}
+
+/* Lado a lado quando há largura (área "superior"/"inferior"); empilha numa coluna estreita. */
+.qd-rd-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5em 1em;
+  min-height: 0;
+}
+.qd-rd-bloco {
+  flex: 1 1 17em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+.qd-rd-bloco[data-autoria="reescrita"] {
+  border-left: 0.12em solid var(--caneta-verde, #23825a);
+  padding-left: 0.5em;
+}
+.qd-rd-bloco[data-pendente="true"] {
+  flex-basis: 100%;
+}
+
+.qd-rd-rotulo {
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta-suave, #556476);
+}
+.qd-rd-comentario .qd-rd-rotulo {
+  font-size: 1em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Parágrafo do aluno como veio: quebras de linha preservadas. */
+.qd-rd-texto {
+  white-space: pre-line;
+}
+
+/* Grifo: cor + sublinhado, para sobreviver ao cinza (menos estímulo, impressão P&B). */
+.qd-rd-grifo {
+  color: inherit;
+  background: var(--marca, #ffd84a);
+  text-decoration: underline 0.11em var(--caneta-vermelha, #d23c32);
+  text-underline-offset: 0.18em;
+  padding: 0 0.08em;
+  border-radius: 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.qd-rd-aviso {
+  font-size: 0.72em;
+  border-left: 0.2em solid var(--caneta-vermelha, #d23c32);
+  padding-left: 0.4em;
+  color: var(--tinta, #1c2735);
+}
+.qd-rd-pendente {
+  font-size: 0.78em;
+  color: var(--tinta-suave, #556476);
+}
+
+/* Só para leitor de tela: onde o grifo começa e termina. */
+.qd-rd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (forced-colors: active) {
+  .qd-rd-grifo {
+    background: Mark;
+    color: MarkText;
+  }
+}
+
+@media print {
+  .qd-rd,
+  .qd-rd * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* No PDF nada rola: o que não coube transborda em vez de sumir atrás de uma barra de rolagem. */
+  .qd-rd,
+  .qd-rd[data-transborda="true"] {
+    overflow: visible;
+  }
+}
