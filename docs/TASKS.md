@@ -21,7 +21,7 @@
 | T40 | F3+F4: rate-limit (bucket em memória) nas rotas de custo + cap de aulas futuras por aluno | em andamento | Bruno/Claude | `web/src/lib/ratelimit.ts` (novo), `web/app/api/agendar/**`, `web/app/api/aulas/**`, `web/app/api/transcricao/**`, `web/app/api/redacao/**`, `web/app/api/professor/**` | 16h20 |
 | T37 | QA + pentest 3ª rodada pós-T28/T29/T30/portal — novas rotas e merges de UI | feito | Bruno/Devin-qa | `docs/qa-pentest.md` (só lê código) | 15h40 |
 | T36 | Portal do professor `/professor`: posta assunto/material da aula → `cronograma_itens` → contexto do preparador | feito | Bruno/Claude | `web/app/professor/**`, `web/app/api/professor/**`, `web/src/ia/preparador.ts`, `web/src/prompts/preparador.ts`, `web/app/entrar/page.tsx` (link) | 15h30 |
-| T38 | Painel do professor: desempenho da turma (dúvidas ao tutor, aulas, exercícios) por aluno + cruzamento com o cronograma | em andamento | Bruno/Claude | `web/app/professor/**` | 16h00 |
+| T38 | Painel do professor: desempenho da turma (dúvidas ao tutor, aulas, exercícios) por aluno + cruzamento com o cronograma | feito | Bruno/Claude | `web/app/professor/**` | 16h00 |
 | T09 | Vídeo da demo (plano B) — roteiro pronto, falta gravar (humano) | em andamento | Bruno/Claude | `docs/VIDEO-ROTEIRO.md`, `docs/video/**` | 15h30 |
 | T10 | Documento de submissão | feito | Bruno/Claude | `docs/SUBMISSAO.md` | 15h45 |
 | T11 | Pitch: roteiro + ensaio com cronômetro | em andamento | Bruno/Claude | `docs/PITCH.md`, `docs/SUBMISSAO.md` | 16h15 |

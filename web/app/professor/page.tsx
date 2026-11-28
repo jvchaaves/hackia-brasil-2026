@@ -1,17 +1,21 @@
 import Link from "next/link";
-import { ArrowLeft, BookOpenCheck, Check, ChevronRight, CircleCheck, School } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, ChartColumnBig, Check, ChevronRight, CircleCheck, KeyRound, School } from "lucide-react";
 import { Suspense } from "react";
 import { IconeMateria } from "@/src/components/aula-item";
 import { Carregando, Erro, Vazio } from "@/src/components/estado";
 import { BannerDemo } from "@/src/components/nav";
 import { Button } from "@/src/components/ui/button";
 import { listarDisciplinas } from "@/src/lib/dados";
-import { MARCA_PORTAL, SEPARADOR_RESUMO, hojeEscola, listarRegistros, listarTurmas } from "./dados";
+import { demoSemBanco } from "@/src/lib/demo";
+import { formatarDataCurta } from "@/src/lib/tipos";
+import { codigoTurma, codigoValido, queryTurma } from "./codigo";
+import { MARCA_PORTAL, SEPARADOR_RESUMO, dataBr, listarRegistros, listarTurmas } from "./dados";
 
 // Portal do professor (T36): turma → disciplina → assunto de hoje. Cada passo é uma
 // navegação com ?param= (sem JS no navegador), como em /marcar. O envio é um POST de
 // formulário para /api/professor/cronograma, que grava em `cronograma_itens`.
-// Sem login: na demo, escolher a turma é a "credencial".
+// T39: depois da turma, tudo exige o código da turma (`&c=`, ver ./codigo.ts), que a
+// coordenação manda ao professor junto com o link.
 
 const ERROS: Record<string, string> = {
   turma: "Turma inválida. Escolha de novo.",
@@ -22,6 +26,8 @@ const ERROS: Record<string, string> = {
   data: "Data inválida: use uma data dos últimos 60 dias ou dos próximos 30.",
   banco: "Não foi possível falar com o banco. Tente de novo.",
   dados: "Faltaram dados. Refaça o passo a passo.",
+  codigo: "Link sem o código da turma. Peça o link de novo à coordenação.",
+  limite: "Limite de registros de hoje atingido. Tente amanhã.",
 };
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
@@ -45,10 +51,14 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
   const disciplinaId = texto(sp.disciplina);
   const codigoErro = texto(sp.erro);
   const okParam = texto(sp.ok);
+  // T38: com a turma escolhida e sem `registrar`, a página oferece as duas ações.
+  const registrando = Boolean(texto(sp.registrar) || disciplinaId || codigoErro);
   const passo = !turmaId ? 1 : !disciplinaId ? 2 : 3;
 
   const turmasRes = await listarTurmas();
   const turma = turmasRes.ok ? turmasRes.dados.find((t) => t.id === turmaId) : undefined;
+  const codigo = texto(sp.c) ?? "";
+  const liberado = turma ? codigoValido(turma.id, codigo) : false;
 
   return (
     <main id="conteudo" className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -66,7 +76,7 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
         </p>
       </header>
 
-      <Passos atual={passo} />
+      {!turmaId || registrando ? <Passos atual={passo} /> : null}
 
       {codigoErro ? <Erro titulo={ERROS[codigoErro] ?? "Não foi possível registrar."} /> : null}
       {okParam ? (
@@ -86,6 +96,8 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
         <Erro titulo="Não foi possível listar as turmas" detalhe={turmasRes.erro} />
       ) : !turmaId || !turma ? (
         <PassoTurma turmas={turmasRes.dados} />
+      ) : !liberado ? (
+        <SemCodigo turmaId={turma.id} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -97,15 +109,80 @@ async function Conteudo({ searchParams }: { searchParams: Params }) {
               trocar turma
             </Link>
           </div>
-          {!disciplinaId ? (
-            <PassoDisciplina turmaId={turma.id} />
+          {!registrando ? (
+            <Acoes turmaId={turma.id} codigo={codigo} />
+          ) : !disciplinaId ? (
+            <PassoDisciplina turmaId={turma.id} codigo={codigo} />
           ) : (
-            <PassoAssunto turmaId={turma.id} disciplinaId={disciplinaId} />
+            <PassoAssunto turmaId={turma.id} codigo={codigo} disciplinaId={disciplinaId} />
           )}
           <UltimosRegistros turmaId={turma.id} disciplinaId={disciplinaId} />
         </>
       )}
     </main>
+  );
+}
+
+// T39: turma escolhida sem código válido. Na demo mostra o link pronto para não travar.
+function SemCodigo({ turmaId }: { turmaId: string }) {
+  const codigo = demoSemBanco() ? codigoTurma(turmaId) : null;
+  return (
+    <section className="cartao flex flex-col gap-3 p-5">
+      <KeyRound className="size-7 text-tutor-azul" aria-hidden />
+      <h2 className="text-lg font-bold">Peça o link da turma à coordenação</h2>
+      <p className="text-sm text-muted-foreground">
+        Para registrar assuntos e ver o painel, use o link com o código da turma que a coordenação da escola envia
+        para cada professor.
+      </p>
+      {codigo ? (
+        <p className="rounded-xl bg-tutor-creme/60 p-3 text-sm">
+          Modo demo:{" "}
+          <Link href={`/professor?${queryTurma(turmaId, codigo)}`} className="font-semibold underline">
+            entrar com o código da turma ({codigo})
+          </Link>
+        </p>
+      ) : null}
+      <Link href="/professor" className="self-start text-sm font-medium text-muted-foreground hover:text-foreground">
+        ← escolher outra turma
+      </Link>
+    </section>
+  );
+}
+
+// T38: depois da turma, duas ações lado a lado.
+function Acoes({ turmaId, codigo }: { turmaId: string; codigo: string }) {
+  const acoes = [
+    {
+      href: `/professor?${queryTurma(turmaId, codigo)}&registrar=1`,
+      icone: <BookOpenCheck className="size-7 text-tutor-teal-forte" aria-hidden />,
+      titulo: "Registrar assunto de hoje",
+      texto: "Conte o que ensinou: o tutor revisa isso na próxima aula dos alunos.",
+    },
+    {
+      href: `/professor/painel?${queryTurma(turmaId, codigo)}`,
+      icone: <ChartColumnBig className="size-7 text-tutor-azul" aria-hidden />,
+      titulo: "Painel da turma",
+      texto: "Veja o que os alunos estão perguntando ao tutor e onde travaram.",
+    },
+  ];
+  return (
+    <section>
+      <h2 className="titulo-secao mb-3">O que você quer fazer?</h2>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {acoes.map((a) => (
+          <li key={a.href}>
+            <Link href={a.href} className="cartao cartao-clicavel group flex h-full flex-col gap-3 p-5">
+              {a.icone}
+              <span className="flex items-center gap-1 text-lg font-bold">
+                {a.titulo}
+                <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </span>
+              <span className="text-sm text-muted-foreground">{a.texto}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -166,7 +243,7 @@ function PassoTurma({ turmas }: { turmas: { id: string; serie: string; turno: st
   );
 }
 
-async function PassoDisciplina({ turmaId }: { turmaId: string }) {
+async function PassoDisciplina({ turmaId, codigo }: { turmaId: string; codigo: string }) {
   const res = await listarDisciplinas();
   if (!res.ok) return <Erro titulo="Não foi possível listar as disciplinas" detalhe={res.erro} />;
   if (res.dados.length === 0) return <Vazio titulo="Nenhuma disciplina cadastrada">O seed da demo ainda não rodou.</Vazio>;
@@ -177,7 +254,7 @@ async function PassoDisciplina({ turmaId }: { turmaId: string }) {
         {res.dados.map((d) => (
           <li key={d.id}>
             <Link
-              href={`/professor?turma=${turmaId}&disciplina=${d.id}`}
+              href={`/professor?${queryTurma(turmaId, codigo)}&disciplina=${d.id}`}
               className="cartao cartao-clicavel group flex items-center gap-3 p-4 font-bold sm:flex-col sm:items-start sm:gap-4 sm:p-5"
             >
               <IconeMateria nome={d.nome} tamanho="lg" />
@@ -190,7 +267,7 @@ async function PassoDisciplina({ turmaId }: { turmaId: string }) {
   );
 }
 
-async function PassoAssunto({ turmaId, disciplinaId }: { turmaId: string; disciplinaId: string }) {
+async function PassoAssunto({ turmaId, codigo, disciplinaId }: { turmaId: string; codigo: string; disciplinaId: string }) {
   const res = await listarDisciplinas();
   const disciplina = res.ok ? res.dados.find((d) => d.id === disciplinaId) : undefined;
   return (
@@ -198,12 +275,13 @@ async function PassoAssunto({ turmaId, disciplinaId }: { turmaId: string; discip
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {disciplina ? <IconeMateria nome={disciplina.nome} /> : null}
         <span className="font-bold">{disciplina?.nome ?? "Disciplina"}</span>
-        <Link href={`/professor?turma=${turmaId}`} className="font-medium text-muted-foreground hover:text-foreground">
+        <Link href={`/professor?${queryTurma(turmaId, codigo)}&registrar=1`} className="font-medium text-muted-foreground hover:text-foreground">
           trocar disciplina
         </Link>
       </div>
       <form action="/api/professor/cronograma" method="post" className="cartao flex flex-col gap-4 p-4 sm:p-5">
         <input type="hidden" name="turma_id" value={turmaId} />
+        <input type="hidden" name="codigo" value={codigo} />
         <input type="hidden" name="disciplina_id" value={disciplinaId} />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="topico" className="text-sm font-semibold text-muted-foreground">
@@ -237,7 +315,17 @@ async function PassoAssunto({ turmaId, disciplinaId }: { turmaId: string; discip
             <label htmlFor="data" className="text-sm font-semibold text-muted-foreground">
               Data da aula
             </label>
-            <input id="data" name="data" type="date" defaultValue={hojeEscola()} required className="campo h-11" />
+            <input
+              id="data"
+              name="data"
+              inputMode="numeric"
+              pattern="\d{2}/\d{2}/\d{4}"
+              title="Use dd/mm/aaaa, por exemplo 28/11/2026"
+              placeholder="dd/mm/aaaa"
+              defaultValue={dataBr()}
+              required
+              className="campo h-11"
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="professor" className="text-sm font-semibold text-muted-foreground">
@@ -270,7 +358,7 @@ async function UltimosRegistros({ turmaId, disciplinaId }: { turmaId: string; di
             const doPortal = (r.professor ?? "").includes(MARCA_PORTAL);
             return (
               <li key={r.id} className="cartao flex items-start gap-3 px-4 py-3">
-                <span className="selo shrink-0 bg-tutor-lilas-fundo text-tutor-azul-forte">{r.data}</span>
+                <span className="selo shrink-0 bg-tutor-lilas-fundo text-tutor-azul-forte">{formatarDataCurta(r.data)}</span>
                 <span className="flex flex-1 flex-col">
                   <span className="font-semibold">{titulo}</span>
                   {resto.length ? <span className="text-sm text-muted-foreground">{resto.join(SEPARADOR_RESUMO)}</span> : null}

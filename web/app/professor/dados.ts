@@ -86,13 +86,28 @@ export async function listarTurmas(): Promise<Resultado<TurmaProfessor[]>> {
   }
 }
 
+// Modo demo: o que o professor registrou fica em `globalThis`, não no dataset. A rota
+// e as páginas são bundles separados no build, cada um com sua cópia do módulo do
+// dataset; um push lá não era visto pelas páginas. Some ao reiniciar o servidor e não
+// é compartilhado entre instâncias da Vercel.
+type ItemDemoPortal = { id: string; turma_id: string; disciplina_id: string | null; data: string; topico: string; professor?: string };
+const chaveDemo = Symbol.for("tutor.professor.demo");
+export function itensDemoPortal(): ItemDemoPortal[] {
+  const g = globalThis as unknown as Record<symbol, ItemDemoPortal[] | undefined>;
+  return (g[chaveDemo] ??= []);
+}
+/** Cronograma demo do seed + o que foi registrado pelo portal neste processo. */
+export function cronogramaDemo(): ItemDemoPortal[] {
+  return [...dataset().CRONOGRAMA, ...itensDemoPortal()];
+}
+
 /** Últimos registros da turma (opcionalmente de uma disciplina), mais recentes primeiro. */
 export async function listarRegistros(turmaId: string, disciplinaId?: string, limite = 10): Promise<Resultado<RegistroCronograma[]>> {
   if (demoSemBanco()) {
     await connection();
     const nomes = new Map(DISCIPLINAS.map((d) => [d.id, d.nome]));
-    const itens = dataset()
-      .CRONOGRAMA.filter((c) => c.turma_id === turmaId && (!disciplinaId || c.disciplina_id === disciplinaId))
+    const itens = cronogramaDemo()
+      .filter((c) => c.turma_id === turmaId && (!disciplinaId || c.disciplina_id === disciplinaId))
       .sort((a, b) => b.data.localeCompare(a.data))
       .slice(0, limite)
       .map((c) => ({
@@ -100,7 +115,7 @@ export async function listarRegistros(turmaId: string, disciplinaId?: string, li
         data: c.data,
         topico: c.topico,
         disciplina: nomes.get(c.disciplina_id ?? "") ?? "",
-        professor: (c as { professor?: string }).professor ?? null,
+        professor: c.professor ?? null,
       }));
     return ok(itens);
   }
@@ -142,9 +157,7 @@ export async function registrarCronograma(e: EntradaCronograma): Promise<{ id: s
     if (!TURMAS.some((t) => t.id === e.turma_id)) throw new ErroCronograma("turma", 400);
     if (!DISCIPLINAS.some((d) => d.id === e.disciplina_id)) throw new ErroCronograma("disciplina", 400);
     const id = crypto.randomUUID();
-    // O tipo do dataset não tem `professor`; o campo extra só serve para a lista desta página.
-    const item = { id, turma_id: linha.turma_id, disciplina_id: linha.disciplina_id, data: linha.data, topico: linha.topico, professor: linha.professor };
-    dataset().CRONOGRAMA.push(item);
+    itensDemoPortal().push({ id, turma_id: linha.turma_id, disciplina_id: linha.disciplina_id, data: linha.data, topico: linha.topico, professor: linha.professor });
     return { id, persistido: false };
   }
   const { data, error } = await supabaseServer().from("cronograma_itens").insert(linha).select("id").single();
