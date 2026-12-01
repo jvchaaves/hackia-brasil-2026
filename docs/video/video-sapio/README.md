@@ -15,11 +15,13 @@ set -a; . ~/.hackathon.env; set +a; node scripts/narracao-continua.mjs  # voz at
 # node scripts/narracao-openai.mjs → v2 (uma chamada por frase, acelerada; SO=10,11 refaz só algumas)
 # npm run narracao  → ElevenLabs (voz brasileira exige plano Creator; a chave atual é free e esgotou a cota)
 npm run render                                     # out/demo-sapio.mp4 → ../demo-sapio.mp4
+npm run gif                                        # GIF do README (~26 s, 800 px): out/sapio-demo.mp4 → ../../arte/sapio-demo.gif
 npm run studio                                     # pré-visualizar e ajustar
 ```
 
 - `src/falas.ts`: textos da narração. `src/roteiro.ts`: a montagem de cada shot (durações vêm de `public/narracao/tempos.json`) (trecho do clipe, velocidade, câmera).
 - `src/Video.tsx`: câmera (Ken Burns/zoom), cursor nos cliques gravados, legendas, plano JSON, cartão final.
+- `src/Gif.tsx`: o GIF do README, com os mesmos clipes, câmera parada e uma legenda fixa por passo (passa de 10 MB com o zoom contínuo do vídeo).
 - `scripts/capturar.mjs`: grava via screencast do DevTools. Não envia o registro da professora nem
   confirma a aula no /marcar (não cria aula, Meet nem bot em produção). `SO=06,09` regrava só alguns.
   Com `RESPONSAVEL_LINK=<link do WhatsApp>` fotografa o painel real do responsável (shot 11).

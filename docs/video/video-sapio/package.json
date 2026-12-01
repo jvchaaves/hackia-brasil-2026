@@ -6,7 +6,8 @@
     "narracao": "node scripts/narracao.mjs",
     "capturar": "node scripts/capturar.mjs",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts DemoSapio out/demo-sapio.mp4 --codec=h264 --crf=18 && cp out/demo-sapio.mp4 ../demo-sapio.mp4"
+    "render": "remotion render src/index.ts DemoSapio out/demo-sapio.mp4 --codec=h264 --crf=18 && cp out/demo-sapio.mp4 ../demo-sapio.mp4",
+    "gif": "remotion render src/index.ts GifSapio out/sapio-demo.mp4 --codec=h264 --crf=12 --scale=0.5 && ffmpeg -v error -y -i out/sapio-demo.mp4 -vf \"fps=10,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle\" -loop 0 ../../arte/sapio-demo.gif"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.547",

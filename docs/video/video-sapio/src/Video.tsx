@@ -7,12 +7,12 @@ import { loadFont } from "@remotion/google-fonts/Quicksand";
 import { atrasoFala, DISSOLVE, FPS, NARRACAO, Quadro, SHOTS, Shot } from "./roteiro";
 import plano from "../public/plano-meiose.json";
 
-const { fontFamily } = loadFont("normal", { weights: ["500", "700"], subsets: ["latin", "latin-ext"] });
+export const { fontFamily } = loadFont("normal", { weights: ["500", "700"], subsets: ["latin", "latin-ext"] });
 
 // Marca Sapio (web/DESIGN.md)
-const TINTA = "#1C2735";
-const CREME = "#FFF9E7";
-const URUCUM = "#EA6A2F";
+export const TINTA = "#1C2735";
+export const CREME = "#FFF9E7";
+export const URUCUM = "#EA6A2F";
 const GRAD = "linear-gradient(135deg, #5880F1 0%, #77C7C1 55%, #FFE080 100%)";
 
 // Alinhamentos da ElevenLabs (um por fala) e eventos de cursor de cada clipe.
@@ -93,7 +93,7 @@ const Cursor: React.FC<{ eventos: Evento[]; inicio: number; taxa: number }> = ({
 };
 
 // ---------- shots ----------
-const ShotClip: React.FC<{ s: Extract<Shot, { tipo: "clip" }> }> = ({ s }) => (
+export const ShotClip: React.FC<{ s: Extract<Shot, { tipo: "clip" }> }> = ({ s }) => (
   <Camera cam={s.camera}>
     <OffthreadVideo src={staticFile(`clips/${s.arquivo}.mp4`)} startFrom={quadros(s.inicio)} playbackRate={s.taxa} muted
       style={{ width: 1920, height: 1080 }} />
@@ -111,14 +111,14 @@ const ShotTela: React.FC<{ s: Extract<Shot, { tipo: "tela" }> }> = ({ s }) => (
 const LINHAS = JSON.stringify(plano, null, 2).split("\n");
 const linhaDe = (chave: string) => LINHAS.findIndex((l) => l.startsWith(`  "${chave}"`));
 const DESTAQUES = ["ponte_com_a_escola", "roteiro", "desenhos_previstos", "perguntas_checagem"];
-const ShotPlano: React.FC<{ duracao: number }> = ({ duracao }) => {
+export const ShotPlano: React.FC<{ duracao: number; estatico?: boolean }> = ({ duracao, estatico }) => {
   const frame = useCurrentFrame();
   const t = frame / FPS;
   const ALT = 44;
   const paradas = [linhaDe("objetivos"), linhaDe("ponte_com_a_escola"), linhaDe("roteiro") + 4, linhaDe("desenhos_previstos"), linhaDe("perguntas_checagem")];
   const tempos = paradas.map((_, i) => 0.3 + (i * (duracao - 1.2)) / (paradas.length - 1));
   const topo = interpolate(t, tempos, paradas.map((l) => Math.max(l - 3, 0) * ALT), { easing: suave, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const zoom = interpolate(t, [0, duracao], [1, 1.04]);
+  const zoom = estatico ? 1 : interpolate(t, [0, duracao], [1, 1.04]);
   return (
     <AbsoluteFill style={{ background: "linear-gradient(160deg, #EDF2FF 0%, #F9FBFF 45%, #E8F7F5 75%, #FFF9E7 100%)", fontFamily, alignItems: "center", justifyContent: "center" }}>
       <div style={{ width: 1500, height: 900, borderRadius: 32, background: TINTA, boxShadow: "0 30px 80px rgba(28,39,53,.25)", overflow: "hidden", transform: `scale(${zoom})`, display: "flex", flexDirection: "column" }}>
@@ -151,10 +151,10 @@ const ShotPlano: React.FC<{ duracao: number }> = ({ duracao }) => {
 
 // Durante a aula: as duas páginas reais que o bot transmite na chamada — a tela compartilhada
 // (/quadro, desenhando sozinho) e a câmera (/tutor, a coruja falando). Sem imitar a interface do Meet.
-const ShotMeet: React.FC = () => {
+export const ShotMeet: React.FC<{ estatico?: boolean }> = ({ estatico }) => {
   const frame = useCurrentFrame();
   const t = frame / FPS;
-  const zoom = interpolate(t, [0, 10], [1, 1.05], { easing: suave });
+  const zoom = estatico ? 1 : interpolate(t, [0, 10], [1, 1.05], { easing: suave });
   const rotulo = (txt: string) => (
     <div style={{ fontFamily, fontWeight: 700, fontSize: 26, color: CREME, marginTop: 14, display: "flex", alignItems: "center", gap: 10 }}>
       <span style={{ width: 10, height: 10, borderRadius: 5, background: URUCUM }} />{txt}
@@ -275,7 +275,7 @@ const ShotWhatsApp: React.FC = () => {
   );
 };
 
-const Final: React.FC = () => {
+export const Final: React.FC = () => {
   const frame = useCurrentFrame();
   const entra = interpolate(frame, [0, 18], [0, 1], { easing: suave, extrapolateRight: "clamp" });
   const risco = interpolate(frame, [20, 45], [0, 1], { easing: suave, extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -346,7 +346,7 @@ const Legenda: React.FC<{ i: number; duracao: number }> = ({ i, duracao }) => {
 };
 
 // Selo da fase (antes → durante → depois), no canto, com o ponto urucum.
-const SeloFase: React.FC<{ fase: string }> = ({ fase }) => (
+export const SeloFase: React.FC<{ fase: string }> = ({ fase }) => (
   <div style={{
     position: "absolute", left: 36, top: 30, fontFamily, fontWeight: 700, fontSize: 22, color: CREME,
     background: "rgba(28,39,53,.88)", padding: "8px 18px 8px 14px", borderRadius: 999, display: "flex", alignItems: "center", gap: 12,
@@ -356,7 +356,7 @@ const SeloFase: React.FC<{ fase: string }> = ({ fase }) => (
   </div>
 );
 
-const Fade: React.FC<{ duracao: number; primeiro: boolean; children: React.ReactNode }> = ({ duracao, primeiro, children }) => {
+export const Fade: React.FC<{ duracao: number; primeiro: boolean; children: React.ReactNode }> = ({ duracao, primeiro, children }) => {
   const frame = useCurrentFrame();
   const op = primeiro ? 1 : interpolate(frame, [0, DISSOLVE], [0, 1], { extrapolateRight: "clamp" });
   const fim = frame > duracao - 1 ? 0 : 1;
