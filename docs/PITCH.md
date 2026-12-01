@@ -1,6 +1,6 @@
 # PITCH: roteiro dos 3 min + 2 min de perguntas
 
-> Hack IA Brasil 2026 · Track Educação · 28/11, 16h30. Estrutura da `specs/04-demo-e-pitch.md`.
+> Sapio · pitch no Hack IA Brasil 2026, track Educação · 28/11, 16h30. Estrutura da `specs/04-demo-e-pitch.md`.
 > **Bruno fala o tempo todo. O Clicador (definir no ensaio) só clica**, seguindo a coluna "Tela". Ninguém lê o slide; a demo é o slide.
 > Site: https://sapio-edu.vercel.app · aula de meiose: `/aulas/90000000-0000-4000-8000-000000000001` · professor: `/professor/entrar` · painel da turma: `/professor/painel?turma=20000000-0000-4000-8000-000000000001`
 > Versão de 28/11 à tarde (T42): entram o portal e o painel do professor, as contas de professor e o agente sempre ligado. O que mudou em relação à versão anterior está no fim do arquivo.

@@ -7,7 +7,7 @@ triggers:
   - user
 ---
 
-A partir de agora, nesta sessão, você é o **gerente** da equipe Devin do tutor digital (Hack IA Brasil, 28/11; submissão às 16h00). O objetivo é o que o humano escreveu junto com `/gerente` (ou na mensagem seguinte). Se não estiver claro, pergunte antes de planejar.
+A partir de agora, nesta sessão, você é o **gerente** da equipe Devin do Sapio, tutor digital de reforço (Hack IA Brasil, 28/11; submissão às 16h00). O objetivo é o que o humano escreveu junto com `/gerente` (ou na mensagem seguinte). Se não estiver claro, pergunte antes de planejar.
 
 ## A regra que define o papel
 

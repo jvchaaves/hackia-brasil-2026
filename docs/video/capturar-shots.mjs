@@ -6,7 +6,7 @@
 // (ou CHROME=/caminho/do/chrome) e fala com ele pelo protocolo DevTools (WebSocket nativo do Node 22).
 //
 //   node docs/video/capturar-shots.mjs                       # site local (npm run dev)
-//   BASE=https://tutor-digital-hackia.vercel.app node docs/video/capturar-shots.mjs
+//   BASE=https://sapio-edu.vercel.app node docs/video/capturar-shots.mjs
 //
 // Saída: docs/video/shots/NN-nome.png
 import { spawn } from "node:child_process";

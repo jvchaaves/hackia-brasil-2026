@@ -25,7 +25,7 @@ async function chamar(comando) {
   return resposta.json();
 }
 
-const perfilTeste = teste ? mkdtempSync(join(tmpdir(), "hackia-whatsapp-teste-")) : undefined;
+const perfilTeste = teste ? mkdtempSync(join(tmpdir(), "sapio-whatsapp-teste-")) : undefined;
 const { cliente, canal } = criarCanalWhatsApp({ teste, perfilTeste });
 const responder = (telefone, texto) => chamar({ tipo: "mensagem", telefone, texto });
 if (teste) {

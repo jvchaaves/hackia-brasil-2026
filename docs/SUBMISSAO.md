@@ -1,6 +1,6 @@
 # Documento de submissão (rascunho)
 
-> Hack IA Brasil 2026 · Track **Educação** · Repositório: https://github.com/jvchaaves/hackia-brasil-2026
+> Sapio · Hack IA Brasil 2026, track **Educação** · Repositório: https://github.com/jvchaaves/sapio
 > Rascunho de 28/11. O que depende de números finais ou de telas ainda não prontas está marcado **[PENDENTE]**.
 
 ## 1. Problema

@@ -1,4 +1,4 @@
-# AGENTS.md: Hack IA Brasil 2026
+# AGENTS.md: Sapio
 
 Regras do projeto para **qualquer agente** (Claude Code, Cursor, Codex, Devin) e para qualquer pessoa do time. O Claude Code lê este arquivo via `CLAUDE.md`. O Cursor lê direto e também via `.cursor/rules/`. O Devin lê direto; a equipe dele (gerente em `/gerente` e especialistas) fica em `.devin/` (ver D09).
 
